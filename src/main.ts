@@ -1,4 +1,5 @@
 import "./style.css";
+import "./styles/grimoire-layer.css";
 import { mountCalendarView } from "./calendar-view";
 import { mountChartView } from "./chart-view";
 import { mountDiaryView } from "./diary-view";
@@ -17,10 +18,12 @@ import {
   saveBirthMoment,
 } from "./store";
 import { mountStarfield } from "./starfield";
+import { mountGrimoireEnhancer } from "./grimoire";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 
 mountStarfield();
+mountGrimoireEnhancer();
 
 type Stage = "wheel" | "interview" | "app";
 type Route =

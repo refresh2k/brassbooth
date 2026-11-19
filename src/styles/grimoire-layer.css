@@ -1,0 +1,1275 @@
+/* Grimoire theme layer — Victorian Steampunk Goth Witch.
+ * Loaded after style.css (see main.ts import order), so these rules win
+ * ties and convert the brass-plate system into dark etched grimoire plates.
+ * Uses ONLY tokens/utilities from grimoire-theme.css (plus transparent and
+ * black/white alphas inside shadows — no new hues, no new fonts).
+ * Deliberately untouched: .topnav (Nov 18 brass bar + lamp-glow active tab),
+ * all font sizes (Nov 19 mobile sizes + desktop sizes preserved), tarot art,
+ * decks, copy, and every calculation/API/state/routing module. */
+
+:root {
+  /* Re-alias the heritage font slots onto grimoire tokens so every
+   * var(--font-*) reference inherits the theme with zero leaks. */
+  --font-display: var(--font-arcana-display);
+  --font-body: var(--font-grimoire-body);
+}
+
+/* Base canvas (re-asserts the token canvas over the heritage navy body,
+ * but keeps the heritage font sizes: 16px desktop, 18px ≤560px). */
+body {
+  background-color: var(--bg-obsidian);
+  background-image: var(--grad-oxblood-vignette);
+  color: var(--ink-parchment);
+  font-family: var(--font-grimoire-body);
+}
+
+body::before {
+  background:
+    radial-gradient(ellipse 60% 30% at 50% -4%, color-mix(in srgb, var(--accent-oxblood) 60%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 38% at 18% 8%, color-mix(in srgb, var(--metal-brass-mid) 20%, transparent), transparent),
+    radial-gradient(ellipse 50% 35% at 85% 78%, color-mix(in srgb, var(--accent-oxblood) 42%, transparent), transparent);
+}
+
+::selection {
+  background: var(--accent-oxblood);
+  color: var(--ink-parchment);
+}
+
+.panel ::selection,
+.masthead ::selection {
+  background: var(--metal-brass-mid);
+  color: var(--bg-obsidian);
+}
+
+a {
+  color: var(--ink-brass-bright);
+}
+
+a:hover {
+  color: var(--ink-parchment);
+}
+
+.panel a,
+.masthead a {
+  color: var(--ink-brass-bright);
+  font-weight: 600;
+}
+
+.panel a:hover,
+.masthead a:hover {
+  color: var(--ink-parchment);
+}
+
+/* App shell: velvet-void instrument housing framed in brass hairlines. */
+#app {
+  background-color: var(--bg-velvet-void);
+  background-image: var(--grad-oxblood-vignette);
+  border-left: var(--border-brass-hairline);
+  border-right: var(--border-brass-hairline);
+  box-shadow: var(--shadow-heavy-cast);
+}
+
+/* Grimoire masthead: dark etched plate, brass-gradient arcana title. */
+.masthead {
+  background: var(--grad-etched-panel);
+  background-color: var(--bg-tarnished-plate);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  outline: none;
+  box-shadow: var(--shadow-heavy-cast);
+  color: var(--ink-parchment);
+  text-shadow: none;
+}
+
+.masthead::before {
+  border-top: 2px solid color-mix(in srgb, var(--metal-brass-mid) 80%, transparent);
+  border-left: 2px solid color-mix(in srgb, var(--metal-brass-mid) 80%, transparent);
+}
+
+.masthead::after {
+  border-bottom: 2px solid color-mix(in srgb, var(--metal-brass-mid) 80%, transparent);
+  border-right: 2px solid color-mix(in srgb, var(--metal-brass-mid) 80%, transparent);
+}
+
+.masthead .eyebrow {
+  color: var(--ink-brass-bright);
+}
+
+.masthead h1 {
+  font-family: var(--font-arcana-display);
+  font-weight: 900;
+  background: var(--grad-brushed-brass);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+}
+
+/* The moon ornament keeps its own opaque brass (the h1 above renders its
+ * text transparent for the metallic gradient). */
+.masthead h1::after {
+  color: var(--metal-brass-mid);
+  -webkit-text-fill-color: var(--metal-brass-mid);
+  background: none;
+  text-shadow: none;
+}
+
+.masthead .lede {
+  color: var(--ink-parchment-muted);
+}
+
+/* Astronomical divider: crescent moons, eight-pointed star, tick rules. */
+.grimoire-divider {
+  display: flex;
+  justify-content: center;
+  margin: 18px auto 4px;
+  max-width: 100%;
+}
+
+.grimoire-divider svg {
+  width: min(440px, 100%);
+  height: auto;
+  display: block;
+}
+
+.grimoire-divider .gd-rule {
+  stroke: var(--metal-brass-mid);
+  stroke-width: 1;
+}
+
+.grimoire-divider .gd-ticks {
+  stroke: var(--metal-brass-mid);
+  stroke-width: 5;
+  stroke-dasharray: 1 11;
+  opacity: 0.8;
+}
+
+.grimoire-divider .gd-moon {
+  fill: var(--metal-brass-mid);
+}
+
+.grimoire-divider .gd-star {
+  fill: var(--metal-brass-light);
+}
+
+.grimoire-divider .gd-core {
+  fill: var(--ink-oxblood-glow);
+}
+
+.grimoire-divider .gd-spark,
+.grimoire-divider .gd-dot {
+  fill: var(--ink-brass-bright);
+}
+
+/* Plate corner rivets/filigree (injected inline SVG, four per plate). */
+.grimoire-corner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.grimoire-corner svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+
+.grimoire-corner.tl {
+  top: 7px;
+  left: 7px;
+}
+
+.grimoire-corner.tr {
+  top: 7px;
+  right: 7px;
+}
+
+.grimoire-corner.bl {
+  bottom: 7px;
+  left: 7px;
+}
+
+.grimoire-corner.br {
+  bottom: 7px;
+  right: 7px;
+}
+
+.grimoire-corner.tr svg {
+  transform: scaleX(-1);
+}
+
+.grimoire-corner.bl svg {
+  transform: scaleY(-1);
+}
+
+.grimoire-corner.br svg {
+  transform: scale(-1, -1);
+}
+
+.grimoire-corner .gc-line {
+  fill: none;
+  stroke: var(--metal-brass-mid);
+  stroke-width: 1.5;
+}
+
+.grimoire-corner .gc-inner {
+  stroke-width: 1;
+  opacity: 0.65;
+}
+
+.grimoire-corner .gc-rivet {
+  fill: var(--metal-brass-light);
+  stroke: var(--metal-brass-dark);
+  stroke-width: 1;
+}
+
+/* Reading containers become dark etched plates with parchment prose. */
+.panel {
+  background: var(--grad-etched-panel);
+  background-color: var(--bg-tarnished-plate);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  outline: none;
+  box-shadow: var(--shadow-heavy-cast);
+  color: var(--ink-parchment);
+  text-shadow: none;
+}
+
+.panel h2 {
+  font-family: var(--font-arcana-display);
+  color: var(--ink-brass-bright);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+}
+
+.panel h3,
+.subhead {
+  font-family: var(--font-arcana-display);
+  color: var(--ink-brass-bright);
+}
+
+.panel p {
+  color: var(--ink-parchment);
+}
+
+.model-note,
+.payload-meta,
+.hint {
+  color: var(--ink-parchment-muted);
+}
+
+.privacy-note {
+  background: color-mix(in srgb, var(--accent-oxblood) 18%, transparent);
+  border: var(--border-brass-hairline);
+  border-left: 3px solid var(--accent-oxblood);
+  border-radius: 0 3px 3px 0;
+  color: var(--ink-parchment-muted);
+  box-shadow: var(--shadow-heavy-cast);
+}
+
+.privacy-note strong {
+  color: var(--ink-brass-bright);
+}
+
+footer {
+  border-top: var(--border-brass-hairline);
+  color: var(--ink-parchment-muted);
+}
+
+/* Horoscope prose with an illuminated drop-cap on the opening letter. */
+.reading {
+  color: var(--ink-parchment);
+  font-family: var(--font-grimoire-body);
+}
+
+.reading::first-letter {
+  font-family: var(--font-arcana-display);
+  font-weight: 900;
+  font-size: 2.6em;
+  float: left;
+  line-height: 0.9;
+  padding-right: 0.12em;
+  background: var(--grad-brushed-brass);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Astronomical coordinates/timestamps ride the ephemeris readout. */
+#chart-meta.ephemeris-readout,
+#transit-lede.ephemeris-readout {
+  display: block;
+  text-align: center;
+}
+
+.pl-pos,
+.Detail-pos {
+  font-family: var(--font-ephemeris-mono);
+  color: var(--accent-verdigris);
+}
+
+/* Primary triggers: gold pills keep their shape, gain the actuator soul. */
+button.gold {
+  font-family: var(--font-arcana-display);
+  background: var(--grad-brushed-brass);
+  color: var(--bg-inset-dial);
+  border: 1px solid var(--ink-brass-bright);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--ink-brass-bright) 45%, transparent);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: var(--transition-lever);
+}
+
+button.gold:hover:not(:disabled) {
+  background: var(--grad-brushed-brass);
+  filter: brightness(1.12);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--metal-brass-light) 45%, transparent);
+}
+
+button.gold:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.85);
+}
+
+button.gold:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+  outline-offset: 3px;
+}
+
+/* Secondary pills: brass hairlines on the dark plate. */
+button.ghost,
+.ghost-link {
+  font-family: var(--font-grimoire-body);
+  color: var(--ink-brass-bright);
+  border-color: color-mix(in srgb, var(--metal-brass-mid) 60%, transparent);
+}
+
+button.ghost:hover:not(:disabled),
+.ghost-link:hover {
+  color: var(--ink-parchment);
+  border-color: var(--metal-brass-light);
+  background: color-mix(in srgb, var(--metal-brass-mid) 18%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--metal-brass-light) 25%, transparent);
+}
+
+button.ghost:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+  outline-offset: 3px;
+}
+
+.panel button.ghost,
+.masthead button.ghost,
+.panel .ghost-link,
+.masthead .ghost-link {
+  color: var(--ink-brass-bright);
+  border-color: color-mix(in srgb, var(--metal-brass-mid) 60%, transparent);
+  text-shadow: none;
+}
+
+.panel button.ghost:hover:not(:disabled),
+.masthead button.ghost:hover:not(:disabled),
+.panel .ghost-link:hover,
+.masthead .ghost-link:hover {
+  color: var(--ink-parchment);
+  border-color: var(--metal-brass-light);
+  background: color-mix(in srgb, var(--metal-brass-mid) 18%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--metal-brass-light) 25%, transparent);
+}
+
+.panel button.ghost:focus-visible,
+.masthead button.ghost:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+  outline-offset: 3px;
+}
+
+/* Inputs as recessed mechanical instrument dials. */
+.form-grid input,
+.form-grid select,
+.form-grid textarea,
+.picker input,
+#ask textarea,
+#ask input[type="text"],
+#ask input[type="date"],
+#ask input[type="time"],
+#o-question,
+#summary-text,
+.dial-input {
+  background: var(--bg-inset-dial);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  color: var(--ink-parchment);
+  box-shadow: var(--shadow-plate-recess);
+  font-family: var(--font-grimoire-body);
+  color-scheme: dark;
+}
+
+.form-grid input::placeholder,
+.picker input::placeholder,
+#ask textarea::placeholder,
+#ask input::placeholder,
+#o-question::placeholder,
+.dial-input::placeholder {
+  color: var(--ink-parchment-muted);
+  opacity: 0.7;
+}
+
+.form-grid input:focus-visible,
+.form-grid select:focus-visible,
+.form-grid textarea:focus-visible,
+.picker input:focus-visible,
+#ask textarea:focus-visible,
+#ask input:focus-visible,
+#o-question:focus-visible,
+#summary-text:focus-visible,
+.dial-input:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+  outline-offset: 2px;
+}
+
+.form-grid label,
+.picker,
+.file-pick {
+  color: var(--ink-brass-bright);
+}
+
+.form-grid details summary,
+#export-preview-wrap summary {
+  color: var(--ink-brass-bright);
+}
+
+.form-error,
+#ask .form-error {
+  color: var(--ink-oxblood-glow);
+}
+
+.place-hint,
+.toggle-note {
+  color: var(--ink-parchment-muted);
+}
+
+.toggle {
+  color: var(--ink-parchment);
+}
+
+.toggle input,
+.wheel-prefs .toggle input {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--bg-inset-dial);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  box-shadow: var(--shadow-plate-recess);
+  cursor: pointer;
+  display: inline-grid;
+  place-content: center;
+}
+
+.toggle input::before {
+  content: "";
+  width: 0.6em;
+  height: 0.6em;
+  transform: scale(0);
+  transition: var(--transition-lever);
+  background: var(--grad-brushed-brass);
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+
+.toggle input:checked::before {
+  transform: scale(1);
+}
+
+.toggle input:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+  outline-offset: 2px;
+}
+
+#place-results {
+  background: var(--bg-velvet-void);
+  border: var(--border-brass-hairline);
+  box-shadow: var(--shadow-heavy-cast);
+}
+
+#place-results li.active,
+#place-results li:hover {
+  background: color-mix(in srgb, var(--metal-brass-mid) 18%, transparent);
+}
+
+#place-results .opt-name {
+  color: var(--ink-parchment);
+}
+
+#place-results .opt-sub {
+  color: var(--ink-parchment-muted);
+}
+
+#place-results .opt-kind {
+  color: var(--ink-brass-bright);
+  border: 1px solid color-mix(in srgb, var(--metal-brass-mid) 60%, transparent);
+}
+
+.file-pick input[type="file"] {
+  color: var(--ink-parchment);
+  font-family: var(--font-grimoire-body);
+}
+
+.file-pick input[type="file"]::file-selector-button {
+  font-family: var(--font-arcana-display);
+  color: var(--bg-inset-dial);
+  background: var(--grad-brushed-brass);
+  border: 1px solid var(--ink-brass-bright);
+  text-shadow: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: var(--transition-lever);
+}
+
+.file-pick input[type="file"]::file-selector-button:hover {
+  background: var(--grad-brushed-brass);
+  filter: brightness(1.12);
+}
+
+/* Status badges as dark outline pills for the dark plate. */
+.badge {
+  color: var(--ink-brass-bright);
+  background: color-mix(in srgb, var(--metal-brass-mid) 12%, transparent);
+  border: var(--border-brass-hairline);
+  text-shadow: none;
+  box-shadow: none;
+}
+
+.badge--on-device {
+  color: var(--ink-parchment);
+  background: color-mix(in srgb, var(--accent-verdigris) 16%, transparent);
+  border: 1px solid var(--accent-verdigris);
+}
+
+.badge--in-cloud {
+  color: var(--ink-brass-bright);
+  background: var(--bg-inset-dial);
+  border: var(--border-brass-hairline);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--ink-brass-bright) 60%, transparent);
+  box-shadow: var(--shadow-plate-recess);
+}
+
+.badge--in-cloud-fallback,
+.badge--checking {
+  color: var(--ink-parchment-muted);
+  background: transparent;
+  border-color: color-mix(in srgb, var(--metal-brass-mid) 60%, transparent);
+  border-style: dashed;
+}
+
+.badge--linked {
+  color: var(--ink-parchment);
+  background: color-mix(in srgb, var(--metal-brass-mid) 12%, transparent);
+  border: var(--border-brass-hairline);
+}
+
+/* Instrument wells: code and output set into the plate. */
+code.inline {
+  font-family: var(--font-ephemeris-mono);
+  color: var(--ink-brass-bright);
+  background: var(--bg-inset-dial);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  box-shadow: var(--shadow-plate-recess);
+}
+
+pre.output {
+  font-family: var(--font-ephemeris-mono);
+  color: var(--ink-parchment);
+  background: var(--bg-inset-dial);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  box-shadow: var(--shadow-plate-recess);
+}
+
+pre.output:empty::before {
+  color: var(--ink-parchment-muted);
+}
+
+/* Natal wheel: dark medallion, verdigris glyphs, brass astrolabe. */
+#wheel-wrap {
+  background: radial-gradient(circle at 50% 42%, var(--bg-velvet-void) 0%, var(--bg-inset-dial) 72%);
+  border: var(--border-brass-hairline);
+  box-shadow: var(--shadow-plate-recess), 0 0 30px rgba(0, 0, 0, 0.35);
+}
+
+.wheel {
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--metal-brass-mid) 35%, transparent));
+}
+
+.wheel text,
+.stargate text {
+  font-family: var(--font-ephemeris-mono);
+}
+
+/* Zodiac sign glyphs (direct 14px children) glow verdigris. */
+.wheel > text[font-size="14"] {
+  fill: var(--accent-verdigris);
+}
+
+.wheel .planet-glyph {
+  fill: var(--accent-verdigris);
+}
+
+.wheel .planet.selected .planet-glyph {
+  fill: var(--ink-brass-bright);
+}
+
+.wheel .planet:focus-visible,
+.wheel .house:focus-visible {
+  outline: 1px solid var(--metal-brass-light);
+}
+
+.wheel .house text {
+  fill: var(--ink-parchment-muted);
+}
+
+.wheel .house.selected text {
+  fill: var(--ink-brass-bright);
+}
+
+/* Astrolabe degree ring, cardinal needles, ambient orbit rings. */
+.astrolabe-degrees .astro-hairline {
+  fill: none;
+  stroke: var(--metal-brass-mid);
+  stroke-width: 1;
+  opacity: 0.8;
+}
+
+.astrolabe-degrees .astro-tick {
+  stroke: var(--metal-brass-mid);
+  stroke-width: 1;
+}
+
+.astrolabe-degrees .astro-tick.major {
+  stroke: var(--metal-brass-light);
+  stroke-width: 1.4;
+}
+
+.astrolabe-degrees .astro-degree {
+  fill: var(--accent-verdigris);
+  font-family: var(--font-ephemeris-mono);
+}
+
+.astrolabe-degrees .astro-needle {
+  stroke: var(--ink-brass-bright);
+  stroke-width: 1.6;
+}
+
+.astrolabe-degrees .astro-needle-tip {
+  fill: var(--ink-brass-bright);
+  stroke: none;
+}
+
+.astrolabe-orbit-a {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: astrolabe-spin 160s var(--ease-clockwork) infinite;
+}
+
+.astrolabe-orbit-a .astro-orbit-ring {
+  fill: none;
+  stroke: var(--metal-brass-mid);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 7;
+  opacity: 0.75;
+}
+
+.astrolabe-orbit-a .astro-star {
+  fill: var(--metal-brass-light);
+  opacity: 0.9;
+}
+
+@keyframes astrolabe-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astrolabe-orbit-a {
+    animation: none;
+  }
+}
+
+/* Placement rows: dark inset instrument strips. */
+.placements button {
+  background: var(--bg-inset-dial);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  color: var(--ink-parchment);
+  box-shadow: var(--shadow-plate-recess);
+}
+
+.placements button:hover {
+  border-color: var(--metal-brass-light);
+}
+
+.placements button:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+}
+
+.placements button.sel {
+  border-color: var(--metal-brass-light);
+  box-shadow: var(--shadow-plate-recess), 0 0 16px color-mix(in srgb, var(--metal-brass-light) 45%, transparent);
+}
+
+.pl-name {
+  color: var(--ink-brass-bright);
+}
+
+/* Detail head, aspects, positions table. */
+.detail-glyph {
+  color: var(--ink-brass-bright);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--metal-brass-mid) 60%, transparent);
+}
+
+.Detail-name {
+  font-family: var(--font-arcana-display);
+  color: var(--ink-brass-bright);
+}
+
+#detail-body p {
+  color: var(--ink-parchment);
+}
+
+ul.aspects li {
+  border-bottom: 1px solid color-mix(in srgb, var(--metal-brass-mid) 40%, transparent);
+  color: var(--ink-parchment);
+}
+
+ul.aspects .orb {
+  color: var(--ink-parchment-muted);
+}
+
+table.positions td {
+  border-bottom: 1px solid color-mix(in srgb, var(--metal-brass-mid) 40%, transparent);
+  color: var(--ink-parchment);
+}
+
+table.positions tr[data-id]:hover td,
+table.positions tr.sel td {
+  color: var(--ink-brass-bright);
+}
+
+/* Calendar: recessed dial tiles on the dark plate. */
+.cal-dow {
+  color: var(--ink-brass-bright);
+}
+
+.cal-day {
+  background: var(--bg-inset-dial);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  color: var(--ink-parchment);
+  font-family: var(--font-ephemeris-mono);
+  box-shadow: var(--shadow-plate-recess);
+}
+
+.cal-day:hover:not(.pad) {
+  border-color: var(--metal-brass-light);
+}
+
+.cal-day:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+}
+
+.cal-day.today {
+  border: var(--border-brass-heavy);
+  box-shadow: var(--shadow-plate-recess), 0 0 16px color-mix(in srgb, var(--metal-brass-light) 50%, transparent);
+}
+
+.cal-day.good {
+  background: color-mix(in srgb, var(--accent-oxblood) 35%, var(--bg-inset-dial));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--metal-brass-mid) 60%, transparent), var(--shadow-plate-recess), 0 0 12px color-mix(in srgb, var(--accent-oxblood) 55%, transparent);
+}
+
+.cal-moon {
+  color: var(--ink-brass-bright);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--metal-brass-light) 60%, transparent);
+}
+
+.cal-dots .dot.readings {
+  background: var(--metal-brass-light);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--metal-brass-light) 80%, transparent);
+}
+
+.cal-dots .dot.diary {
+  background: var(--accent-verdigris);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent-verdigris) 80%, transparent);
+}
+
+.suggestion {
+  color: var(--ink-parchment);
+}
+
+.history-item {
+  border-bottom: 1px solid color-mix(in srgb, var(--metal-brass-mid) 40%, transparent);
+}
+
+.history-item p {
+  color: var(--ink-parchment-muted);
+}
+
+/* Tarot: art untouched; positions and frames go grimoire. */
+.card-pos {
+  font-family: var(--font-arcana-display);
+  color: var(--ink-brass-bright);
+}
+
+.card-face {
+  border: 2px solid var(--metal-brass-dark);
+  background: var(--bg-inset-dial);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 18px color-mix(in srgb, var(--accent-oxblood) 55%, transparent);
+}
+
+.card-flip:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+}
+
+.card-name {
+  color: var(--ink-parchment);
+}
+
+.card-focus {
+  background: color-mix(in srgb, var(--bg-obsidian) 88%, transparent);
+}
+
+.card-focus img {
+  border: 2px solid var(--metal-brass-light);
+  box-shadow: 0 0 44px color-mix(in srgb, var(--metal-brass-mid) 55%, transparent), 0 18px 50px rgba(0, 0, 0, 0.7);
+}
+
+.card-focus p {
+  font-family: var(--font-arcana-display);
+  color: var(--ink-brass-bright);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--metal-brass-light) 50%, transparent);
+}
+
+/* Deck picker ingots: brushed brass, engraved dark lettering. */
+.deck-card {
+  color: var(--bg-inset-dial);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--ink-brass-bright) 45%, transparent);
+  background: var(--grad-brushed-brass);
+  border: 1px solid var(--metal-brass-dark);
+  border-radius: 3px;
+  box-shadow: var(--shadow-heavy-cast);
+}
+
+.deck-card:hover:not(:disabled) {
+  filter: brightness(1.1);
+  box-shadow: var(--shadow-heavy-cast), 0 0 18px color-mix(in srgb, var(--metal-brass-light) 45%, transparent);
+}
+
+.deck-card:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+}
+
+.deck-card.current {
+  border-color: var(--ink-brass-bright);
+  background: var(--grad-brushed-brass);
+  filter: brightness(1.14);
+  box-shadow: var(--shadow-heavy-cast), 0 0 22px color-mix(in srgb, var(--metal-brass-light) 65%, transparent);
+}
+
+.deck-name {
+  font-family: var(--font-arcana-display);
+  color: var(--bg-inset-dial);
+}
+
+.deck-blurb,
+.deck-count {
+  color: var(--bg-inset-dial);
+  opacity: 0.8;
+}
+
+/* Interview thread: booth lines on brass wash, yours in dark wells. */
+.bubble {
+  background: color-mix(in srgb, var(--metal-brass-mid) 14%, transparent);
+  border: var(--border-brass-hairline);
+  box-shadow: var(--shadow-heavy-cast);
+}
+
+.bubble p {
+  color: var(--ink-parchment);
+}
+
+.bubble .who {
+  color: var(--ink-brass-bright);
+}
+
+.bubble.you {
+  background: var(--bg-inset-dial);
+  border: var(--border-brass-hairline);
+  box-shadow: var(--shadow-plate-recess), 0 0 14px color-mix(in srgb, var(--accent-oxblood) 45%, transparent);
+}
+
+.bubble.you p {
+  color: var(--ink-parchment);
+}
+
+.bubble.you .who {
+  color: var(--ink-brass-bright);
+}
+
+#ask .ask-prompt {
+  font-family: var(--font-grimoire-body);
+  color: var(--ink-parchment);
+}
+
+.thinking span {
+  background: var(--metal-brass-light);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--metal-brass-light) 60%, transparent);
+}
+
+.brass-placeholder {
+  font-family: var(--font-arcana-display);
+  color: var(--ink-brass-bright);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--metal-brass-light) 50%, transparent);
+  background: var(--bg-inset-dial);
+  border: var(--border-brass-hairline);
+  box-shadow: var(--shadow-heavy-cast);
+}
+
+.brass-float img {
+  border: 2px solid var(--metal-brass-dark);
+}
+
+/* Summary diff: dark vault beside an oxblood payload plate. */
+.diff-side.shielded {
+  background: var(--bg-inset-dial);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  box-shadow: var(--shadow-plate-recess);
+}
+
+.diff-side.shielded h2 {
+  color: var(--ink-brass-bright);
+}
+
+.diff-side.shielded .lock {
+  color: var(--metal-brass-light);
+}
+
+.diff-side.shielded li {
+  border-left: 1px solid var(--metal-brass-mid);
+  color: var(--ink-parchment-muted);
+}
+
+.diff-side.payload {
+  background: color-mix(in srgb, var(--accent-oxblood) 12%, transparent);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  box-shadow: var(--shadow-plate-recess);
+}
+
+.scrub-note.clean {
+  color: var(--ink-parchment);
+  border: var(--border-brass-hairline);
+  background: color-mix(in srgb, var(--metal-brass-mid) 10%, transparent);
+}
+
+.scrub-note.warn {
+  color: var(--ink-oxblood-glow);
+  border: 1px dashed var(--ink-oxblood-glow);
+  background: color-mix(in srgb, var(--accent-oxblood) 14%, transparent);
+}
+
+/* Diary entries on the dark plate. */
+.diary-head {
+  color: var(--ink-parchment);
+  text-shadow: none;
+}
+
+.diary-head:hover {
+  color: var(--ink-brass-bright);
+}
+
+.diary-head:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+}
+
+.diary-item {
+  border-bottom: 1px solid color-mix(in srgb, var(--metal-brass-mid) 40%, transparent);
+}
+
+.diary-body p {
+  color: var(--ink-parchment-muted);
+}
+
+.diary-empty {
+  color: var(--ink-parchment-muted);
+}
+
+/* Ouija: scrying glass with parchment letters, oxblood planchette. */
+.ouija-board {
+  background: radial-gradient(ellipse 80% 60% at 50% 30%, var(--bg-velvet-void) 0%, var(--bg-inset-dial) 75%);
+  border: var(--border-brass-hairline);
+  outline: 1px solid color-mix(in srgb, var(--metal-brass-mid) 30%, transparent);
+  box-shadow: var(--shadow-plate-recess), 0 0 30px rgba(0, 0, 0, 0.35);
+}
+
+.ouija-word {
+  font-family: var(--font-arcana-display);
+  color: var(--ink-brass-bright);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--metal-brass-light) 55%, transparent);
+}
+
+.ouija-cell {
+  font-family: var(--font-grimoire-body);
+  font-weight: 600;
+  color: var(--ink-parchment);
+}
+
+.ouija-cell.landed {
+  color: var(--ink-brass-bright);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--metal-brass-light) 80%, transparent);
+}
+
+#row-num .ouija-cell {
+  color: var(--ink-parchment-muted);
+}
+
+.planchette {
+  border: 2px solid var(--ink-brass-bright);
+  background: radial-gradient(circle, transparent 34%, color-mix(in srgb, var(--accent-oxblood) 45%, transparent) 36%);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent-oxblood) 60%, transparent);
+}
+
+.spelled {
+  font-family: var(--font-arcana-display);
+  background: var(--grad-brushed-brass);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+  text-shadow: none;
+}
+
+.source-line {
+  color: var(--ink-parchment-muted);
+}
+
+/* Birth dials: night medallions with brass-ringed readouts. */
+.wheel-stage .dial-holder,
+.panel .dial-holder {
+  background: radial-gradient(circle at 50% 42%, var(--bg-velvet-void) 0%, var(--bg-inset-dial) 75%);
+  border: var(--border-brass-hairline);
+  box-shadow: var(--shadow-plate-recess), var(--shadow-heavy-cast);
+}
+
+.wheel-stage .dial-holder {
+  outline: 1px solid var(--metal-brass-dark);
+}
+
+.dial-ring:focus-visible {
+  outline: 1px solid var(--metal-brass-light);
+}
+
+.dial-rotor text {
+  fill: var(--ink-parchment-muted);
+}
+
+.dial-rotor text[font-size="12"] {
+  fill: var(--ink-brass-bright);
+}
+
+.dial-rotor line {
+  stroke: var(--metal-brass-mid);
+}
+
+.dial-band {
+  stroke: var(--metal-brass-mid);
+  stroke-opacity: 0.25;
+}
+
+.dial-marker {
+  fill: var(--metal-brass-light);
+}
+
+.dial-readout:focus-visible {
+  outline: 1px solid var(--metal-brass-light);
+}
+
+.dial-type {
+  background: color-mix(in srgb, var(--bg-inset-dial) 94%, transparent);
+}
+
+.dial-type-error {
+  color: var(--ink-brass-bright);
+}
+
+/* Touch drums restyled as recessed mechanical dials. */
+.dial-wheels-readout {
+  background: var(--bg-inset-dial);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  font-family: var(--font-ephemeris-mono);
+  color: var(--ink-brass-bright);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--metal-brass-light) 40%, transparent);
+  box-shadow: var(--shadow-plate-recess), 0 0 18px color-mix(in srgb, var(--accent-oxblood) 35%, transparent);
+}
+
+.dial-wheels-readout .dim {
+  color: var(--accent-verdigris);
+}
+
+.dial-drums {
+  background: var(--grad-etched-panel);
+  background-color: var(--bg-tarnished-plate);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  box-shadow: var(--shadow-heavy-cast);
+}
+
+.dial-drum-cap {
+  color: var(--ink-brass-bright);
+  text-shadow: none;
+}
+
+.dial-drum-view {
+  background: var(--bg-inset-dial);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  box-shadow: var(--shadow-plate-recess);
+}
+
+.dial-drum-view:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+}
+
+.dial-cell {
+  color: var(--ink-parchment-muted);
+  font-family: var(--font-ephemeris-mono);
+}
+
+.dial-cell.sel {
+  color: var(--ink-brass-bright);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--metal-brass-light) 55%, transparent);
+}
+
+.dial-wheels-error {
+  color: var(--ink-brass-bright);
+}
+
+.panel .dial-wheels-error {
+  color: var(--ink-oxblood-glow);
+  text-shadow: none;
+}
+
+/* Voice toggle: brass-on-dark in every context. */
+.voice-label {
+  color: var(--ink-parchment-muted);
+}
+
+.voice-toggle button {
+  font-family: var(--font-grimoire-body);
+  color: var(--ink-parchment-muted);
+  background: transparent;
+  border: var(--border-brass-hairline);
+}
+
+.voice-toggle button:hover {
+  color: var(--ink-brass-bright);
+  border-color: var(--metal-brass-light);
+}
+
+.voice-toggle button.on {
+  color: var(--bg-inset-dial);
+  text-shadow: none;
+  background: var(--grad-brushed-brass);
+  border: 1px solid var(--ink-brass-bright);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--metal-brass-light) 45%, transparent);
+}
+
+.voice-toggle button:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+}
+
+.panel .voice-label,
+.masthead .voice-label {
+  color: var(--ink-parchment-muted);
+}
+
+.panel .voice-toggle button,
+.masthead .voice-toggle button {
+  color: var(--ink-parchment-muted);
+  border: var(--border-brass-hairline);
+  text-shadow: none;
+}
+
+.panel .voice-toggle button:hover,
+.masthead .voice-toggle button:hover {
+  color: var(--ink-brass-bright);
+  border-color: var(--metal-brass-light);
+}
+
+.panel .voice-toggle button.on,
+.masthead .voice-toggle button.on {
+  color: var(--bg-inset-dial);
+  text-shadow: none;
+  background: var(--grad-brushed-brass);
+  border: 1px solid var(--ink-brass-bright);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--metal-brass-light) 45%, transparent);
+}
+
+.panel .voice-toggle button:focus-visible,
+.masthead .voice-toggle button:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+}
+
+/* Wheel stage prefs and settings export on the dark canvas. */
+.wheel-prefs .toggle {
+  color: var(--ink-parchment);
+}
+
+.wheel-prefs .toggle-note {
+  color: var(--ink-parchment-muted);
+}
+
+.wheel-stage .stargate {
+  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--accent-oxblood) 55%, transparent));
+}
+
+#export-list li {
+  border-bottom: 1px solid color-mix(in srgb, var(--metal-brass-mid) 40%, transparent);
+  color: var(--ink-parchment);
+}
+
+.palm-preview {
+  border: 2px solid var(--metal-brass-dark);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), 0 0 20px color-mix(in srgb, var(--accent-oxblood) 55%, transparent);
+}
+
+/* Responsive polish: overlays scale, never overflow, stay legible. */
+.grimoire-divider svg,
+.wheel,
+.stargate,
+.astrolabe-orbit-a {
+  max-width: 100%;
+}
+
+@media (max-width: 360px) {
+  .dial-drums {
+    gap: 2px;
+    padding: 6px 4px 8px;
+  }
+
+  .spread {
+    gap: 6px;
+  }
+
+  .cal-grid {
+    gap: 4px;
+  }
+
+  .grimoire-corner,
+  .grimoire-corner svg {
+    width: 20px;
+    height: 20px;
+  }
+}

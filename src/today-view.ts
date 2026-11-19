@@ -24,7 +24,7 @@ export function mountTodayView(root: HTMLElement): void {
   <header class="masthead slim">
     <p class="eyebrow">Daily horoscope · cloud-written</p>
     <h1>Today</h1>
-    <p class="lede" id="transit-lede">Computing today's sky…</p>
+    <p class="lede ephemeris-readout" id="transit-lede">Computing today's sky…</p>
   </header>
 
   <div id="today-gate"></div>

@@ -121,7 +121,7 @@ export function mountChartView(root: HTMLElement): void {
 
   <section class="panel hidden" id="chart-result" aria-labelledby="h-wheel">
     <h2 id="h-wheel">Your wheel</h2>
-    <p id="chart-meta"></p>
+    <p id="chart-meta" class="ephemeris-readout"></p>
     <div id="wheel-wrap"></div>
     <h3>Placements</h3>
     <ul id="placements" class="placements"></ul>

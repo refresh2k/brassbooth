@@ -120,7 +120,7 @@ export function renderWheel(
             .map((b) => b.planet.id),
         );
   const svg = el("svg", {
-    viewBox: "0 0 440 440",
+    viewBox: "-26 -26 492 492",
     role: "img",
     "aria-label": "Natal chart wheel",
   }) as SVGSVGElement;
@@ -132,6 +132,100 @@ export function renderWheel(
   svg.append(circle(R_BAND_IN, GOLD_FAINT, 1));
   svg.append(circle(R_ASPECT, GOLD_DIM, 1));
   svg.append(circle(R_INNER, GOLD_FAINT, 1));
+
+  // Grimoire astrolabe: a static degree ring (0°–360° with cardinal
+  // needles) plus a slow ambient orbit ring. Decorative only — every
+  // radius derives from CX/CY, so the overlay stays concentric and
+  // scales with the wheel. Colors come from grimoire-layer.css.
+  const ASTRO_R = 212;
+  const astroPoint = (deg: number, r: number): [number, number] => {
+    const a = (deg * Math.PI) / 180;
+    return [CX + r * Math.sin(a), CY - r * Math.cos(a)];
+  };
+  const degrees = el("g", { class: "astrolabe-degrees" });
+  degrees.append(
+    el("circle", {
+      cx: String(CX),
+      cy: String(CY),
+      r: String(ASTRO_R),
+      class: "astro-hairline",
+    }),
+  );
+  for (let d = 0; d < 360; d += 5) {
+    if (d % 90 === 0) continue; // cardinals carry needles instead
+    const major = d % 30 === 0;
+    const [x1, y1] = astroPoint(d, ASTRO_R);
+    const [x2, y2] = astroPoint(d, major ? ASTRO_R + 7 : ASTRO_R + 4);
+    degrees.append(
+      line(x1, y1, x2, y2, "currentColor", 1, {
+        class: `astro-tick${major ? " major" : ""}`,
+      }),
+    );
+  }
+  for (let d = 0; d < 360; d += 30) {
+    const [lx, ly] = astroPoint(d, ASTRO_R + 17);
+    const label = text(lx, ly + 3, `${d}°`, 8, "currentColor");
+    label.classList.add("astro-degree");
+    degrees.append(label);
+  }
+  for (const d of [0, 90, 180, 270]) {
+    const [nx1, ny1] = astroPoint(d, ASTRO_R - 3);
+    const [nx2, ny2] = astroPoint(d, ASTRO_R + 7);
+    degrees.append(
+      line(nx1, ny1, nx2, ny2, "currentColor", 1.6, {
+        class: "astro-needle",
+      }),
+    );
+    const a = (d * Math.PI) / 180;
+    const ux = Math.sin(a);
+    const uy = -Math.cos(a);
+    const vx = Math.cos(a);
+    const vy = Math.sin(a);
+    const [tx, ty] = astroPoint(d, ASTRO_R + 9.5);
+    const tip = (du: number, dv: number): string =>
+      `${(tx + ux * du + vx * dv).toFixed(1)},${(ty + uy * du + vy * dv).toFixed(1)}`;
+    degrees.append(
+      el("polygon", {
+        points: `${tip(3, 0)} ${tip(0, 2.2)} ${tip(-3, 0)} ${tip(0, -2.2)}`,
+        class: "astro-needle-tip",
+      }),
+    );
+  }
+  svg.append(degrees);
+  const orbit = el("g", { class: "astrolabe-orbit-a" });
+  orbit.append(
+    el("circle", {
+      cx: String(CX),
+      cy: String(CY),
+      r: "237",
+      class: "astro-orbit-ring",
+    }),
+  );
+  for (const d of [45, 135, 225, 315]) {
+    const [sx, sy] = astroPoint(d, 237);
+    const star = el("g", {
+      transform: `translate(${sx.toFixed(1)},${sy.toFixed(1)})`,
+    });
+    star.append(
+      el("rect", {
+        x: "-3.5",
+        y: "-3.5",
+        width: "7",
+        height: "7",
+        class: "astro-star",
+      }),
+      el("rect", {
+        x: "-3.5",
+        y: "-3.5",
+        width: "7",
+        height: "7",
+        class: "astro-star",
+        transform: "rotate(45)",
+      }),
+    );
+    orbit.append(star);
+  }
+  svg.append(orbit);
 
   // Sign dividers, degree ticks, sign glyphs, house numbers.
   for (let s = 0; s < 12; s++) {
