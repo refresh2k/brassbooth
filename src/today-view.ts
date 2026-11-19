@@ -1,0 +1,195 @@
+/**
+ * Step 4 Today screen: daily horoscope (cloud, from the approved
+ * summary + computed transits), moon phase, transit note, history.
+ */
+import { assertCloudAllowed, cloudGenerate, friendlyCloudError } from "./cloud";
+import { isFirebaseConfigured } from "./firebase";
+import { listReadings, saveReading, type Reading } from "./readings";
+import { getBirthData, getPrefs, getSummary } from "./store";
+import { buildHoroscopeInput, computeTransits, transitNote } from "./transits";
+import { voiceFor } from "./voice";
+
+function todayISO(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function readingDate(r: Reading): string {
+  const d = new Date(r.createdAtMillis);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function mountTodayView(root: HTMLElement): void {
+  root.innerHTML = `
+  <header class="masthead slim">
+    <p class="eyebrow">Daily horoscope · cloud-written</p>
+    <h1>Today</h1>
+    <p class="lede" id="transit-lede">Computing today's sky…</p>
+  </header>
+
+  <div id="today-gate"></div>
+
+  <section class="panel hidden" id="today-main" aria-label="Daily horoscope">
+    <h2 id="today-title">Horoscope</h2>
+    <p><span id="today-badge"></span> <span class="model-note" id="today-model"></span></p>
+    <div class="reading" id="today-text"></div>
+    <div class="row" id="btn-row">
+      <button type="button" class="gold" id="btn-generate">Generate today's reading</button>
+      <button type="button" class="ghost hidden" id="btn-regen">Regenerate</button>
+    </div>
+    <p class="form-error" id="today-error" role="alert"></p>
+  </section>
+
+  <section class="panel hidden" id="today-history" aria-labelledby="h-hist">
+    <h2 id="h-hist">Past readings</h2>
+    <ul id="history-list" class="diary-list"></ul>
+  </section>
+  `;
+
+  const gate = root.querySelector("#today-gate")!;
+  const main = root.querySelector("#today-main")!;
+  const lede = root.querySelector("#transit-lede")!;
+  const title = root.querySelector("#today-title")!;
+  const badge = root.querySelector("#today-badge")!;
+  const modelNote = root.querySelector("#today-model")!;
+  const text = root.querySelector("#today-text")!;
+  const btnRow = root.querySelector("#btn-row")!;
+  const btnGenerate = root.querySelector<HTMLButtonElement>("#btn-generate")!;
+  const btnRegen = root.querySelector<HTMLButtonElement>("#btn-regen")!;
+  const errBox = root.querySelector("#today-error")!;
+  const historyPanel = root.querySelector("#today-history")!;
+  const historyList = root.querySelector("#history-list")!;
+
+  const transit = computeTransits(new Date());
+  lede.textContent =
+    `☽ ${(transit.moonIllumination * 100).toFixed(0)}% lit · ` +
+    transitNote(transit);
+
+  let busy = false;
+
+  function showReading(r: Reading): void {
+    title.textContent = `Horoscope · ${readingDate(r)}`;
+    badge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
+    modelNote.textContent = r.model;
+    text.textContent = r.text;
+    btnGenerate.classList.add("hidden");
+    btnRegen.classList.remove("hidden");
+  }
+
+  function renderHistory(items: Reading[]): void {
+    historyList.replaceChildren();
+    if (items.length === 0) return;
+    historyPanel.classList.remove("hidden");
+    for (const r of items) {
+      const li = document.createElement("li");
+      li.className = "diary-item";
+      const head = document.createElement("button");
+      head.type = "button";
+      head.className = "diary-head";
+      head.textContent = `${readingDate(r)} — ${r.text.slice(0, 80)}…`;
+      const body = document.createElement("div");
+      body.className = "diary-body";
+      body.hidden = true;
+      const full = document.createElement("p");
+      full.textContent = r.text;
+      const view = document.createElement("button");
+      view.type = "button";
+      view.className = "ghost";
+      view.textContent = "Show above";
+      view.addEventListener("click", () => showReading(r));
+      body.append(full, view);
+      head.addEventListener("click", () => {
+        body.hidden = !body.hidden;
+      });
+      li.append(head, body);
+      historyList.append(li);
+    }
+  }
+
+  async function generate(): Promise<void> {
+    if (busy) return;
+    busy = true;
+    errBox.textContent = "";
+    btnGenerate.disabled = true;
+    btnRegen.disabled = true;
+    text.textContent = "Reading the sky…";
+    try {
+      await assertCloudAllowed();
+      const [summary, birth, prefs] = await Promise.all([
+        getSummary(),
+        getBirthData(),
+        getPrefs(),
+      ]);
+      if (!summary || summary.status !== "approved") {
+        throw new Error("Approve your summary first.");
+      }
+      const input = buildHoroscopeInput(
+        summary.text,
+        transit,
+        todayISO(),
+        voiceFor(prefs.roast),
+      );
+      const reading = await cloudGenerate(input, {
+        birth,
+        screen: summary.text,
+      });
+      const saved: Reading = {
+        id: "",
+        type: "horoscope",
+        title: `Horoscope ${todayISO()}`,
+        text: reading.text,
+        model: reading.model,
+        inferenceSource: reading.inferenceSource,
+        meta: { moon: transit.moonPhaseName },
+        createdAtMillis: Date.now(),
+      };
+      saved.id = await saveReading(saved);
+      showReading(saved);
+      void listReadings("horoscope").then(renderHistory);
+    } catch (err) {
+      text.textContent = "";
+      errBox.textContent =
+        friendlyCloudError(err);
+    } finally {
+      busy = false;
+      btnGenerate.disabled = false;
+      btnRegen.disabled = false;
+    }
+  }
+
+  btnGenerate.addEventListener("click", () => void generate());
+  btnRegen.addEventListener("click", () => void generate());
+
+  void (async () => {
+    if (!isFirebaseConfigured()) {
+      gate.innerHTML = `<section class="panel"><p>Link Firebase to enable readings (see Settings).</p></section>`;
+      return;
+    }
+    const [summary, prefs] = await Promise.all([getSummary(), getPrefs()]);
+    if (!summary || summary.status !== "approved") {
+      gate.innerHTML =
+        `<section class="panel"><p>Finish the <a href="#/interview">interview</a> ` +
+        `and <a href="#/summary">approve your summary</a> first — ` +
+        `the cloud only ever sees approved text.</p></section>`;
+      return;
+    }
+    main.classList.remove("hidden");
+    const cloudOn = !prefs.localOnly;
+    if (cloudOn) {
+      // Cloud mode: no buttons — the reading generates itself.
+      btnRow.classList.add("hidden");
+    } else {
+      btnRow.innerHTML =
+        `<a class="ghost-link" href="#/settings">Turn on cloud mode for readings</a>`;
+    }
+    try {
+      const history = await listReadings("horoscope");
+      const todays = history.find((r) => readingDate(r) === todayISO());
+      if (todays) showReading(todays);
+      else if (cloudOn) void generate();
+      renderHistory(history);
+    } catch (err) {
+      errBox.textContent = `History unavailable: ${String(err)}`;
+    }
+  })();
+}

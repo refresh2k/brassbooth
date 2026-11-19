@@ -1,0 +1,141 @@
+/**
+ * Step 3 diary: one entry per day (free text + mood tag), stored
+ * locally only. Nano reads entries on-device when building the
+ * profile summary; raw text never enters any cloud payload.
+ */
+import {
+  getDiaryEntries,
+  getDiaryEntry,
+  saveDiaryEntry,
+} from "./store";
+
+export const MOODS = [
+  "Radiant",
+  "Steady",
+  "Tender",
+  "Restless",
+  "Low",
+  "Anxious",
+];
+
+function todayISO(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function mountDiaryView(root: HTMLElement): void {
+  root.innerHTML = `
+  <header class="masthead slim">
+    <p class="eyebrow">Daily diary · local only</p>
+    <h1>Diary</h1>
+    <p class="lede">Your diary never leaves your device. Its themes —
+    never its words — shape your profile summary.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="h-compose">
+    <h2 id="h-compose">Today's entry</h2>
+    <form id="diary-form" class="form-grid">
+      <label class="span">Entry date
+        <input id="d-date" type="date" required />
+      </label>
+      <label class="span">Mood
+        <select id="d-mood">
+          ${MOODS.map((m) => `<option value="${m}">${m}</option>`).join("")}
+        </select>
+      </label>
+      <label class="span">Words
+        <textarea id="d-text" rows="5" placeholder="A few honest lines…"></textarea>
+      </label>
+      <div class="row span">
+        <button type="submit" class="gold">Save entry</button>
+        <span class="hint" id="diary-saved"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="h-past">
+    <h2 id="h-past">Past entries</h2>
+    <ul id="diary-list" class="diary-list"></ul>
+  </section>
+  `;
+
+  const form = root.querySelector<HTMLFormElement>("#diary-form")!;
+  const dateInput = root.querySelector<HTMLInputElement>("#d-date")!;
+  const moodInput = root.querySelector<HTMLSelectElement>("#d-mood")!;
+  const textInput = root.querySelector<HTMLTextAreaElement>("#d-text")!;
+  const savedNote = root.querySelector("#diary-saved")!;
+  const list = root.querySelector("#diary-list")!;
+
+  dateInput.value = todayISO();
+
+  async function loadIntoComposer(dateISO: string): Promise<void> {
+    const entry = await getDiaryEntry(dateISO);
+    dateInput.value = dateISO;
+    moodInput.value = entry?.mood ?? MOODS[1];
+    textInput.value = entry?.text ?? "";
+    savedNote.textContent = "";
+  }
+
+  async function refreshList(): Promise<void> {
+    const entries = await getDiaryEntries(30);
+    list.replaceChildren();
+    if (entries.length === 0) {
+      const li = document.createElement("li");
+      li.className = "diary-empty";
+      li.textContent = "No entries yet — today is a good day to start.";
+      list.append(li);
+      return;
+    }
+    for (const e of entries) {
+      const li = document.createElement("li");
+      li.className = "diary-item";
+      const head = document.createElement("button");
+      head.type = "button";
+      head.className = "diary-head";
+      const excerpt =
+        e.text.length > 90 ? `${e.text.slice(0, 90)}…` : e.text;
+      head.textContent = `${e.dateISO} · ${e.mood} — ${excerpt}`;
+      const body = document.createElement("div");
+      body.className = "diary-body";
+      body.hidden = true;
+      const full = document.createElement("p");
+      full.textContent = e.text;
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "ghost";
+      edit.textContent = "Edit in composer";
+      edit.addEventListener("click", () => void loadIntoComposer(e.dateISO));
+      body.append(full, edit);
+      head.addEventListener("click", () => {
+        body.hidden = !body.hidden;
+      });
+      li.append(head, body);
+      list.append(li);
+    }
+  }
+
+  dateInput.addEventListener("change", () => {
+    if (dateInput.value) void loadIntoComposer(dateInput.value);
+  });
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const dateISO = dateInput.value || todayISO();
+    const text = textInput.value.trim();
+    if (!text) {
+      savedNote.textContent = "Write a line or two first.";
+      return;
+    }
+    void saveDiaryEntry({
+      dateISO,
+      text,
+      mood: moodInput.value,
+      updatedAt: Date.now(),
+    }).then(() => {
+      savedNote.textContent = `Saved on this device · ${dateISO}`;
+      void refreshList();
+    });
+  });
+
+  void loadIntoComposer(todayISO()).then(() => refreshList());
+}

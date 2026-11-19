@@ -1,0 +1,503 @@
+/**
+ * Step 3 interview: app-driven structured Q&A, one turn at a time.
+ * Birth facts get a local acknowledgment (never sent anywhere); open
+ * answers kick off a background Brassmaster reply that is kept for
+ * future spoken delivery — never shown, never blocking, dropped if
+ * the user moves on before it lands.
+ */
+import { isFirebaseConfigured } from "./firebase";
+import { loadGeo, searchGeo, type GeoHit } from "./geo";
+import { askNano, askNanoStrict } from "./nano-chat";
+import {
+  addTurn,
+  clearTurns,
+  getBirthData,
+  getBirthMoment,
+  getPrefs,
+  getTurns,
+  newTurnId,
+  saveBirthData,
+  savePrefs,
+  type Turn,
+} from "./store";
+import { mountStargateDial } from "./stargate";
+import { birthToUTC } from "./time";
+import { voiceFor } from "./voice";
+
+const OPEN_QUESTIONS = [
+  "What's been on your mind most lately?",
+  "How are your closest relationships right now?",
+  "How is work — or whatever fills your days — feeling?",
+  "In a word or two, how would you describe your mood this week?",
+  "Is there a decision you're circling around?",
+  "What would you most want the next month to bring?",
+];
+
+type StepKind = "birth-moment" | "birth-place" | "open";
+
+interface Step {
+  kind: StepKind;
+  prompt: string;
+}
+
+interface BatchPair {
+  question: string;
+  answer: string;
+}
+
+function batchReplyPrompt(pairs: BatchPair[], voice: string): string {
+  const qa = pairs
+    .map((p, i) => `Question ${i + 1}: ${p.question}\nAnswer ${i + 1}: ${p.answer}`)
+    .join("\n");
+  const scope =
+    pairs.length > 1
+      ? "The user answered two intake questions. React to BOTH answers"
+      : "The user answered an intake question. React to the answer";
+  return (
+    voice +
+    "You are the Brassmaster hosting a fortune-booth intake.\n" +
+    `${scope} in ONE short quip, 1-2 sentences (under 40 words), with a ` +
+    `wink of booth-showman charm.\n${qa}\n` +
+    "Do not ask another question; the app asks the next ones. " +
+    "Do not repeat their words back verbatim."
+  );
+}
+
+export function mountInterviewView(
+  root: HTMLElement,
+  opts: { onComplete?: () => void } = {},
+): void {
+  root.innerHTML = `
+  <header class="masthead slim">
+    <p class="eyebrow">On-device intake · the Brassmaster hosts</p>
+    <h1>Interview</h1>
+    <p class="lede">Step right up — one question at a time. Birth facts
+    stay on this device.</p>
+    <label class="toggle">
+      <input type="checkbox" id="local-only" />
+      <span>Keep everything on this device</span>
+    </label>
+    <p class="toggle-note" id="toggle-note"></p>
+  </header>
+
+  <section class="panel brass-stage" aria-label="Conversation">
+    <div id="thread" class="thread"></div>
+    <div id="ask"></div>
+    <div class="row">
+      <button type="button" class="ghost" id="btn-restart">Restart interview</button>
+    </div>
+  </section>
+  `;
+
+  const thread = root.querySelector("#thread")!;
+  const ask = root.querySelector("#ask")!;
+  const toggle = root.querySelector<HTMLInputElement>("#local-only")!;
+  const toggleNote = root.querySelector("#toggle-note")!;
+  let openSteps: Step[] = [];
+  let birthSteps: Step[] = [];
+  let birthAnswers = 0;
+  let openAnswers = 0;
+  let localOnly = false;
+  let busy = false;
+  let birthDraft: { dateISO?: string; timeHHMM?: string } = {};
+  let birthSaved = false;
+
+  function updateToggleNote(): void {
+    toggleNote.textContent = localOnly
+      ? "On: on-device only — background replies need Gemini Nano on this device."
+      : "Off: background replies prefer on-device, cloud fallback when Nano is missing.";
+  }
+
+  toggle.addEventListener("change", () => {
+    localOnly = toggle.checked;
+    void getPrefs().then((prefs) => savePrefs({ ...prefs, localOnly }));
+    updateToggleNote();
+  });
+
+  function bubble(turn: Turn): string {
+    const cls = turn.role === "answer" ? "you" : "app";
+    const who = turn.role === "answer" ? "You" : "";
+    return `<div class="bubble ${cls}">${who ? `<span class="who">${who}</span>` : ""}<p></p></div>`;
+  }
+
+  function renderThread(turns: Turn[]): void {
+    // Replies are kept in the store for future spoken delivery but
+    // never shown in the interview — questions and answers only.
+    const shown = turns.filter((t) => t.role !== "reply");
+    thread.innerHTML = shown.map(bubble).join("");
+    const paras = thread.querySelectorAll(".bubble p");
+    shown.forEach((t, i) => {
+      paras[i].textContent = t.text;
+    });
+    thread.scrollTop = thread.scrollHeight;
+  }
+
+  function currentStep(): Step | null {
+    if (!birthSaved && birthAnswers < birthSteps.length) {
+      return birthSteps[birthAnswers];
+    }
+    return openAnswers < openSteps.length ? openSteps[openAnswers] : null;
+  }
+
+  function doneCount(): number {
+    return birthAnswers + openAnswers;
+  }
+
+  function renderAsk(): void {
+    const step = currentStep();
+    if (!step) {
+      if (doneCount() === 0) {
+        ask.innerHTML = "";
+        return;
+      }
+      ask.innerHTML = `
+        <p class="hint">Interview complete — the booth is ready for you.</p>
+        <div class="row">
+          <button type="button" class="gold" id="btn-enter">Enter the booth →</button>
+          <button type="button" class="ghost" id="btn-summary">Review your cloud summary</button>
+        </div>`;
+      ask.querySelector("#btn-enter")!.addEventListener("click", () => {
+        if (opts.onComplete) opts.onComplete();
+        else window.location.hash = "#/today";
+      });
+      ask.querySelector("#btn-summary")!.addEventListener("click", () => {
+        window.location.hash = "#/summary";
+      });
+      return;
+    }
+    if (step.kind === "open") {
+      ask.innerHTML = `
+        <p class="ask-prompt"></p>
+        <textarea id="ask-text" rows="3" placeholder="Take your time…"></textarea>
+        <div class="row"><button type="button" class="gold" id="ask-send">Send</button></div>
+        <p class="form-error" id="ask-error" role="alert"></p>`;
+      ask.querySelector(".ask-prompt")!.textContent = step.prompt;
+      const box = ask.querySelector<HTMLTextAreaElement>("#ask-text")!;
+      ask.querySelector("#ask-send")!.addEventListener("click", () => {
+        void submitOpen(box.value.trim());
+      });
+      box.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          void submitOpen(box.value.trim());
+        }
+      });
+    } else if (step.kind === "birth-place") {
+      ask.innerHTML = `
+        <p class="ask-prompt"></p>
+        <input id="ask-place" type="text" autocomplete="off" placeholder="City or US ZIP…" />
+        <div id="ask-chips" class="chips"></div>
+        <div class="row"><button type="button" class="gold" id="ask-send">Find</button></div>
+        <p class="form-error" id="ask-error" role="alert"></p>`;
+      ask.querySelector(".ask-prompt")!.textContent = step.prompt;
+      const box = ask.querySelector<HTMLInputElement>("#ask-place")!;
+      ask.querySelector("#ask-send")!.addEventListener("click", () => {
+        void findPlace(box.value.trim());
+      });
+      box.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          void findPlace(box.value.trim());
+        }
+      });
+    } else {
+      ask.innerHTML = `
+        <p class="ask-prompt"></p>
+        <div id="ask-dial"></div>
+        <div class="row"><button type="button" class="gold" id="ask-send">Save</button></div>
+        <p class="form-error" id="ask-error" role="alert"></p>`;
+      ask.querySelector(".ask-prompt")!.textContent = step.prompt;
+      const dial = mountStargateDial(ask.querySelector("#ask-dial")!, {
+        year: 1990,
+        month: 6,
+        day: 15,
+        hour: 12,
+        minute: 0,
+      });
+      ask.querySelector("#ask-send")!.addEventListener("click", () => {
+        const v = dial.getValue();
+        const pad = (n: number): string => String(n).padStart(2, "0");
+        void submitBirthMoment(
+          `${v.year}-${pad(v.month)}-${pad(v.day)}`,
+          `${pad(v.hour)}:${pad(v.minute)}`,
+        );
+      });
+    }
+    // Keyboard flow: the fresh answer box takes focus so the next
+    // answer can be typed immediately after sending.
+    ask.querySelector<HTMLElement>("#ask-text, #ask-place")?.focus({ preventScroll: true });
+  }
+
+  function askError(message: string): void {
+    const e = ask.querySelector("#ask-error");
+    if (e) e.textContent = message;
+  }
+
+  async function record(
+    role: Turn["role"],
+    text: string,
+    source?: string,
+    step?: StepKind,
+  ): Promise<void> {
+    await addTurn({
+      id: newTurnId(),
+      role,
+      text,
+      inferenceSource: source,
+      step,
+      ts: Date.now(),
+    });
+    if (role === "answer") {
+      if (step && step !== "open") birthAnswers++;
+      else openAnswers++;
+    }
+    renderThread(await getTurns());
+  }
+
+  // Generation token: each new answer invalidates the previous
+  // background batch. A batch that lands late is dropped, never queued.
+  let replyToken = 0;
+  // Answers pair up: one background call per two answers, one combined
+  // quip kept per batch. Never displayed — kept for spoken delivery.
+  let pendingPair: BatchPair[] = [];
+
+  function showBrassmaster(): void {
+    const stage = root.querySelector(".panel.brass-stage");
+    if (!stage) return;
+    stage.querySelector(".brass-float")?.remove();
+    const float = document.createElement("div");
+    float.className = "brass-float";
+    float.setAttribute("aria-hidden", "true");
+    const img = document.createElement("img");
+    // Drop the real file at public/assets/brassmaster.gif (rebuild +
+    // redeploy picks it up); until then the placeholder card shows.
+    img.src = "/assets/brassmaster.gif";
+    img.alt = "";
+    img.addEventListener("error", () => img.remove());
+    const placeholder = document.createElement("div");
+    placeholder.className = "brass-placeholder";
+    placeholder.textContent = "The Brassmaster";
+    float.append(img, placeholder);
+    stage.append(float);
+    window.setTimeout(() => float.remove(), 4500);
+  }
+
+  async function kickBatch(
+    token: number,
+    batch: BatchPair[],
+    strict: boolean,
+  ): Promise<void> {
+    const prefs = await getPrefs();
+    const prompt = batchReplyPrompt(batch, voiceFor(prefs.roast));
+    let reply: { text: string; inferenceSource: string };
+    try {
+      reply = strict ? await askNanoStrict(prompt) : await askNano(prompt, false);
+    } catch {
+      return;
+    }
+    if (token !== replyToken || !root.isConnected) return;
+    await addTurn({
+      id: newTurnId(),
+      role: "reply",
+      text: reply.text,
+      inferenceSource: reply.inferenceSource,
+      step: "open",
+      ts: Date.now(),
+    });
+  }
+
+  async function submitOpen(text: string): Promise<void> {
+    if (busy || !text) return;
+    const step = currentStep();
+    if (!step || step.kind !== "open") return;
+    busy = true;
+    try {
+      await record("question", step.prompt, undefined, "open");
+      await record("answer", text, undefined, "open");
+      renderAsk();
+    } finally {
+      busy = false;
+    }
+    // The next question is already up; this answer pairs with its
+    // neighbor for one background call. A lone answer at completion
+    // (odd count after a reload) flushes on its own.
+    pendingPair.push({ question: step.prompt, answer: text });
+    if (pendingPair.length >= 2 || currentStep() === null) {
+      const batch = pendingPair;
+      pendingPair = [];
+      // Float on fire, not on landing: the drop rule means a slow
+      // batch may never land, but every pair still gets its moment.
+      // The reply text itself is still never displayed.
+      showBrassmaster();
+      void kickBatch(++replyToken, batch, localOnly);
+    } else {
+      replyToken++;
+    }
+  }
+
+  async function submitBirthMoment(
+    dateISO: string,
+    timeHHMM: string,
+  ): Promise<void> {
+    if (busy) return;
+    const step = currentStep();
+    if (!step || step.kind !== "birth-moment") return;
+    busy = true;
+    try {
+      birthDraft.dateISO = dateISO;
+      birthDraft.timeHHMM = timeHHMM;
+      await record("question", step.prompt, undefined, "birth-moment");
+      await record("answer", `${dateISO} ${timeHHMM}`, undefined, "birth-moment");
+      // Local acknowledgment only — birth facts are never sent anywhere.
+      await record(
+        "reply",
+        "Noted — kept on this device.",
+        undefined,
+        "birth-moment",
+      );
+      renderAsk();
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function findPlace(query: string): Promise<void> {
+    if (busy || query.length < 2) {
+      askError("Type at least 2 characters.");
+      return;
+    }
+    busy = true;
+    try {
+      const index = await loadGeo();
+      const hits = searchGeo(index, query, 3);
+      const chips = ask.querySelector("#ask-chips")!;
+      chips.replaceChildren();
+      if (hits.length === 0) {
+        askError("No matching place — add custom coordinates on the Chart screen.");
+        return;
+      }
+      // An exact 5-digit ZIP is unambiguous — confirm it and move on
+      // instead of making the user pick from the list.
+      if (/^\d{5}$/.test(query) && hits[0].kind === "zip" && hits[0].name === query) {
+        busy = false;
+        await confirmPlace(hits[0]);
+        return;
+      }
+      for (const hit of hits) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ghost chip";
+        btn.textContent =
+          hit.kind === "zip" ? `${hit.name} · ${hit.sub}` : `${hit.name}, ${hit.sub}`;
+        btn.addEventListener("click", () => void confirmPlace(hit));
+        chips.append(btn);
+      }
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function confirmPlace(hit: GeoHit): Promise<void> {
+    if (busy) return;
+    const step = currentStep();
+    if (!step || step.kind !== "birth-place") return;
+    if (!birthDraft.dateISO || !birthDraft.timeHHMM) return;
+    busy = true;
+    try {
+      const resolved = birthToUTC(birthDraft.dateISO, birthDraft.timeHHMM, {
+        mode: "city",
+        tz: hit.tz,
+      });
+      await saveBirthData({
+        dateISO: birthDraft.dateISO,
+        timeHHMM: birthDraft.timeHHMM,
+        utcISO: resolved.utc.toISOString(),
+        offsetHours: Math.round(resolved.offsetHours * 100) / 100,
+        latitude: hit.latitude,
+        longitude: hit.longitude,
+        placeLabel:
+          hit.kind === "zip" ? `${hit.name} · ${hit.sub}` : `${hit.name}, ${hit.sub}`,
+      });
+      await record("question", step.prompt, undefined, "birth-place");
+      await record(
+        "answer",
+        hit.kind === "zip" ? `${hit.name} · ${hit.sub}` : `${hit.name}, ${hit.sub}`,
+        undefined,
+        "birth-place",
+      );
+      await record(
+        "reply",
+        "Birth data saved on this device.",
+        undefined,
+        "birth-place",
+      );
+      birthSaved = true;
+      renderAsk();
+    } catch (err) {
+      askError(err instanceof Error ? err.message : String(err));
+    } finally {
+      busy = false;
+    }
+  }
+
+  root.querySelector("#btn-restart")!.addEventListener("click", () => {
+    if (busy) return;
+    replyToken++;
+    pendingPair = [];
+    void clearTurns().then(() => {
+      birthAnswers = 0;
+      openAnswers = 0;
+      birthDraft = {};
+      void boot();
+    });
+  });
+
+  async function boot(): Promise<void> {
+    const prefs = await getPrefs();
+    localOnly = prefs.localOnly;
+    toggle.checked = localOnly;
+    updateToggleNote();
+    const turns = await getTurns();
+    // A wheel-confirmed moment skips the birth-moment step; the place
+    // step still runs so full birth data gets completed.
+    const moment = await getBirthMoment();
+    if (moment) {
+      birthDraft.dateISO = moment.dateISO;
+      birthDraft.timeHHMM = moment.timeHHMM;
+      birthSteps = [{ kind: "birth-place", prompt: "Where were you born?" }];
+    } else {
+      birthSteps = [
+        {
+          kind: "birth-moment",
+          prompt: "When exactly were you born?",
+        },
+        { kind: "birth-place", prompt: "Where were you born?" },
+      ];
+    }
+    const birthKinds = new Set(birthSteps.map((s) => s.kind));
+    const answerKinds = turns
+      .filter((t) => t.role === "answer")
+      .map((t) => t.step ?? "open");
+    birthAnswers = answerKinds.filter((k) => birthKinds.has(k as StepKind)).length;
+    openAnswers = answerKinds.filter((k) => k === "open").length;
+    birthSaved = (await getBirthData()) !== null;
+    // Rebuild an interrupted birth flow from recorded answers.
+    for (const t of turns) {
+      if (t.role !== "answer") continue;
+      if (t.step === "birth-moment") {
+        const [d, h] = t.text.split(" ");
+        if (d) birthDraft.dateISO = d;
+        if (h) birthDraft.timeHHMM = h;
+      }
+    }
+    openSteps = OPEN_QUESTIONS.map((prompt) => ({ kind: "open", prompt }));
+    renderThread(turns);
+    if (!isFirebaseConfigured()) {
+      ask.innerHTML = `<p class="hint">Link Firebase to enable replies (see Settings).</p>`;
+      return;
+    }
+    renderAsk();
+  }
+
+  void boot();
+}

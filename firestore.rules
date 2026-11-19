@@ -1,0 +1,86 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Birth data, raw interview answers, and diary entries never leave
+// the device, so they are never stored here. This database holds
+// only cloud-generated reading text plus already-approved summary
+// inputs, scoped by a random per-device id. There are no accounts
+// by explicit design (see README) — the device id is unguessable
+// but not authenticated, so treat these paths as obscured, and
+// enforce App Check in the console to refuse non-app clients.
+//
+// Collection: devices/{deviceId}/readings/{readingId}
+// Document ID: Firestore auto-ID
+// Fields:
+//   - type: string (required, enum) - reading kind
+//   - title: string (required, 1..200 chars) - display title
+//   - text: string (required, 1..60000 chars) - reading body
+//   - model: string (required, 1..100 chars) - writer model id
+//   - inferenceSource: string (required, 1..50 chars) - tier tag
+//   - meta: map (required) - small string tags; keys hasOnly
+//     ['moon', 'key', 'cards', 'date'], each value 0..300 chars
+//   - createdAt: timestamp (required, == request.time) - server time
+// Writes: create-only (append-only history; update/delete denied).
+//
+// ===============================================================
+// Helper Functions
+// ===============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function deviceScopeOk(deviceId) {
+      return deviceId.matches('[A-Za-z0-9-]{8,64}');
+    }
+
+    function isValidMeta(meta) {
+      return meta is map
+        && meta.keys().hasOnly(['moon', 'key', 'cards', 'date'])
+        && (!('moon' in meta)
+          || (meta.moon is string && meta.moon.size() <= 300))
+        && (!('key' in meta)
+          || (meta.key is string && meta.key.size() <= 300))
+        && (!('cards' in meta)
+          || (meta.cards is string && meta.cards.size() <= 300))
+        && (!('date' in meta)
+          || (meta.date is string && meta.date.size() <= 300));
+    }
+
+    function isValidReading() {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'type', 'title', 'text', 'model', 'inferenceSource',
+          'meta', 'createdAt',
+        ])
+        && data.type in [
+          'horoscope', 'tarot', 'chart-planet', 'chart-house',
+          'chart-full', 'ouija',
+        ]
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 60000
+        && data.model is string
+        && data.model.size() >= 1
+        && data.model.size() <= 100
+        && data.inferenceSource is string
+        && data.inferenceSource.size() >= 1
+        && data.inferenceSource.size() <= 50
+        && isValidMeta(data.meta)
+        && data.createdAt == request.time;
+    }
+
+    match /devices/{deviceId}/readings/{readingId} {
+      allow read: if deviceScopeOk(deviceId);
+      allow create: if deviceScopeOk(deviceId) && isValidReading();
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

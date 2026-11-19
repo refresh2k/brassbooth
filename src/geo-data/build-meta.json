@@ -1,0 +1,23 @@
+{
+  "builtAt": "2026-11-12T00:25:53.421Z",
+  "counts": {
+    "usCities": 37478,
+    "worldCities": 30667,
+    "usZips": 40979
+  },
+  "bytes": {
+    "usCities": {
+      "raw": 1778357,
+      "gzip": 560357
+    },
+    "worldCities": {
+      "raw": 1884250,
+      "gzip": 731646
+    },
+    "usZips": {
+      "raw": 1835435,
+      "gzip": 543255
+    }
+  },
+  "totalGzip": 1835258
+}
