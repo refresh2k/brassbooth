@@ -30,7 +30,7 @@ function todayLocalISO(): string {
 
 export function mountCalendarView(root: HTMLElement): void {
   root.innerHTML = `
-  <header class="masthead slim">
+  <header class="masthead slim cal-masthead">
     <p class="eyebrow">Timing · computed locally</p>
     <h1>Calendar</h1>
     <p class="lede">Moon phases and good days from the computed sky.
