@@ -1,7 +1,8 @@
 /**
  * First-run wheel stage: the birth-moment picker as a full-screen
- * hero. Web gets the Stargate dial, phones get native inputs (the
- * dial module picks). Confirming computes the age locally: under 18
+ * hero. Web gets the Stargate dial, phones get a touch wheel
+ * picker (the dial module picks). Confirming computes the age
+ * locally: under 18
  * leaves for disney.com, 18+ persists the moment and moves on.
  */
 import { getPrefs, saveBirthMoment, savePrefs } from "./store";

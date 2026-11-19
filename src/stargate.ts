@@ -108,7 +108,7 @@ export function mountStargateDial(
   onChange?: (v: DialValue) => void,
   opts: { orbit?: boolean } = {},
 ): { getValue: () => DialValue; setValue: (v: DialValue) => void } {
-  if (ROOMY) return mountNativeDial(container, initial, onChange);
+  if (ROOMY) return mountTouchDial(container, initial, onChange);
   const maxYear = dialMaxYear();
   const value: DialValue = {
     ...initial,
@@ -554,12 +554,14 @@ export function mountStargateDial(
 
 /**
  * Phone path (≤560px): the rotary rings render twisted and tiny on
- * real phones, so mobile gets big native date/time inputs instead.
- * Same DialValue in and out — chart and ephemeris code can't tell
- * the difference. The two-line readout stays; tapping it focuses
- * the date field. Validation reuses parseDialMoment exactly.
+ * real phones, so mobile gets a touch-native wheel picker instead:
+ * five snap-scroll drums (month/day/year/hour/minute) in a brass
+ * frame, with the two-line readout on top. Same DialValue in and
+ * out — chart and ephemeris code can't tell the difference. Columns
+ * only offer valid options, so out-of-range input is impossible and
+ * validation is clamping, not parsing.
  */
-function mountNativeDial(
+function mountTouchDial(
   container: HTMLElement,
   initial: DialValue,
   onChange?: (v: DialValue) => void,
@@ -573,34 +575,60 @@ function mountNativeDial(
     value.day = daysIn(value.year, value.month);
   }
 
+  const CELL = 44;
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+
+  interface DrumDef {
+    key: keyof DialValue;
+    cap: string;
+    label: string;
+    count: () => number;
+    format: (i: number) => string;
+    toIndex: (v: number) => number;
+    toValue: (i: number) => number;
+  }
+  const drums: DrumDef[] = [
+    { key: "month", cap: "Month", label: "Month", count: () => 12, format: (i) => MONTHS[i], toIndex: (v) => v - 1, toValue: (i) => i + 1 },
+    { key: "day", cap: "Day", label: "Day", count: () => daysIn(value.year, value.month), format: (i) => String(i + 1), toIndex: (v) => v - 1, toValue: (i) => i + 1 },
+    { key: "year", cap: "Year", label: "Year", count: () => maxYear - MIN_YEAR + 1, format: (i) => String(MIN_YEAR + i), toIndex: (v) => v - MIN_YEAR, toValue: (i) => MIN_YEAR + i },
+    { key: "hour", cap: "Hour", label: "Hour, 24-hour", count: () => 24, format: (i) => pad(i), toIndex: (v) => v, toValue: (i) => i },
+    { key: "minute", cap: "Min", label: "Minute", count: () => 60, format: (i) => pad(i), toIndex: (v) => v, toValue: (i) => i },
+  ];
+
   const wrap = document.createElement("div");
-  wrap.className = "dial-native";
+  wrap.className = "dial-wheels";
+  wrap.setAttribute("role", "group");
+  wrap.setAttribute("aria-label", "Birth date and time picker");
   wrap.innerHTML = `
-    <div class="dial-native-readout" role="button" tabindex="0"
-      aria-label="Birth moment — activate to edit the date"></div>
-    <label>Birth date
-      <input type="date" class="dial-native-date" min="1900-01-01" max="${maxYear}-12-31" />
-    </label>
-    <label>Birth time (24h)
-      <input type="time" class="dial-native-time" />
-    </label>
-    <p class="dial-native-error" role="alert"></p>
+    <div class="dial-wheels-readout" aria-live="polite"></div>
+    <div class="dial-drums"></div>
+    <p class="dial-wheels-error" role="alert"></p>
   `;
-  const readout = wrap.querySelector<HTMLElement>(".dial-native-readout")!;
-  const dateInput = wrap.querySelector<HTMLInputElement>(".dial-native-date")!;
-  const timeInput = wrap.querySelector<HTMLInputElement>(".dial-native-time")!;
-  const errBox = wrap.querySelector(".dial-native-error")!;
+  const readout = wrap.querySelector<HTMLElement>(".dial-wheels-readout")!;
+  const drumsEl = wrap.querySelector<HTMLElement>(".dial-drums")!;
+  const errBox = wrap.querySelector(".dial-wheels-error")!;
+
+  const views = new Map<keyof DialValue, HTMLElement>();
+  const cells = new Map<keyof DialValue, HTMLElement[]>();
 
   function paint(): void {
-    readout.innerHTML = "";
+    readout.replaceChildren();
     const d = document.createElement("div");
     d.textContent = `${value.year}-${pad(value.month)}-${pad(value.day)}`;
     const t = document.createElement("div");
     t.className = "dim";
     t.textContent = `${pad(value.hour)}:${pad(value.minute)}`;
     readout.append(d, t);
-    dateInput.value = `${value.year}-${pad(value.month)}-${pad(value.day)}`;
-    timeInput.value = `${pad(value.hour)}:${pad(value.minute)}`;
+    for (const def of drums) {
+      const idx = def.toIndex(value[def.key]);
+      cells.get(def.key)!.forEach((c, i) => {
+        const on = i === idx;
+        c.classList.toggle("sel", on);
+        c.setAttribute("aria-selected", on ? "true" : "false");
+      });
+    }
   }
 
   function commit(): void {
@@ -609,49 +637,119 @@ function mountNativeDial(
     onChange?.({ ...value });
   }
 
-  function onEdit(): void {
-    const rawDate = dateInput.value;
-    const rawTime = timeInput.value;
-    if (!rawDate || !rawTime) {
-      errBox.textContent = "Enter both a birth date and a time.";
+  function fillDrum(def: DrumDef): void {
+    const view = views.get(def.key)!;
+    view.replaceChildren();
+    const list: HTMLElement[] = [];
+    const top = document.createElement("div");
+    top.className = "dial-spacer";
+    top.setAttribute("aria-hidden", "true");
+    view.append(top);
+    for (let i = 0; i < def.count(); i++) {
+      const c = document.createElement("div");
+      c.className = "dial-cell";
+      c.setAttribute("role", "option");
+      c.dataset.i = String(i);
+      c.textContent = def.format(i);
+      view.append(c);
+      list.push(c);
+    }
+    const bottom = document.createElement("div");
+    bottom.className = "dial-spacer";
+    bottom.setAttribute("aria-hidden", "true");
+    view.append(bottom);
+    cells.set(def.key, list);
+  }
+
+  function syncDayDrum(): void {
+    const max = daysIn(value.year, value.month);
+    if (value.day > max) value.day = max;
+    const dayDef = drums.find((d) => d.key === "day")!;
+    fillDrum(dayDef);
+    views.get("day")!.scrollTop = (value.day - 1) * CELL;
+  }
+
+  /** Read the settled scroll position back into the value. */
+  function settleDrum(def: DrumDef): void {
+    const view = views.get(def.key)!;
+    const i = Math.min(
+      Math.max(Math.round(view.scrollTop / CELL), 0),
+      def.count() - 1,
+    );
+    const v = def.toValue(i);
+    if (value[def.key] === v) {
+      // Snapped back where it started: repaint the highlight only.
       paint();
       return;
     }
-    const [y, mo, d] = rawDate.split("-").map(Number);
-    try {
-      const parsed = parseDialMoment(
-        `${mo}/${d}/${y} ${rawTime}`,
-        maxYear,
-      );
-      value.year = parsed.year;
-      value.month = parsed.month;
-      value.day = parsed.day;
-      value.hour = parsed.hour;
-      value.minute = parsed.minute;
-      commit();
-    } catch (err) {
-      errBox.textContent =
-        err instanceof Error ? err.message : String(err);
-      paint();
-    }
+    value[def.key] = v;
+    if (def.key === "month" || def.key === "year") syncDayDrum();
+    commit();
   }
 
-  dateInput.addEventListener("change", onEdit);
-  timeInput.addEventListener("change", onEdit);
-  const focusDate = (): void => {
-    dateInput.focus();
-    dateInput.showPicker?.();
-  };
-  readout.addEventListener("click", focusDate);
-  readout.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      focusDate();
-    }
-  });
+  function setIndex(def: DrumDef, i: number): void {
+    const clamped = Math.min(Math.max(i, 0), def.count() - 1);
+    views.get(def.key)!.scrollTop = clamped * CELL;
+    settleDrum(def);
+  }
 
-  paint();
+  function buildDrum(def: DrumDef): void {
+    const col = document.createElement("div");
+    col.className = "dial-drum";
+    const cap = document.createElement("div");
+    cap.className = "dial-drum-cap";
+    cap.textContent = def.cap;
+    const view = document.createElement("div");
+    view.className = "dial-drum-view";
+    view.tabIndex = 0;
+    view.setAttribute("role", "listbox");
+    view.setAttribute("aria-label", def.label);
+    col.append(cap, view);
+    drumsEl.append(col);
+    views.set(def.key, view);
+    fillDrum(def);
+    // Tap a cell to spin it to center; the settle commits it.
+    view.addEventListener("click", (e) => {
+      const cell = (e.target as HTMLElement).closest(".dial-cell");
+      if (!cell) return;
+      const i = Number((cell as HTMLElement).dataset.i);
+      view.scrollTo({ top: i * CELL, behavior: reducedMotion ? "auto" : "smooth" });
+    });
+    // A scroll that rests commits; glides only repaint on settle.
+    let timer = 0;
+    view.addEventListener("scroll", () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => settleDrum(def), 110);
+    });
+    view.addEventListener("keydown", (e) => {
+      if (e.key === "Home") {
+        e.preventDefault();
+        setIndex(def, 0);
+        return;
+      }
+      if (e.key === "End") {
+        e.preventDefault();
+        setIndex(def, def.count() - 1);
+        return;
+      }
+      const jump = e.shiftKey ? 10 : 1;
+      let d = 0;
+      if (e.key === "ArrowDown" || e.key === "ArrowRight") d = jump;
+      else if (e.key === "ArrowUp" || e.key === "ArrowLeft") d = -jump;
+      else return;
+      e.preventDefault();
+      setIndex(def, def.toIndex(value[def.key]) + d);
+    });
+  }
+
+  for (const def of drums) buildDrum(def);
+  // Attach first: scroll positions only stick — and settle reads
+  // them back correctly — once the drums are in the document.
   container.replaceChildren(wrap);
+  for (const def of drums) {
+    views.get(def.key)!.scrollTop = def.toIndex(value[def.key]) * CELL;
+  }
+  paint();
 
   return {
     getValue: () => ({ ...value }),
@@ -662,6 +760,12 @@ function mountNativeDial(
       });
       if (value.day > daysIn(value.year, value.month)) {
         value.day = daysIn(value.year, value.month);
+      }
+      syncDayDrum();
+      for (const def of drums) {
+        if (def.key !== "day") {
+          views.get(def.key)!.scrollTop = def.toIndex(value[def.key]) * CELL;
+        }
       }
       commit();
     },

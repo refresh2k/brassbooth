@@ -1,6 +1,9 @@
-/* The Brass Booth design system — milestone 1.
- * Near-black navy + gold, Cinzel display + Inter body,
- * gold hairline borders, faint starfield, inference badges. */
+/* The Brass Booth design system — visual redesign, Nov 2026.
+ * Witchy + gothic + steampunk: near-black navy night, candlelight
+ * gold, brass plates with engraved dark lettering, dark recessed
+ * instrument wells, moon-phase ornaments, rivets, and a slow
+ * candle-flicker breathing under everything.
+ * Identity kept: navy #0A0E1A, gold #C9A227, Cinzel + Inter. */
 
 :root {
   --sky-bg: #0a0e1a;
@@ -14,6 +17,15 @@
   --sky-card: rgba(18, 24, 41, 0.86);
   --font-display: "Cinzel", "Times New Roman", serif;
   --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  /* Brass + engraving scale. */
+  --brass-hi: #f4dd9a;
+  --brass-face: #c9a227;
+  --brass-lo: #8a6a14;
+  --brass-edge: #3d2f08;
+  --engrave: #241a05;
+  --engrave-soft: #4d3a0e;
+  --engrave-error: #6d1809;
+  --well: #070b16;
 }
 
 * {
@@ -35,6 +47,37 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+::selection {
+  background: var(--sky-gold);
+  color: #0a0e1a;
+}
+
+.panel ::selection,
+.masthead ::selection {
+  background: var(--engrave);
+  color: var(--brass-hi);
+}
+
+/* Links: gold on the night, dark bronze cut into brass. */
+a {
+  color: var(--sky-gold-light);
+}
+
+a:hover {
+  color: #fff;
+}
+
+.panel a,
+.masthead a {
+  color: #3a2a06;
+  font-weight: 600;
+}
+
+.panel a:hover,
+.masthead a:hover {
+  color: #140e02;
+}
+
 #starfield {
   position: fixed;
   inset: 0;
@@ -51,63 +94,136 @@ body {
   padding: 28px 24px 72px;
 }
 
+/* Brass bar across the top: full-bleed, sticky, riveted. */
 .topnav {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  padding: 4px 4px 16px;
-  margin-bottom: 24px;
-  border-bottom: 1px solid var(--sky-hairline);
+  gap: 10px 16px;
+  margin: -28px -24px 28px;
+  padding: 14px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background:
+    radial-gradient(ellipse 70% 90% at 50% 0%, rgba(255, 240, 200, 0.35), transparent 60%),
+    repeating-linear-gradient(100deg, rgba(255, 246, 220, 0.05) 0 1px, rgba(60, 44, 6, 0.05) 1px 3px),
+    linear-gradient(180deg, #dcbd62 0%, #c9a227 38%, #a37f1c 72%, #8a6a14 100%);
+  border-bottom: 1px solid var(--brass-edge);
+  border-radius: 0 0 14px 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 200, 0.65),
+    inset 0 -1px 0 rgba(40, 28, 4, 0.55),
+    0 10px 30px rgba(0, 0, 0, 0.55),
+    0 0 26px rgba(201, 162, 39, 0.18);
+  color: var(--engrave);
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.55);
 }
 
 .topnav .wordmark {
   font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 21px;
+  font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--sky-gold-light);
+  color: #1c1404;
   text-decoration: none;
   flex-shrink: 0;
+  text-shadow:
+    0 1px 0 rgba(255, 243, 205, 0.6),
+    0 0 18px rgba(255, 230, 150, 0.35);
+}
+
+.topnav .wordmark:hover {
+  color: #000;
 }
 
 .topnav .nav-links {
   display: flex;
   flex-wrap: wrap;
   row-gap: 8px;
-  gap: 8px 20px;
+  gap: 6px 8px;
 }
 
+/* Nav tabs: dark engraved pills; the active tab is lit like a lamp. */
 .topnav .nav-links a {
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  color: var(--sky-ink-dim);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--engrave-soft);
   text-decoration: none;
-  padding-bottom: 2px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.5);
 }
 
 .topnav .nav-links a:hover {
-  color: var(--sky-gold-light);
+  color: var(--engrave);
+  background: rgba(36, 26, 5, 0.12);
+  border-color: rgba(61, 47, 8, 0.4);
 }
 
 .topnav .nav-links a[aria-current="page"] {
-  color: var(--sky-gold);
-  border-bottom: 1px solid var(--sky-gold);
+  color: #1c1404;
+  background: linear-gradient(180deg, #ffe9ad 0%, #e6c87a 55%, #c9a227 100%);
+  border-color: #2e2306;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.8),
+    inset 0 -2px 3px rgba(60, 44, 6, 0.35),
+    0 0 16px rgba(255, 222, 130, 0.85),
+    0 0 34px rgba(255, 210, 110, 0.35);
+  animation: lamp-glow 3.2s ease-in-out infinite;
 }
 
+@keyframes lamp-glow {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 240, 0.8),
+      inset 0 -2px 3px rgba(60, 44, 6, 0.35),
+      0 0 14px rgba(255, 222, 130, 0.75),
+      0 0 30px rgba(255, 210, 110, 0.3);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 240, 0.9),
+      inset 0 -2px 3px rgba(60, 44, 6, 0.3),
+      0 0 20px rgba(255, 228, 150, 0.95),
+      0 0 44px rgba(255, 212, 120, 0.45);
+  }
+}
+
+/* Brass plates: the masthead and every panel are metal with
+ * chiseled dark lettering — never brass type on dark. */
 .masthead {
   position: relative;
   text-align: center;
   padding: 40px 24px 32px;
-  background: var(--sky-card);
-  border: 1px solid var(--sky-hairline);
-  border-radius: 12px;
+  color: var(--engrave);
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.55);
+  background:
+    radial-gradient(circle at 16px 16px, #f7e3a1 0 2px, #6b5210 2.5px, #241a05 3.5px, transparent 5px),
+    radial-gradient(circle at calc(100% - 16px) 16px, #f7e3a1 0 2px, #6b5210 2.5px, #241a05 3.5px, transparent 5px),
+    radial-gradient(circle at 16px calc(100% - 16px), #f7e3a1 0 2px, #6b5210 2.5px, #241a05 3.5px, transparent 5px),
+    radial-gradient(circle at calc(100% - 16px) calc(100% - 16px), #f7e3a1 0 2px, #6b5210 2.5px, #241a05 3.5px, transparent 5px),
+    repeating-linear-gradient(100deg, rgba(255, 246, 220, 0.045) 0 1px, rgba(60, 44, 6, 0.05) 1px 3px),
+    linear-gradient(150deg, rgba(255, 240, 200, 0.3) 0%, transparent 42%, rgba(40, 28, 4, 0.2) 100%),
+    linear-gradient(168deg, #dcbd62 0%, #c9a227 30%, #a37f1c 58%, #bd9626 80%, #8f6f16 100%);
+  border: 1px solid var(--brass-edge);
+  border-radius: 14px;
+  outline: 1px solid rgba(61, 47, 8, 0.55);
+  outline-offset: -6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 200, 0.65),
+    inset 0 -1px 0 rgba(40, 28, 4, 0.55),
+    0 12px 32px rgba(0, 0, 0, 0.55),
+    0 0 26px rgba(201, 162, 39, 0.14);
 }
 
-/* Gold corner flourishes echoing the tarot border. */
+/* Dark bronze corner flourishes echoing the tarot border. */
 .masthead::before,
 .masthead::after {
   content: "";
@@ -118,18 +234,18 @@ body {
 }
 
 .masthead::before {
-  top: 8px;
-  left: 8px;
-  border-top: 2px solid var(--sky-gold);
-  border-left: 2px solid var(--sky-gold);
+  top: 10px;
+  left: 10px;
+  border-top: 2px solid rgba(36, 26, 5, 0.75);
+  border-left: 2px solid rgba(36, 26, 5, 0.75);
   border-top-left-radius: 8px;
 }
 
 .masthead::after {
-  bottom: 8px;
-  right: 8px;
-  border-bottom: 2px solid var(--sky-gold);
-  border-right: 2px solid var(--sky-gold);
+  bottom: 10px;
+  right: 10px;
+  border-bottom: 2px solid rgba(36, 26, 5, 0.75);
+  border-right: 2px solid rgba(36, 26, 5, 0.75);
   border-bottom-right-radius: 8px;
 }
 
@@ -143,23 +259,27 @@ body {
 
 .masthead .eyebrow {
   font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: var(--sky-gold);
+  color: var(--engrave-soft);
   margin: 0 0 12px;
 }
 
 .masthead h1 {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 52px;
   letter-spacing: 0.12em;
   margin: 0 0 8px;
-  color: var(--sky-gold-light);
+  color: #1c1404;
+  text-shadow:
+    0 1px 0 rgba(255, 243, 205, 0.6),
+    0 0 22px rgba(255, 232, 160, 0.35);
 }
 
 .masthead .lede {
-  color: var(--sky-ink-dim);
+  color: var(--engrave-soft);
   max-width: 56ch;
   margin: 0 auto;
 }
@@ -172,58 +292,80 @@ body {
   margin-top: 20px;
 }
 
-/* Inference + status badges (brief section 7):
- * ON_DEVICE = gold outline pill; IN_CLOUD = solid gold pill, dark text;
- * IN_CLOUD (FALLBACK) = dashed gold outline. */
+/* Inference + status badges, cut for brass: dark outline pills,
+ * IN_CLOUD a dark pill with lit gold type. */
 .badge {
   display: inline-block;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   padding: 6px 14px;
-  border: 1px solid var(--sky-hairline);
+  border: 1px solid rgba(36, 26, 5, 0.6);
   border-radius: 999px;
-  color: var(--sky-ink-dim);
-  background: rgba(10, 14, 26, 0.6);
+  color: var(--engrave-soft);
+  background: rgba(36, 26, 5, 0.08);
   white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 242, 200, 0.4);
 }
 
 .badge--on-device {
-  color: var(--sky-gold);
-  background: transparent;
-  border-color: var(--sky-gold);
+  color: var(--engrave);
+  background: rgba(36, 26, 5, 0.14);
+  border-color: var(--engrave);
 }
 
 .badge--in-cloud {
-  color: #0a0e1a;
-  background: var(--sky-gold);
-  border-color: var(--sky-gold);
+  color: var(--brass-hi);
+  background: linear-gradient(180deg, #2e2306, #171002);
+  border-color: #171002;
+  text-shadow: 0 0 10px rgba(255, 220, 130, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 160, 0.35),
+    0 0 12px rgba(20, 14, 2, 0.5);
 }
 
 .badge--in-cloud-fallback {
-  color: var(--sky-gold);
+  color: var(--engrave);
   background: transparent;
-  border-color: var(--sky-gold-soft);
+  border-color: rgba(36, 26, 5, 0.7);
   border-style: dashed;
 }
 
 .badge--checking {
-  color: var(--sky-ink-dim);
-  border-color: var(--sky-ink-dim);
+  color: var(--engrave-soft);
+  border-color: rgba(77, 58, 14, 0.6);
   border-style: dashed;
 }
 
 .badge--linked {
-  color: var(--sky-gold);
-  background: transparent;
-  border-color: var(--sky-gold-soft);
+  color: var(--engrave);
+  background: rgba(36, 26, 5, 0.1);
+  border-color: rgba(36, 26, 5, 0.55);
 }
 
 .panel {
-  background: var(--sky-card);
-  border: 1px solid var(--sky-hairline);
-  border-radius: 12px;
+  position: relative;
+  color: var(--engrave);
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.55);
+  background:
+    radial-gradient(circle at 14px 14px, #f7e3a1 0 2px, #6b5210 2.5px, #241a05 3.5px, transparent 5px),
+    radial-gradient(circle at calc(100% - 14px) 14px, #f7e3a1 0 2px, #6b5210 2.5px, #241a05 3.5px, transparent 5px),
+    radial-gradient(circle at 14px calc(100% - 14px), #f7e3a1 0 2px, #6b5210 2.5px, #241a05 3.5px, transparent 5px),
+    radial-gradient(circle at calc(100% - 14px) calc(100% - 14px), #f7e3a1 0 2px, #6b5210 2.5px, #241a05 3.5px, transparent 5px),
+    repeating-linear-gradient(100deg, rgba(255, 246, 220, 0.045) 0 1px, rgba(60, 44, 6, 0.05) 1px 3px),
+    linear-gradient(150deg, rgba(255, 240, 200, 0.3) 0%, transparent 42%, rgba(40, 28, 4, 0.2) 100%),
+    linear-gradient(168deg, #dcbd62 0%, #c9a227 30%, #a37f1c 58%, #bd9626 80%, #8f6f16 100%);
+  border: 1px solid var(--brass-edge);
+  border-radius: 14px;
+  outline: 1px solid rgba(61, 47, 8, 0.55);
+  outline-offset: -6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 200, 0.65),
+    inset 0 -1px 0 rgba(40, 28, 4, 0.55),
+    0 12px 32px rgba(0, 0, 0, 0.55),
+    0 0 26px rgba(201, 162, 39, 0.14);
   padding: 28px;
   margin-top: 28px;
 }
@@ -231,16 +373,26 @@ body {
 .panel h2 {
   font-family: var(--font-display);
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--sky-gold);
+  color: #1c1404;
   margin: 0 0 12px;
+}
+
+.panel h3 {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--engrave);
+  margin: 20px 0 8px;
 }
 
 .panel p {
   margin: 0 0 12px;
-  color: var(--sky-ink-dim);
+  color: var(--engrave-soft);
 }
 
 .panel p:last-child {
@@ -255,15 +407,18 @@ body {
   margin-top: 16px;
 }
 
+/* Dark instrument wells set into the brass: code, output, fields. */
 code.inline {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 13px;
-  color: var(--sky-ink);
-  background: rgba(201, 162, 39, 0.1);
-  border: 1px solid var(--sky-hairline);
-  border-radius: 4px;
-  padding: 1px 7px;
+  color: var(--brass-hi);
+  background: #171002;
+  border: 1px solid rgba(23, 16, 2, 0.9);
+  border-radius: 999px;
+  padding: 1px 10px;
   white-space: nowrap;
+  text-shadow: none;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
 }
 
 pre.output {
@@ -271,15 +426,19 @@ pre.output {
   font-size: 13px;
   line-height: 1.55;
   color: var(--sky-ink);
-  background: #070b16;
-  border: 1px solid var(--sky-hairline);
-  border-radius: 6px;
+  text-shadow: none;
+  background: linear-gradient(180deg, #05080f, var(--well));
+  border: 1px solid rgba(23, 16, 2, 0.9);
+  border-radius: 10px;
   padding: 16px;
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-word;
   margin: 16px 0 0;
   min-height: 56px;
+  box-shadow:
+    inset 0 2px 12px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 242, 200, 0.35);
 }
 
 pre.output:empty::before {
@@ -287,50 +446,112 @@ pre.output:empty::before {
   color: var(--sky-ink-dim);
 }
 
+/* Pills everywhere: polished gold primaries, outline seconds. */
 button.gold {
   font-family: var(--font-body);
   font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: #0a0e1a;
-  background: var(--sky-gold);
-  border: 1px solid var(--sky-gold);
-  border-radius: 4px;
-  padding: 10px 22px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1c1404;
+  text-shadow: 0 1px 0 rgba(255, 248, 220, 0.6);
+  background: linear-gradient(180deg, #f0d488 0%, #d9b545 38%, #b08d1e 75%, #977818 100%);
+  border: 1px solid #2e2306;
+  border-radius: 999px;
+  padding: 12px 26px;
   cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.75),
+    inset 0 -2px 4px rgba(60, 44, 6, 0.45),
+    0 4px 14px rgba(0, 0, 0, 0.45),
+    0 0 18px rgba(201, 162, 39, 0.3);
 }
 
 button.gold:hover:not(:disabled) {
-  background: #d9b545;
+  background: linear-gradient(180deg, #ffe9ad 0%, #e6c87a 38%, #c9a227 75%, #a8861f 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.85),
+    inset 0 -2px 4px rgba(60, 44, 6, 0.4),
+    0 4px 16px rgba(0, 0, 0, 0.5),
+    0 0 26px rgba(255, 214, 120, 0.55);
+}
+
+button.gold:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 2px 6px rgba(60, 44, 6, 0.5),
+    0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 button.gold:disabled {
   opacity: 0.55;
   cursor: wait;
+  filter: saturate(0.6);
 }
 
+button.gold:focus-visible {
+  outline: 2px solid var(--sky-gold-light);
+  outline-offset: 3px;
+}
+
+/* Ghost default is gold-on-night; on brass it cuts dark instead. */
 button.ghost {
   font-family: var(--font-body);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--sky-gold);
   background: transparent;
   border: 1px solid var(--sky-gold-soft);
-  border-radius: 4px;
-  padding: 10px 22px;
+  border-radius: 999px;
+  padding: 12px 26px;
   cursor: pointer;
 }
 
 button.ghost:hover:not(:disabled) {
   border-color: var(--sky-gold);
+  background: rgba(201, 162, 39, 0.12);
+  box-shadow: 0 0 16px rgba(201, 162, 39, 0.25);
+}
+
+button.ghost:focus-visible {
+  outline: 2px solid var(--sky-gold-light);
+  outline-offset: 3px;
+}
+
+.panel button.ghost,
+.masthead button.ghost {
+  color: var(--engrave);
+  border-color: rgba(36, 26, 5, 0.65);
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.5);
+}
+
+.panel button.ghost:hover:not(:disabled),
+.masthead button.ghost:hover:not(:disabled) {
+  border-color: var(--engrave);
+  background: rgba(36, 26, 5, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 200, 0.4),
+    0 0 14px rgba(36, 26, 5, 0.3);
+}
+
+.panel button.ghost:focus-visible,
+.masthead button.ghost:focus-visible {
+  outline: 2px solid var(--engrave);
+  outline-offset: 3px;
 }
 
 .privacy-note {
   margin-top: 28px;
   padding: 16px 20px;
-  border-left: 1px solid var(--sky-gold);
+  border: 1px solid var(--sky-hairline);
+  border-left: 3px solid var(--sky-gold);
+  border-radius: 0 12px 12px 0;
+  background: rgba(18, 24, 41, 0.6);
   color: var(--sky-ink-dim);
   font-size: 14px;
+  box-shadow: 0 0 18px rgba(201, 162, 39, 0.1);
 }
 
 .privacy-note strong {
@@ -368,30 +589,40 @@ footer {
   flex-direction: column;
   gap: 6px;
   font-size: 13px;
-  letter-spacing: 0.06em;
-  color: var(--sky-ink-dim);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--engrave-soft);
 }
 
 .form-grid input {
   font-family: var(--font-body);
   font-size: 15px;
+  letter-spacing: normal;
+  text-transform: none;
+  font-weight: 400;
   color: var(--sky-ink);
-  background: #070b16;
-  border: 1px solid var(--sky-hairline);
-  border-radius: 4px;
+  text-shadow: none;
+  background: linear-gradient(180deg, #05080f, var(--well));
+  border: 1px solid rgba(23, 16, 2, 0.9);
+  border-radius: 10px;
   padding: 10px 12px;
   color-scheme: dark;
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 242, 200, 0.35);
 }
 
 .form-grid input:focus-visible {
-  outline: 1px solid var(--sky-gold);
-  outline-offset: 1px;
+  outline: 2px solid var(--engrave);
+  outline-offset: 2px;
 }
 
 .form-grid details summary {
   cursor: pointer;
-  color: var(--sky-gold);
+  color: var(--engrave);
   font-size: 14px;
+  font-weight: 600;
 }
 
 .form-grid .inner {
@@ -401,8 +632,9 @@ footer {
 
 .form-error {
   min-height: 1.4em;
-  color: var(--sky-gold-light);
+  color: var(--engrave-error);
   font-size: 14px;
+  font-weight: 600;
   margin: 0;
 }
 
@@ -417,24 +649,32 @@ footer {
   flex-direction: column;
   gap: 6px;
   font-size: 13px;
-  letter-spacing: 0.06em;
-  color: var(--sky-ink-dim);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--engrave-soft);
 }
 
 .picker input {
   font-family: var(--font-body);
   font-size: 15px;
-  color: var(--sky-ink);
-  background: #070b16;
-  border: 1px solid var(--sky-hairline);
-  border-radius: 4px;
-  padding: 10px 12px;
   letter-spacing: normal;
+  text-transform: none;
+  font-weight: 400;
+  color: var(--sky-ink);
+  text-shadow: none;
+  background: linear-gradient(180deg, #05080f, var(--well));
+  border: 1px solid rgba(23, 16, 2, 0.9);
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 242, 200, 0.35);
 }
 
 .picker input:focus-visible {
-  outline: 1px solid var(--sky-gold);
-  outline-offset: 1px;
+  outline: 2px solid var(--engrave);
+  outline-offset: 2px;
 }
 
 .picker input:disabled {
@@ -452,9 +692,11 @@ footer {
   padding: 4px;
   background: var(--sky-bg-raised);
   border: 1px solid var(--sky-gold-soft);
-  border-radius: 4px;
+  border-radius: 10px;
   max-height: 264px;
   overflow-y: auto;
+  text-shadow: none;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
 }
 
 #place-results[hidden] {
@@ -463,7 +705,7 @@ footer {
 
 #place-results li {
   padding: 8px 10px;
-  border-radius: 3px;
+  border-radius: 8px;
   cursor: pointer;
   letter-spacing: normal;
 }
@@ -488,8 +730,8 @@ footer {
   font-size: 11px;
   letter-spacing: 0.14em;
   border: 1px solid var(--sky-hairline);
-  border-radius: 3px;
-  padding: 0 5px;
+  border-radius: 999px;
+  padding: 0 8px;
   margin-left: 6px;
 }
 
@@ -497,24 +739,37 @@ footer {
   margin: 0;
   min-height: 1.4em;
   font-size: 13px;
-  color: var(--sky-gold);
+  color: var(--engrave-soft);
   letter-spacing: normal;
+  text-transform: none;
+  font-weight: 400;
 }
 
 .place-hint:empty {
   display: none;
 }
 
-/* Wheel + detail. */
+/* Wheel + detail. The gold line-art wheel floats in a dark round
+ * medallion sunk into the brass. */
 #wheel-wrap {
   max-width: 560px;
   margin: 8px auto 0;
+  background: radial-gradient(circle at 50% 42%, #101828 0%, #05080f 72%);
+  border: 1px solid rgba(23, 16, 2, 0.9);
+  border-radius: 50%;
+  padding: 18px;
+  box-shadow:
+    inset 0 4px 26px rgba(0, 0, 0, 0.9),
+    inset 0 0 60px rgba(201, 162, 39, 0.08),
+    0 1px 0 rgba(255, 242, 200, 0.35),
+    0 0 30px rgba(0, 0, 0, 0.35);
 }
 
 .wheel {
   width: 100%;
   height: auto;
   display: block;
+  filter: drop-shadow(0 0 10px rgba(201, 162, 39, 0.25));
 }
 
 .wheel .planet {
@@ -526,7 +781,7 @@ footer {
   outline-offset: 2px;
 }
 
-/* Plain-word placement labels under the wheel. */
+/* Plain-word placement labels under the wheel: dark inset rows. */
 .placements {
   list-style: none;
   margin: 16px 0 0;
@@ -543,17 +798,34 @@ footer {
   gap: 12px;
   width: 100%;
   min-height: 44px;
-  padding: 10px 14px;
+  padding: 10px 18px;
   font-size: 15px;
+  font-family: var(--font-body);
   color: var(--sky-ink);
-  background: #070b16;
-  border: 1px solid var(--sky-hairline);
-  border-radius: 8px;
+  text-shadow: none;
+  background: linear-gradient(180deg, #0b1120, var(--well));
+  border: 1px solid rgba(23, 16, 2, 0.9);
+  border-radius: 999px;
   cursor: pointer;
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.8),
+    0 1px 0 rgba(255, 242, 200, 0.3);
+}
+
+.placements button:hover {
+  border-color: var(--sky-gold-soft);
+}
+
+.placements button:focus-visible {
+  outline: 2px solid var(--engrave);
+  outline-offset: 2px;
 }
 
 .placements button.sel {
   border-color: var(--sky-gold);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.8),
+    0 0 16px rgba(201, 162, 39, 0.45);
 }
 
 .pl-name {
@@ -569,6 +841,7 @@ footer {
 .hint {
   text-align: center;
   font-size: 13px;
+  color: var(--engrave-soft);
 }
 
 .detail-head {
@@ -581,27 +854,31 @@ footer {
 .detail-glyph {
   font-size: 44px;
   line-height: 1;
-  color: var(--sky-gold);
+  color: #3a2a06;
+  text-shadow:
+    0 1px 0 rgba(255, 243, 205, 0.6),
+    0 0 16px rgba(58, 42, 6, 0.4);
 }
 
 .detail-name {
   font-family: var(--font-display);
   font-size: 22px;
+  font-weight: 700;
   letter-spacing: 0.1em;
-  color: var(--sky-gold-light);
+  color: #1c1404;
 }
 
 .detail-pos {
-  color: var(--sky-ink-dim);
+  color: var(--engrave-soft);
 }
 
 #detail-body h3 {
   font-family: var(--font-display);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--sky-gold);
+  color: var(--engrave);
   margin: 20px 0 8px;
 }
 
@@ -617,8 +894,8 @@ ul.aspects {
 
 ul.aspects li {
   padding: 6px 0;
-  border-bottom: 1px solid var(--sky-hairline);
-  color: var(--sky-ink);
+  border-bottom: 1px solid rgba(61, 47, 8, 0.4);
+  color: var(--engrave);
 }
 
 ul.aspects li:last-child {
@@ -626,7 +903,7 @@ ul.aspects li:last-child {
 }
 
 ul.aspects .orb {
-  color: var(--sky-ink-dim);
+  color: var(--engrave-soft);
   font-size: 13px;
 }
 
@@ -638,8 +915,8 @@ table.positions {
 
 table.positions td {
   padding: 7px 4px;
-  border-bottom: 1px solid var(--sky-hairline);
-  color: var(--sky-ink);
+  border-bottom: 1px solid rgba(61, 47, 8, 0.4);
+  color: var(--engrave);
 }
 
 table.positions tr:last-child td {
@@ -651,11 +928,12 @@ table.positions tr[data-id] {
 }
 
 table.positions tr[data-id]:hover td {
-  color: var(--sky-gold-light);
+  color: #000;
 }
 
 table.positions tr.sel td {
-  color: var(--sky-gold);
+  color: #000;
+  font-weight: 600;
 }
 
 @media (max-width: 560px) {
@@ -675,7 +953,7 @@ table.positions tr.sel td {
   letter-spacing: 0.14em;
 }
 
-/* Strict-mode toggle. */
+/* Strict-mode toggle. Brass default; the wheel prefs sit on night. */
 .toggle {
   display: inline-flex;
   gap: 10px;
@@ -683,22 +961,37 @@ table.positions tr.sel td {
   margin-top: 20px;
   cursor: pointer;
   font-size: 14px;
-  color: var(--sky-ink);
+  font-weight: 600;
+  color: var(--engrave);
 }
 
 .toggle input {
   width: 18px;
   height: 18px;
-  accent-color: var(--sky-gold);
+  accent-color: #3a2a06;
+  flex-shrink: 0;
 }
 
 .toggle-note {
   font-size: 13px;
-  color: var(--sky-ink-dim);
+  color: var(--engrave-soft);
   margin: 6px 0 0;
 }
 
-/* Interview thread. */
+.wheel-prefs .toggle {
+  color: var(--sky-ink);
+  margin-top: 0;
+}
+
+.wheel-prefs .toggle input {
+  accent-color: var(--sky-gold);
+}
+
+.wheel-prefs .toggle-note {
+  color: var(--sky-ink-dim);
+}
+
+/* Interview thread. Booth lines on brass, yours in dark wells. */
 .thread {
   display: flex;
   flex-direction: column;
@@ -717,29 +1010,48 @@ table.positions tr.sel td {
 .bubble {
   max-width: 85%;
   padding: 12px 16px;
-  border: 1px solid var(--sky-hairline);
-  border-radius: 12px;
-  background: #070b16;
+  border: 1px solid rgba(61, 47, 8, 0.6);
+  border-radius: 4px 16px 16px 16px;
+  background: linear-gradient(160deg, rgba(255, 244, 214, 0.35), rgba(255, 244, 214, 0.08));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 200, 0.5),
+    0 3px 10px rgba(36, 26, 5, 0.25);
 }
 
 .bubble p {
   margin: 0;
-  color: var(--sky-ink);
+  color: var(--engrave);
   white-space: pre-wrap;
 }
 
 .bubble .who {
   display: block;
   font-size: 11px;
+  font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--sky-gold);
+  color: var(--engrave-soft);
   margin-bottom: 4px;
 }
 
 .bubble.you {
   align-self: flex-end;
-  border-color: var(--sky-gold-soft);
+  border-color: rgba(23, 16, 2, 0.9);
+  border-radius: 16px 4px 16px 16px;
+  background: linear-gradient(180deg, #0b1120, var(--well));
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.85),
+    0 0 14px rgba(201, 162, 39, 0.2);
+}
+
+.bubble.you p {
+  color: var(--sky-ink);
+  text-shadow: none;
+}
+
+.bubble.you .who {
+  color: var(--sky-gold);
+  text-shadow: none;
 }
 
 .bubble.nano .badge {
@@ -749,8 +1061,9 @@ table.positions tr.sel td {
 #ask .ask-prompt {
   font-family: var(--font-display);
   font-size: 17px;
+  font-weight: 600;
   letter-spacing: 0.04em;
-  color: var(--sky-gold-light);
+  color: var(--engrave);
   margin: 0 0 10px;
 }
 
@@ -762,23 +1075,28 @@ table.positions tr.sel td {
   font-family: var(--font-body);
   font-size: 15px;
   color: var(--sky-ink);
-  background: #070b16;
-  border: 1px solid var(--sky-hairline);
-  border-radius: 4px;
+  text-shadow: none;
+  background: linear-gradient(180deg, #05080f, var(--well));
+  border: 1px solid rgba(23, 16, 2, 0.9);
+  border-radius: 10px;
   padding: 10px 12px;
   color-scheme: dark;
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 242, 200, 0.35);
 }
 
 #ask textarea:focus-visible,
 #ask input:focus-visible {
-  outline: 1px solid var(--sky-gold);
-  outline-offset: 1px;
+  outline: 2px solid var(--engrave);
+  outline-offset: 2px;
 }
 
 #ask .form-error {
   min-height: 1.4em;
-  color: var(--sky-gold-light);
+  color: var(--engrave-error);
   font-size: 14px;
+  font-weight: 600;
 }
 
 .thinking {
@@ -792,8 +1110,9 @@ table.positions tr.sel td {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--sky-gold);
+  background: var(--engrave);
   animation: think-bounce 1.2s ease-in-out infinite;
+  box-shadow: 0 0 8px rgba(36, 26, 5, 0.6);
 }
 
 .thinking span:nth-child(2) {
@@ -836,20 +1155,42 @@ table.positions tr.sel td {
 
 button.chip {
   padding: 8px 16px;
+  font-size: 13px;
 }
 
 .ghost-link {
   display: inline-block;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--sky-gold);
   text-decoration: none;
   border: 1px solid var(--sky-gold-soft);
-  border-radius: 4px;
-  padding: 10px 22px;
+  border-radius: 999px;
+  padding: 12px 26px;
 }
 
-/* Summary diff. */
+.ghost-link:hover {
+  border-color: var(--sky-gold);
+  background: rgba(201, 162, 39, 0.12);
+}
+
+.panel .ghost-link,
+.masthead .ghost-link {
+  color: var(--engrave);
+  border-color: rgba(36, 26, 5, 0.65);
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.5);
+}
+
+.panel .ghost-link:hover,
+.masthead .ghost-link:hover {
+  border-color: var(--engrave);
+  background: rgba(36, 26, 5, 0.12);
+}
+
+/* Summary diff: the shielded side is a dark vault, the payload a
+ * deep-cut plate. */
 .diff {
   display: grid;
   grid-template-columns: 1fr 1.2fr;
@@ -863,10 +1204,18 @@ button.chip {
 }
 
 .diff-side.shielded {
-  background: #070b16;
-  border: 1px solid var(--sky-hairline);
+  background: linear-gradient(180deg, #05080f, var(--well));
+  border: 1px solid rgba(23, 16, 2, 0.9);
   border-radius: 12px;
   padding: 20px;
+  text-shadow: none;
+  box-shadow:
+    inset 0 2px 14px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 242, 200, 0.3);
+}
+
+.diff-side.shielded h2 {
+  color: var(--sky-gold-light);
 }
 
 .diff-side.shielded .lock {
@@ -889,9 +1238,13 @@ button.chip {
 }
 
 .diff-side.payload {
-  border: 1px solid var(--sky-gold-soft);
+  border: 1px solid rgba(61, 47, 8, 0.7);
   border-radius: 12px;
   padding: 20px;
+  background: linear-gradient(160deg, rgba(60, 44, 6, 0.16), rgba(60, 44, 6, 0.05));
+  box-shadow:
+    inset 0 2px 10px rgba(36, 26, 5, 0.25),
+    inset 0 1px 0 rgba(255, 242, 200, 0.4);
 }
 
 .diff-side.payload h2 .badge {
@@ -904,38 +1257,45 @@ button.chip {
   font-size: 15px;
   line-height: 1.6;
   color: var(--sky-ink);
-  background: #070b16;
-  border: 1px solid var(--sky-hairline);
-  border-radius: 4px;
+  text-shadow: none;
+  background: linear-gradient(180deg, #05080f, var(--well));
+  border: 1px solid rgba(23, 16, 2, 0.9);
+  border-radius: 10px;
   padding: 12px;
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 242, 200, 0.3);
 }
 
 #summary-text:focus-visible {
-  outline: 1px solid var(--sky-gold);
-  outline-offset: 1px;
+  outline: 2px solid var(--engrave);
+  outline-offset: 2px;
 }
 
 .payload-meta {
   font-size: 13px;
-  color: var(--sky-ink-dim);
+  color: var(--engrave-soft);
   margin: 8px 0;
 }
 
 .scrub-note {
   font-size: 14px;
   padding: 10px 14px;
-  border-radius: 4px;
+  border-radius: 10px;
   margin: 0 0 12px;
 }
 
 .scrub-note.clean {
-  color: var(--sky-gold-light);
-  border: 1px solid var(--sky-gold-soft);
+  color: var(--engrave);
+  border: 1px solid rgba(36, 26, 5, 0.6);
+  background: rgba(255, 244, 214, 0.25);
 }
 
 .scrub-note.warn {
-  color: var(--sky-ink);
-  border: 1px dashed var(--sky-gold);
+  color: var(--engrave-error);
+  font-weight: 600;
+  border: 1px dashed var(--engrave-error);
+  background: rgba(109, 24, 9, 0.08);
 }
 
 /* Diary. */
@@ -944,17 +1304,21 @@ button.chip {
   font-family: var(--font-body);
   font-size: 15px;
   color: var(--sky-ink);
-  background: #070b16;
-  border: 1px solid var(--sky-hairline);
-  border-radius: 4px;
+  text-shadow: none;
+  background: linear-gradient(180deg, #05080f, var(--well));
+  border: 1px solid rgba(23, 16, 2, 0.9);
+  border-radius: 10px;
   padding: 10px 12px;
   color-scheme: dark;
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 242, 200, 0.35);
 }
 
 .form-grid select:focus-visible,
 .form-grid textarea:focus-visible {
-  outline: 1px solid var(--sky-gold);
-  outline-offset: 1px;
+  outline: 2px solid var(--engrave);
+  outline-offset: 2px;
 }
 
 .diary-list {
@@ -964,7 +1328,7 @@ button.chip {
 }
 
 .diary-item {
-  border-bottom: 1px solid var(--sky-hairline);
+  border-bottom: 1px solid rgba(61, 47, 8, 0.4);
   padding: 4px 0;
 }
 
@@ -980,12 +1344,20 @@ button.chip {
   cursor: pointer;
   font-family: var(--font-body);
   font-size: 14px;
-  color: var(--sky-ink);
+  font-weight: 600;
+  color: var(--engrave);
   padding: 10px 4px;
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.5);
 }
 
 .diary-head:hover {
-  color: var(--sky-gold-light);
+  color: #000;
+}
+
+.diary-head:focus-visible {
+  outline: 2px solid var(--engrave);
+  outline-offset: 1px;
+  border-radius: 6px;
 }
 
 .diary-body {
@@ -994,11 +1366,11 @@ button.chip {
 
 .diary-body p {
   white-space: pre-wrap;
-  color: var(--sky-ink-dim);
+  color: var(--engrave-soft);
 }
 
 .diary-empty {
-  color: var(--sky-ink-dim);
+  color: var(--engrave-soft);
   font-size: 14px;
 }
 
@@ -1008,10 +1380,10 @@ button.chip {
   }
 }
 
-/* Cloud readings. */
+/* Cloud readings: long text chiseled into the plate. */
 .reading {
   white-space: pre-wrap;
-  color: var(--sky-ink);
+  color: var(--engrave);
   font-size: 15px;
   line-height: 1.7;
 }
@@ -1023,7 +1395,7 @@ button.chip {
 .model-note {
   font-size: 12px;
   letter-spacing: 0.08em;
-  color: var(--sky-ink-dim);
+  color: var(--engrave-soft);
   margin: 0 0 12px;
 }
 
@@ -1031,7 +1403,8 @@ button.chip {
   display: none;
 }
 
-/* Tarot spread. */
+/* Tarot spread. Card art untouched; positions chiseled, faces
+ * set in brass frames. */
 .spread {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1050,9 +1423,10 @@ button.chip {
 .card-pos {
   font-family: var(--font-display);
   font-size: 13px;
+  font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--sky-gold);
+  color: var(--engrave);
   margin: 0 0 8px;
 }
 
@@ -1067,6 +1441,12 @@ button.chip {
 
 .card-flip:disabled {
   cursor: default;
+}
+
+.card-flip:focus-visible {
+  outline: 2px solid var(--engrave);
+  outline-offset: 4px;
+  border-radius: 10px;
 }
 
 .card-inner {
@@ -1087,10 +1467,13 @@ button.chip {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border: 1px solid var(--sky-gold-soft);
-  border-radius: 8px;
+  border: 2px solid #2e2306;
+  border-radius: 10px;
   backface-visibility: hidden;
   background: #070b16;
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.5),
+    0 0 18px rgba(36, 26, 5, 0.45);
 }
 
 .card-front-img {
@@ -1099,7 +1482,8 @@ button.chip {
 
 .card-name {
   font-size: 14px;
-  color: var(--sky-ink);
+  font-weight: 600;
+  color: var(--engrave);
   margin: 8px 0 0;
   min-height: 1.4em;
 }
@@ -1118,7 +1502,7 @@ button.chip {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  background: rgba(4, 6, 14, 0.82);
+  background: rgba(4, 6, 14, 0.86);
   animation: card-focus-in 0.25s ease;
 }
 
@@ -1126,8 +1510,10 @@ button.chip {
   width: min(72vw, 300px);
   height: auto;
   border-radius: 12px;
-  border: 1px solid var(--sky-gold-soft);
-  box-shadow: 0 0 44px rgba(201, 162, 39, 0.35);
+  border: 2px solid var(--sky-gold);
+  box-shadow:
+    0 0 44px rgba(201, 162, 39, 0.4),
+    0 18px 50px rgba(0, 0, 0, 0.7);
 }
 
 .card-focus p {
@@ -1136,6 +1522,7 @@ button.chip {
   letter-spacing: 1px;
   color: var(--sky-gold);
   margin: 0;
+  text-shadow: 0 0 18px rgba(201, 162, 39, 0.5);
 }
 
 @keyframes card-focus-in {
@@ -1162,12 +1549,6 @@ button.chip {
 @media (max-width: 560px) {
   .spread {
     gap: 8px;
-  }
-
-  .topnav .nav-links {
-    gap: 12px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
   }
 }
 
@@ -1220,7 +1601,8 @@ button.chip {
   max-width: 220px;
   max-height: 320px;
   border-radius: 12px;
-  border: 1px solid var(--sky-hairline);
+  border: 2px solid #2e2306;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
 }
 
 .brass-float img + .brass-placeholder {
@@ -1231,12 +1613,14 @@ button.chip {
   font-family: Cinzel, serif;
   font-size: 20px;
   letter-spacing: 2px;
-  color: var(--sky-gold);
-  background: #070b16;
+  color: var(--brass-hi);
+  text-shadow: 0 0 14px rgba(255, 220, 130, 0.5);
+  background: linear-gradient(180deg, #2e2306, #171002);
   border: 1px solid var(--sky-gold-soft);
   border-radius: 12px;
   padding: 18px 26px;
   white-space: nowrap;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
 }
 
 @keyframes brass-drop {
@@ -1299,6 +1683,7 @@ button.chip {
   }
 }
 
+/* The dial sits in a brass bezel on the wheel stage. */
 .wheel-stage .stargate {
   max-width: 520px;
   filter: drop-shadow(0 0 26px rgba(201, 162, 39, 0.32));
@@ -1311,14 +1696,15 @@ button.chip {
 
 #wheel-confirm.big {
   font-size: 16px;
-  padding: 14px 34px;
+  padding: 16px 40px;
 }
 
 #wheel-error {
   min-height: 1.4em;
 }
 
-/* Backdrop richness: nebula wash + vignette under everything. */
+/* Backdrop richness: candlelight wash + nebula + vignette, breathing
+ * slow like lamplight. */
 body::before {
   content: "";
   position: fixed;
@@ -1326,8 +1712,26 @@ body::before {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 60% 40% at 20% 10%, rgba(201, 162, 39, 0.05), transparent),
-    radial-gradient(ellipse 50% 35% at 85% 75%, rgba(64, 68, 120, 0.16), transparent);
+    radial-gradient(ellipse 55% 28% at 50% -4%, rgba(255, 214, 130, 0.14), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 20% 10%, rgba(201, 162, 39, 0.07), transparent),
+    radial-gradient(ellipse 50% 35% at 85% 75%, rgba(64, 68, 120, 0.18), transparent);
+  animation: candle-breathe 7s ease-in-out infinite;
+}
+
+@keyframes candle-breathe {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  30% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.92;
+  }
+  80% {
+    opacity: 1;
+  }
 }
 
 body::after {
@@ -1336,31 +1740,43 @@ body::after {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse 120% 100% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.5));
+  background: radial-gradient(ellipse 120% 100% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55));
 }
 
+/* Moon-phase ornament under every masthead title. */
 .masthead h1::after {
-  content: "";
+  content: "☽ ✦ ☾";
   display: block;
-  width: 72px;
-  height: 1px;
-  background: var(--sky-gold-soft);
+  font-size: 15px;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  color: var(--engrave-soft);
   margin: 12px auto 0;
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.6);
 }
 
-/* Hamburger (mobile nav). */
+/* Hamburger (mobile nav): a dark pill on the brass bar. */
 #nav-toggle {
   display: none;
   font-size: 22px;
   line-height: 1;
-  color: var(--sky-gold);
-  background: transparent;
-  border: 1px solid var(--sky-hairline);
-  border-radius: 6px;
+  color: var(--brass-hi);
+  text-shadow: 0 0 10px rgba(255, 220, 130, 0.5);
+  background: linear-gradient(180deg, #2e2306, #171002);
+  border: 1px solid #171002;
+  border-radius: 999px;
   width: 48px;
   height: 48px;
   cursor: pointer;
   flex-shrink: 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 160, 0.35),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+#nav-toggle:focus-visible {
+  outline: 2px solid var(--engrave);
+  outline-offset: 2px;
 }
 
 @media (max-width: 720px) {
@@ -1369,7 +1785,8 @@ body::after {
   }
 
   .topnav {
-    position: relative;
+    position: sticky;
+    align-items: center;
   }
 
   .topnav .nav-links {
@@ -1380,12 +1797,17 @@ body::after {
     right: 0;
     z-index: 10;
     flex-direction: column;
-    gap: 0;
-    background: var(--sky-bg-raised);
-    border: 1px solid var(--sky-gold-soft);
-    border-radius: 8px;
-    padding: 6px;
-    margin-top: 6px;
+    gap: 4px;
+    background:
+      repeating-linear-gradient(100deg, rgba(255, 246, 220, 0.045) 0 1px, rgba(60, 44, 6, 0.05) 1px 3px),
+      linear-gradient(180deg, #dcbd62 0%, #bd9626 60%, #8a6a14 100%);
+    border: 1px solid var(--brass-edge);
+    border-radius: 12px;
+    padding: 8px;
+    margin: 8px 12px 0;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 242, 200, 0.6),
+      0 16px 36px rgba(0, 0, 0, 0.6);
   }
 
   .topnav .nav-links.open {
@@ -1393,20 +1815,13 @@ body::after {
   }
 
   .topnav .nav-links a {
-    font-size: 16px;
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--sky-hairline);
-  }
-
-  .topnav .nav-links a:last-child {
-    border-bottom: none;
+    font-size: 15px;
+    padding: 12px 16px;
+    border: 1px solid transparent;
   }
 
   .topnav .nav-links a[aria-current="page"] {
-    border-bottom: 1px solid var(--sky-hairline);
-    color: var(--sky-gold);
-    background: rgba(201, 162, 39, 0.1);
-    border-radius: 4px;
+    animation: none;
   }
 }
 
@@ -1418,9 +1833,18 @@ body::after {
   .dial-orbit {
     animation: none;
   }
+
+  body::before {
+    animation: none;
+    opacity: 1;
+  }
+
+  .topnav .nav-links a[aria-current="page"] {
+    animation: none;
+  }
 }
 
-/* Calendar. */
+/* Calendar: dark instrument tiles set in brass, gold moons. */
 .cal-nav {
   display: flex;
   align-items: center;
@@ -1442,8 +1866,9 @@ body::after {
 .cal-dow {
   text-align: center;
   font-size: 11px;
+  font-weight: 700;
   letter-spacing: 0.2em;
-  color: var(--sky-ink-dim);
+  color: var(--engrave-soft);
   padding: 4px 0;
 }
 
@@ -1452,15 +1877,19 @@ body::after {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  background: #070b16;
-  border: 1px solid var(--sky-hairline);
-  border-radius: 6px;
+  background: linear-gradient(180deg, #0b1120, var(--well));
+  border: 1px solid rgba(23, 16, 2, 0.9);
+  border-radius: 12px;
   color: var(--sky-ink);
+  text-shadow: none;
   font-family: var(--font-body);
   font-size: 14px;
   padding: 8px 2px 6px;
   cursor: pointer;
   min-height: 64px;
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.8),
+    0 1px 0 rgba(255, 242, 200, 0.3);
 }
 
 .cal-day.pad {
@@ -1472,13 +1901,24 @@ body::after {
   border-color: var(--sky-gold-soft);
 }
 
+.cal-day:focus-visible {
+  outline: 2px solid var(--engrave);
+  outline-offset: 2px;
+}
+
 .cal-day.today {
   border-color: var(--sky-gold);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.8),
+    0 0 16px rgba(201, 162, 39, 0.5);
 }
 
 .cal-day.good {
-  box-shadow: inset 0 0 0 1px var(--sky-gold-soft);
-  background: rgba(201, 162, 39, 0.08);
+  box-shadow:
+    inset 0 0 0 1px var(--sky-gold-soft),
+    inset 0 2px 8px rgba(0, 0, 0, 0.8),
+    0 0 12px rgba(201, 162, 39, 0.3);
+  background: linear-gradient(180deg, #141021, #0a0812);
 }
 
 .cal-num {
@@ -1489,6 +1929,7 @@ body::after {
   color: var(--sky-gold);
   font-size: 13px;
   line-height: 1;
+  text-shadow: 0 0 8px rgba(201, 162, 39, 0.6);
 }
 
 .cal-dots {
@@ -1505,19 +1946,22 @@ body::after {
 
 .cal-dots .dot.readings {
   background: var(--sky-gold);
+  box-shadow: 0 0 6px rgba(201, 162, 39, 0.8);
 }
 
 .cal-dots .dot.diary {
   background: var(--sky-gold-light);
+  box-shadow: 0 0 6px rgba(230, 200, 122, 0.8);
 }
 
 .suggestion {
-  color: var(--sky-gold-light);
+  color: var(--engrave);
+  font-weight: 600;
   font-size: 15px;
 }
 
 .history-item {
-  border-bottom: 1px solid var(--sky-hairline);
+  border-bottom: 1px solid rgba(61, 47, 8, 0.4);
   padding: 2px 0;
 }
 
@@ -1527,20 +1971,20 @@ body::after {
 
 .history-item p {
   white-space: pre-wrap;
-  color: var(--sky-ink-dim);
+  color: var(--engrave-soft);
   font-size: 14px;
   margin: 0 0 10px;
   padding: 0 4px;
 }
 
-/* Deck picker. */
+/* Deck picker: small brass ingots on the plate. */
 .subhead {
   font-family: var(--font-display);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--sky-gold);
+  color: var(--engrave);
   margin: 20px 0 8px;
 }
 
@@ -1555,16 +1999,43 @@ body::after {
   flex-direction: column;
   gap: 4px;
   text-align: left;
-  background: #070b16;
-  border: 1px solid var(--sky-hairline);
-  border-radius: 8px;
+  color: var(--engrave);
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.5);
+  background:
+    repeating-linear-gradient(100deg, rgba(255, 246, 220, 0.05) 0 1px, rgba(60, 44, 6, 0.05) 1px 3px),
+    linear-gradient(165deg, #e3c46a 0%, #cfa92e 45%, #9a7a1c 100%);
+  border: 1px solid rgba(46, 35, 6, 0.85);
+  border-radius: 12px;
   padding: 12px;
   cursor: pointer;
   font-family: var(--font-body);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 200, 0.6),
+    inset 0 -1px 0 rgba(40, 28, 4, 0.4),
+    0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.deck-card:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 200, 0.7),
+    0 4px 14px rgba(0, 0, 0, 0.4),
+    0 0 18px rgba(255, 220, 130, 0.45);
+}
+
+.deck-card:focus-visible {
+  outline: 2px solid var(--engrave);
+  outline-offset: 2px;
 }
 
 .deck-card.current {
-  border-color: var(--sky-gold);
+  border-color: #171002;
+  background:
+    repeating-linear-gradient(100deg, rgba(255, 246, 220, 0.06) 0 1px, rgba(60, 44, 6, 0.05) 1px 3px),
+    linear-gradient(165deg, #ffe9ad 0%, #e6c87a 45%, #c9a227 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.8),
+    0 4px 14px rgba(0, 0, 0, 0.4),
+    0 0 22px rgba(255, 220, 130, 0.65);
 }
 
 .deck-card:disabled {
@@ -1576,34 +2047,45 @@ body::after {
   flex-direction: row;
   align-items: center;
   font-size: 14px;
-  color: var(--sky-ink);
+  color: var(--engrave);
 }
 
 .deck-name {
   font-family: var(--font-display);
   font-size: 15px;
+  font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--sky-gold-light);
+  color: #1c1404;
 }
 
 .deck-blurb {
   font-size: 12px;
-  color: var(--sky-ink-dim);
+  color: var(--engrave-soft);
 }
 
 .deck-count {
   font-size: 12px;
-  color: var(--sky-gold);
+  font-weight: 600;
+  color: var(--engrave);
 }
 
-/* Ouija board. */
+/* Ouija board: dark scrying glass in a brass frame. */
 .ouija-board {
   position: relative;
-  background: var(--sky-bg-raised);
-  border: 1px solid var(--sky-gold-soft);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 30%, #101828 0%, #05080f 75%);
+  border: 1px solid rgba(23, 16, 2, 0.9);
   border-radius: 12px;
+  outline: 1px solid rgba(255, 242, 200, 0.25);
+  outline-offset: -5px;
   padding: 28px 16px;
   overflow: hidden;
+  text-shadow: none;
+  box-shadow:
+    inset 0 4px 26px rgba(0, 0, 0, 0.9),
+    inset 0 0 60px rgba(201, 162, 39, 0.07),
+    0 1px 0 rgba(255, 242, 200, 0.35),
+    0 0 30px rgba(0, 0, 0, 0.35);
 }
 
 .ouija-word {
@@ -1611,8 +2093,10 @@ body::after {
   top: 10px;
   font-family: var(--font-display);
   font-size: 14px;
+  font-weight: 600;
   letter-spacing: 0.24em;
   color: var(--sky-gold);
+  text-shadow: 0 0 12px rgba(201, 162, 39, 0.55);
 }
 
 .ouija-word.yes {
@@ -1658,7 +2142,7 @@ body::after {
   margin: 4px 0 0;
 }
 
-/* Voice toggle. */
+/* Voice toggle. Night default; dark-on-brass inside plates. */
 .voice-toggle {
   display: inline-flex;
   align-items: center;
@@ -1676,18 +2160,70 @@ body::after {
 .voice-toggle button {
   font-family: var(--font-body);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--sky-ink-dim);
   background: transparent;
   border: 1px solid var(--sky-hairline);
   border-radius: 999px;
-  padding: 5px 16px;
+  padding: 8px 18px;
   cursor: pointer;
 }
 
-.voice-toggle button.on {
+.voice-toggle button:hover {
+  border-color: var(--sky-gold-soft);
   color: var(--sky-gold-light);
-  border-color: var(--sky-gold);
+}
+
+.voice-toggle button.on {
+  color: #1c1404;
+  text-shadow: 0 1px 0 rgba(255, 248, 220, 0.6);
+  background: linear-gradient(180deg, #f0d488, #c9a227 60%, #9a7a1c);
+  border-color: #2e2306;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.7),
+    0 0 14px rgba(201, 162, 39, 0.45);
+}
+
+.voice-toggle button:focus-visible {
+  outline: 2px solid var(--sky-gold-light);
+  outline-offset: 2px;
+}
+
+.panel .voice-label,
+.masthead .voice-label {
+  color: var(--engrave-soft);
+}
+
+.panel .voice-toggle button,
+.masthead .voice-toggle button {
+  color: var(--engrave-soft);
+  border-color: rgba(36, 26, 5, 0.55);
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.5);
+}
+
+.panel .voice-toggle button:hover,
+.masthead .voice-toggle button:hover {
+  color: var(--engrave);
+  border-color: var(--engrave);
+}
+
+.panel .voice-toggle button.on,
+.masthead .voice-toggle button.on {
+  color: var(--brass-hi);
+  text-shadow: 0 0 10px rgba(255, 220, 130, 0.6);
+  background: linear-gradient(180deg, #2e2306, #171002);
+  border-color: #171002;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 160, 0.35),
+    0 0 14px rgba(20, 14, 2, 0.5);
+}
+
+.panel .voice-toggle button:focus-visible,
+.masthead .voice-toggle button:focus-visible {
+  outline: 2px solid var(--engrave);
+  outline-offset: 2px;
 }
 
 #row-num .ouija-cell {
@@ -1724,11 +2260,16 @@ body::after {
 .spelled {
   text-align: center;
   font-family: var(--font-display);
+  font-weight: 700;
   font-size: 28px;
   letter-spacing: 0.3em;
-  color: var(--sky-gold-light);
+  text-indent: 0.3em;
+  color: #1c1404;
   min-height: 1.6em;
   margin: 16px 0 0;
+  text-shadow:
+    0 1px 0 rgba(255, 243, 205, 0.6),
+    0 0 20px rgba(60, 44, 6, 0.4);
 }
 
 /* Stargate dial. */
@@ -1741,7 +2282,7 @@ body::after {
 .stargate-label {
   font-size: 13px;
   letter-spacing: 0.06em;
-  color: var(--sky-ink-dim);
+  color: var(--engrave-soft);
 }
 
 .stargate {
@@ -1783,70 +2324,162 @@ body::after {
   cursor: pointer;
 }
 
-/* Phone path: native date/time inputs (rendered only ≤560px). */
-.dial-native {
+/* The desktop dial keeps its dark sky: a night medallion in a
+ * brass ring on the wheel stage, a dark well in the interview. */
+.wheel-stage .dial-holder {
+  background: radial-gradient(circle at 50% 42%, #101828 0%, #05080f 75%);
+  border: 1px solid var(--sky-gold);
+  outline: 1px solid rgba(61, 47, 8, 0.9);
+  outline-offset: 4px;
+  border-radius: 18px;
+  padding: 18px 14px;
+  box-shadow:
+    inset 0 4px 26px rgba(0, 0, 0, 0.9),
+    inset 0 0 60px rgba(201, 162, 39, 0.07),
+    0 14px 36px rgba(0, 0, 0, 0.55),
+    0 0 30px rgba(201, 162, 39, 0.22);
+}
+
+.panel .dial-holder {
+  background: radial-gradient(circle at 50% 42%, #101828 0%, #05080f 75%);
+  border: 1px solid rgba(23, 16, 2, 0.9);
+  border-radius: 14px;
+  padding: 14px 10px;
+  box-shadow:
+    inset 0 4px 26px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(255, 242, 200, 0.35);
+}
+
+/* Phone path: touch wheel picker (rendered only ≤560px) — dark
+ * drums in a brass frame, gold selection, built for thumbs. */
+.dial-wheels {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.dial-native-readout {
+.dial-wheels-readout {
   text-align: center;
-  border: 1px solid var(--sky-hairline);
+  background: linear-gradient(180deg, #0b1120, var(--well));
+  border: 1px solid rgba(23, 16, 2, 0.9);
   border-radius: 12px;
-  padding: 16px 12px;
-  cursor: pointer;
+  padding: 14px 12px;
   font-family: var(--font-display);
   font-size: 24px;
+  font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--sky-gold-light);
+  text-shadow: 0 0 14px rgba(230, 200, 122, 0.4);
+  box-shadow:
+    inset 0 2px 12px rgba(0, 0, 0, 0.85),
+    0 0 18px rgba(201, 162, 39, 0.18);
 }
 
-.dial-native-readout:focus-visible {
-  outline: 1px solid var(--sky-gold-light);
-}
-
-.dial-native-readout .dim {
+.dial-wheels-readout .dim {
   font-size: 18px;
   color: var(--sky-gold);
   margin-top: 2px;
 }
 
-.dial-native label {
+.dial-drums {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1.1fr 0.9fr 0.9fr;
+  gap: 6px;
+  background:
+    repeating-linear-gradient(100deg, rgba(255, 246, 220, 0.05) 0 1px, rgba(60, 44, 6, 0.05) 1px 3px),
+    linear-gradient(165deg, #e3c46a 0%, #c9a227 40%, #8a6a14 100%);
+  border: 1px solid #2e2306;
+  border-radius: 14px;
+  padding: 10px 8px 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 200, 0.65),
+    inset 0 -1px 0 rgba(40, 28, 4, 0.55),
+    0 10px 26px rgba(0, 0, 0, 0.5),
+    0 0 24px rgba(201, 162, 39, 0.2);
+}
+
+.dial-drum {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 14px;
-  color: var(--sky-ink-dim);
+  gap: 4px;
+  min-width: 0;
 }
 
-.dial-native input {
-  width: 100%;
-  font-family: var(--font-body);
-  font-size: 17px;
-  color: var(--sky-ink);
-  background: #070b16;
-  border: 1px solid var(--sky-hairline);
-  border-radius: 4px;
-  padding: 14px 12px;
-  color-scheme: dark;
-  min-height: 52px;
+.dial-drum-cap {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--engrave-soft);
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.5);
 }
 
-.dial-native input:focus-visible {
-  outline: 1px solid var(--sky-gold);
+.dial-drum-view {
+  height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  background: linear-gradient(180deg, #05080f, #0a0f1e 50%, #05080f);
+  border: 1px solid rgba(23, 16, 2, 0.9);
+  border-radius: 10px;
+  box-shadow: inset 0 10px 22px rgba(0, 0, 0, 0.9);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 22%, #000 78%, transparent);
+}
+
+.dial-drum-view::-webkit-scrollbar {
+  display: none;
+}
+
+.dial-drum-view:focus-visible {
+  outline: 2px solid var(--brass-hi);
   outline-offset: 1px;
 }
 
-.dial-native-error {
+.dial-spacer {
+  height: 88px;
+  flex-shrink: 0;
+}
+
+.dial-cell {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: center;
+  font-size: 16px;
+  color: var(--sky-ink-dim);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dial-cell.sel {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--sky-gold-light);
+  text-shadow: 0 0 14px rgba(230, 200, 122, 0.55);
+}
+
+.dial-wheels-error {
   margin: 0;
   min-height: 1.4em;
   font-size: 14px;
+  font-weight: 600;
   color: var(--sky-gold-light);
+  text-align: center;
 }
 
-.dial-native-error:empty {
+.dial-wheels-error:empty {
   display: none;
+}
+
+.panel .dial-wheels-error {
+  color: var(--engrave-error);
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.5);
 }
 
 .dial-readout:focus-visible {
@@ -1865,7 +2498,7 @@ body::after {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: rgba(7, 11, 22, 0.92);
+  background: rgba(7, 11, 22, 0.94);
   border-radius: 12px;
 }
 
@@ -1880,10 +2513,11 @@ body::after {
   font-size: 17px;
   letter-spacing: 0.08em;
   color: var(--sky-ink);
-  background: #070b16;
+  background: var(--well);
   border: 1px solid var(--sky-gold);
-  border-radius: 4px;
+  border-radius: 10px;
   padding: 10px 12px;
+  box-shadow: 0 0 18px rgba(201, 162, 39, 0.3);
 }
 
 .dial-input:focus-visible {
@@ -1909,40 +2543,83 @@ body::after {
   flex-direction: column;
   gap: 8px;
   font-size: 14px;
-  color: var(--sky-ink-dim);
+  font-weight: 600;
+  color: var(--engrave-soft);
   margin-bottom: 16px;
 }
 
 .file-pick input[type="file"] {
   font-family: var(--font-body);
   font-size: 14px;
-  color: var(--sky-ink);
+  font-weight: 400;
+  color: var(--engrave);
 }
 
 .file-pick input[type="file"]::file-selector-button {
   font-family: var(--font-body);
   font-size: 14px;
-  font-weight: 600;
-  color: #0a0e1a;
-  background: var(--sky-gold);
-  border: 1px solid var(--sky-gold);
-  border-radius: 4px;
-  padding: 8px 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1c1404;
+  text-shadow: 0 1px 0 rgba(255, 248, 220, 0.6);
+  background: linear-gradient(180deg, #f0d488 0%, #d9b545 38%, #b08d1e 75%, #977818 100%);
+  border: 1px solid #2e2306;
+  border-radius: 999px;
+  padding: 10px 22px;
   margin-right: 12px;
   cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.75),
+    inset 0 -2px 4px rgba(60, 44, 6, 0.45),
+    0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.file-pick input[type="file"]::file-selector-button:hover {
+  background: linear-gradient(180deg, #ffe9ad 0%, #e6c87a 38%, #c9a227 75%, #a8861f 100%);
 }
 
 .palm-preview {
   display: block;
   max-width: 320px;
   width: 100%;
-  border: 1px solid var(--sky-gold-soft);
-  border-radius: 8px;
+  border: 2px solid #2e2306;
+  border-radius: 12px;
   margin-bottom: 16px;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.5),
+    0 0 20px rgba(36, 26, 5, 0.4);
 }
 
 .palm-preview.hidden {
   display: none;
+}
+
+/* Settings export list + preview. */
+#export-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+#export-list li {
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(61, 47, 8, 0.4);
+  color: var(--engrave);
+  font-size: 14px;
+  word-break: break-word;
+}
+
+#export-list li:last-child {
+  border-bottom: none;
+}
+
+#export-preview-wrap summary {
+  cursor: pointer;
+  color: var(--engrave);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 6px 0;
 }
 
 @media (max-width: 560px) {
@@ -1967,14 +2644,19 @@ body::after {
     font-size: 17px;
   }
 
+  .topnav {
+    margin: -28px -16px 28px;
+    padding: 12px 16px;
+  }
+
   .topnav .wordmark {
     padding: 8px 0;
-    font-size: 20px;
+    font-size: 18px;
   }
 
   .topnav .nav-links a {
     font-size: 15px;
-    padding: 10px 10px;
+    padding: 12px 16px;
   }
 
   .masthead .eyebrow {
@@ -1995,7 +2677,7 @@ body::after {
   button.ghost,
   .ghost-link {
     font-size: 15px;
-    padding: 13px 22px;
+    padding: 14px 24px;
   }
 
   .form-grid label,
@@ -2088,15 +2770,32 @@ body::after {
     padding: 9px 0;
   }
 
-  /* Phones render native date/time inputs instead of the SVG dial. */
+  /* Phones render the touch wheel picker instead of the SVG dial. */
   .stargate {
     max-width: 420px;
+  }
+
+  .dial-drums {
+    gap: 4px;
+    padding: 8px 6px 10px;
+  }
+
+  .dial-cell {
+    font-size: 15px;
+  }
+
+  .dial-cell.sel {
+    font-size: 18px;
   }
 }
 
 @media (max-width: 560px) {
   .masthead h1 {
     font-size: 36px;
+  }
+
+  .masthead.hero h1 {
+    font-size: 32px;
   }
 
   #app {
