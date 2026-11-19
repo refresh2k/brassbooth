@@ -1845,11 +1845,6 @@ body::after {
 }
 
 /* Calendar: dark instrument tiles set in brass, gold moons. */
-.cal-masthead .lede {
-  font-size: 18px;
-  line-height: 1.55;
-}
-
 /* Two-row header: the month label gets its own centered line above the
  * nav pills, so it can never run underneath either pill at any width. */
 .cal-nav {
@@ -1866,7 +1861,6 @@ body::after {
   flex: 1 1 100%;
   order: -1;
   text-align: center;
-  font-size: 22px;
 }
 
 .cal-grid {
@@ -1877,7 +1871,7 @@ body::after {
 
 .cal-dow {
   text-align: center;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.2em;
   color: var(--engrave-soft);
@@ -1895,7 +1889,7 @@ body::after {
   color: var(--sky-ink);
   text-shadow: none;
   font-family: var(--font-body);
-  font-size: 17px;
+  font-size: 14px;
   padding: 8px 2px 6px;
   cursor: pointer;
   min-height: 64px;
@@ -2646,14 +2640,14 @@ body::after {
 
   .cal-day {
     min-height: 58px;
-    font-size: 16px;
+    font-size: 17px;
   }
 }
 
 /* Phone sizing: bigger type and 44px+ targets. Desktop untouched. */
 @media (max-width: 560px) {
   body {
-    font-size: 17px;
+    font-size: 18px;
   }
 
   .topnav {
@@ -2663,16 +2657,25 @@ body::after {
 
   .topnav .wordmark {
     padding: 8px 0;
-    font-size: 18px;
+    font-size: 19px;
   }
 
   .topnav .nav-links a {
-    font-size: 15px;
+    font-size: 16px;
     padding: 12px 16px;
   }
 
   .masthead .eyebrow {
+    font-size: 13px;
     letter-spacing: 0.22em;
+  }
+
+  .panel h2 {
+    font-size: 22px;
+  }
+
+  .panel h3 {
+    font-size: 15px;
   }
 
   .panel .row {
@@ -2688,7 +2691,7 @@ body::after {
   button.gold,
   button.ghost,
   .ghost-link {
-    font-size: 15px;
+    font-size: 16px;
     padding: 14px 24px;
   }
 
@@ -2696,7 +2699,7 @@ body::after {
   .picker,
   .hint,
   .place-hint {
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .form-grid input,
@@ -2707,12 +2710,14 @@ body::after {
   #ask input[type="text"],
   #ask input[type="date"],
   #ask input[type="time"],
-  #o-question {
-    font-size: 16px;
+  #o-question,
+  #summary-text {
+    font-size: 17px;
     padding: 13px 12px;
   }
 
   .toggle {
+    font-size: 15px;
     padding: 10px 0;
   }
 
@@ -2722,8 +2727,12 @@ body::after {
     flex-shrink: 0;
   }
 
-  .voice-toggle button {
+  .toggle-note {
     font-size: 14px;
+  }
+
+  .voice-toggle button {
+    font-size: 15px;
     padding: 13px 18px;
   }
 
@@ -2733,18 +2742,24 @@ body::after {
   }
 
   .file-pick input[type="file"] {
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .cal-masthead .lede {
     font-size: 19px;
   }
 
+  .cal-dow {
+    font-size: 13px;
+  }
+
   .cal-nav {
     gap: 12px 8px;
   }
 
-  .cal-nav h2 {
+  /* More specific than .panel h2 above, so the month label keeps its
+   * fitting size while other panel headings grow. */
+  .panel .cal-nav h2 {
     font-size: 20px;
     letter-spacing: 0.08em;
     text-align: center;
@@ -2753,16 +2768,17 @@ body::after {
 
   .cal-nav .ghost {
     padding: 13px 14px;
-    font-size: 14px;
+    font-size: 15px;
     flex: 0 0 auto;
   }
 
   button.chip {
     padding: 12px 18px;
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .file-pick input[type="file"]::file-selector-button {
+    font-size: 15px;
     padding: 13px 18px;
   }
 
@@ -2771,12 +2787,71 @@ body::after {
   }
 
   .diary-head {
-    font-size: 15px;
+    font-size: 16px;
     padding: 12px 4px;
   }
 
-  table.positions {
+  .diary-empty {
     font-size: 15px;
+  }
+
+  .suggestion {
+    font-size: 16px;
+  }
+
+  .history-item p {
+    font-size: 15px;
+  }
+
+  #ask .ask-prompt {
+    font-size: 18px;
+  }
+
+  .form-error,
+  #ask .form-error {
+    font-size: 15px;
+  }
+
+  .form-grid details summary {
+    font-size: 15px;
+  }
+
+  .bubble .who {
+    font-size: 12px;
+  }
+
+  .privacy-note {
+    font-size: 15px;
+  }
+
+  .stargate-label {
+    font-size: 14px;
+  }
+
+  .payload-meta {
+    font-size: 14px;
+  }
+
+  .scrub-note {
+    font-size: 15px;
+  }
+
+  .diff-side.shielded li {
+    font-size: 15px;
+  }
+
+  #export-list li,
+  #export-preview-wrap summary {
+    font-size: 15px;
+  }
+
+  code.inline,
+  pre.output {
+    font-size: 14px;
+  }
+
+  table.positions {
+    font-size: 16px;
   }
 
   table.positions td {
@@ -2797,12 +2872,20 @@ body::after {
     padding: 8px 6px 10px;
   }
 
+  .dial-drum-cap {
+    font-size: 11px;
+  }
+
   .dial-cell {
-    font-size: 15px;
+    font-size: 17px;
   }
 
   .dial-cell.sel {
-    font-size: 18px;
+    font-size: 19px;
+  }
+
+  .dial-wheels-error {
+    font-size: 15px;
   }
 }
 
