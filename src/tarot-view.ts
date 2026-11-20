@@ -54,7 +54,11 @@ export function mountTarotView(root: HTMLElement): void {
 
   <section class="panel" aria-label="Decks">
     <h2>Decks</h2>
-    <div class="deck-row" id="deck-row"></div>
+    <button type="button" class="ghost deck-toggle" id="deck-toggle" aria-expanded="false" aria-controls="deck-menu">
+      <span class="deck-toggle-name"></span>
+      <span class="deck-toggle-caret" aria-hidden="true">▾</span>
+    </button>
+    <div class="deck-menu hidden" id="deck-menu" role="listbox" aria-label="Choose a deck"></div>
   </section>
 
   <section class="panel" aria-label="Draw">
@@ -96,14 +100,25 @@ export function mountTarotView(root: HTMLElement): void {
   let deck: DeckId = getDeck();
   const revealed = new Set<number>();
 
+  const deckToggle = root.querySelector<HTMLButtonElement>("#deck-toggle")!;
+  const deckMenu = root.querySelector<HTMLElement>("#deck-menu")!;
+
+  function setDeckMenuOpen(open: boolean): void {
+    deckMenu.classList.toggle("hidden", !open);
+    deckToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
   function renderDeckPicker(): void {
-    const deckRow = root.querySelector("#deck-row")!;
-    deckRow.replaceChildren();
+    deckToggle.querySelector(".deck-toggle-name")!.textContent =
+      DECKS.find((d) => d.id === deck)?.name ?? "Choose a deck";
+    deckMenu.replaceChildren();
     for (const d of DECKS) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "deck-card" + (deck === d.id ? " current" : "");
       btn.disabled = !d.selectable;
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", deck === d.id ? "true" : "false");
       btn.innerHTML = `<span class="deck-name"></span><span class="deck-blurb"></span>`;
       btn.querySelector(".deck-name")!.textContent = d.name;
       btn.querySelector(".deck-blurb")!.textContent = d.blurb;
@@ -112,12 +127,27 @@ export function mountTarotView(root: HTMLElement): void {
           deck = d.id;
           setDeck(deck);
           renderDeckPicker();
+          setDeckMenuOpen(false);
           if (cards.length > 0) renderSpread();
         });
       }
-      deckRow.append(btn);
+      deckMenu.append(btn);
     }
+    // The custom card-back option joins this pop-up list as another
+    // entry when it is built (not in this run).
   }
+
+  deckToggle.addEventListener("click", () => {
+    setDeckMenuOpen(deckMenu.classList.contains("hidden"));
+  });
+  deckMenu.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setDeckMenuOpen(false);
+  });
+  document.addEventListener("click", (e) => {
+    if (!(e.target as Element).closest?.(".deck-toggle,.deck-menu")) {
+      setDeckMenuOpen(false);
+    }
+  });
 
   function renderSpread(): void {
     spread.replaceChildren();

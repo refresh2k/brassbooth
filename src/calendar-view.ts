@@ -11,6 +11,7 @@ import {
   type DaySky,
 } from "./calendar";
 import { isFirebaseConfigured } from "./firebase";
+import { runeForDate } from "./data/runes";
 import { listRecentReadings, type Reading } from "./readings";
 import { getDiaryEntries, type DiaryEntry } from "./store";
 
@@ -34,7 +35,7 @@ export function mountCalendarView(root: HTMLElement): void {
     <p class="eyebrow">Timing · computed locally</p>
     <h1>Calendar</h1>
     <p class="lede">Moon phases and good days from the computed sky.
-    Tap a date for its transits, readings, and diary entry.</p>
+    Tap a date for its transits, rune of the day, readings, and diary entry.</p>
   </header>
 
   <section class="panel" aria-label="Month">
@@ -145,9 +146,16 @@ export function mountCalendarView(root: HTMLElement): void {
     const tight = t.aspects.slice(0, 3);
     const readings = readingsByDate.get(iso) ?? [];
     const diary = diaryByDate.get(iso);
+    const rune = runeForDate(iso);
     body.innerHTML = `
       <p>☽ ${t.moonPhaseName} · ${(t.moonIllumination * 100).toFixed(0)}% lit</p>
       <p class="suggestion"></p>
+      <h3>Rune of the day</h3>
+      <div class="day-rune">
+        <span class="rune-glyph sm" aria-hidden="true"></span>
+        <span class="rune-name sm"></span>
+        <span class="rune-meaning sm"></span>
+      </div>
       <h3>Close aspects</h3>
       <ul class="aspects">
         ${tight.map((a) => `<li>${a.a.name} ${a.aspect.name.toLowerCase()} ${a.b.name} <span class="orb">(orb ${a.orb.toFixed(1)}°)</span></li>`).join("")}
@@ -158,6 +166,10 @@ export function mountCalendarView(root: HTMLElement): void {
       <div class="day-diary"></div>
     `;
     body.querySelector(".suggestion")!.textContent = daySuggestion(sky);
+    body.querySelector(".day-rune .rune-glyph")!.textContent = rune.glyph;
+    body.querySelector(".day-rune .rune-name")!.textContent = rune.name;
+    body.querySelector(".day-rune .rune-meaning")!.textContent =
+      `— ${rune.meaning}`;
     const rWrap = body.querySelector(".day-readings")!;
     if (readings.length === 0) {
       rWrap.innerHTML = "<p>No readings saved this day.</p>";

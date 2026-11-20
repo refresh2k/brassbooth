@@ -27,6 +27,9 @@ const R_TICK_OUT = 148;
 const R_ASPECT = 100;
 const R_INNER = 34;
 
+/** Wheel geometry for tests: center + aspect-web radius. */
+export const WHEEL_GEOMETRY = { cx: CX, cy: CY, rAspect: R_ASPECT };
+
 const GOLD = "#c9a227";
 const GOLD_LIGHT = "#e6c87a";
 const GOLD_FAINT = "rgba(201, 162, 39, 0.35)";
@@ -309,14 +312,18 @@ export function renderWheel(
     placed.push({ lon: b.longitude, lane });
   }
 
-  // Aspect lines (conjunctions coincide — listed in the panel, not drawn).
+  // Aspect lines: every aspect draws exactly one chord between its
+  // two planets' longitudes on the aspect circle — conjunctions
+  // included (their endpoints sit up to 8° apart, so the short chord
+  // reads fine). Non-highlighted lines stay visible at 0.4: a
+  // selection is always active, so dimming them to near-invisible
+  // hid most of the web and left each highlighted fan looking like
+  // one line drawn several times.
   const touchesSelected = (a: PlanetId, b: PlanetId): boolean =>
     (selected !== null && (a === selected || b === selected)) ||
     housePlanets.has(a) ||
     housePlanets.has(b);
-  const dimmed = selected !== null || selectedHouse !== null;
   for (const hit of chart.aspects) {
-    if (hit.aspect.kind === "conjunction") continue;
     const a = chart.bodies.find((b) => b.planet.id === hit.a.id)!;
     const b = chart.bodies.find((b) => b.planet.id === hit.b.id)!;
     const [x1, y1] = point(a.longitude, asc, R_ASPECT);
@@ -324,7 +331,7 @@ export function renderWheel(
     const hot = touchesSelected(hit.a.id, hit.b.id);
     svg.append(
       line(x1, y1, x2, y2, hot ? GOLD_LIGHT : GOLD, hot ? 1.6 : 1, {
-        opacity: !dimmed ? "0.4" : hot ? "0.95" : "0.12",
+        opacity: hot ? "0.95" : "0.4",
         ...(HARD_ASPECTS.includes(hit.aspect.kind)
           ? { "stroke-dasharray": "4 3" }
           : {}),

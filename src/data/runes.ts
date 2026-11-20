@@ -87,6 +87,20 @@ export function drawDay(dateISO: string, rand: () => number = Math.random): DayD
   return { dateISO, runeId: rune.id, crystalId: crystal.id };
 }
 
+/**
+ * The rune of a calendar date: a stable pick from the pouch set,
+ * deterministic per date (FNV-1a hash of the ISO string) so the
+ * calendar shows the same rune on every visit. Pure.
+ */
+export function runeForDate(dateISO: string): Rune {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < dateISO.length; i++) {
+    hash ^= dateISO.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return RUNES[(hash >>> 0) % RUNES.length];
+}
+
 /** Prompt-ready line so the daily reading can reference the draw. Pure. */
 export function drawNote(draw: DayDraw): string {
   const rune = runeById(draw.runeId);
