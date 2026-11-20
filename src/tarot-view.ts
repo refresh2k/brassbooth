@@ -54,11 +54,13 @@ export function mountTarotView(root: HTMLElement): void {
 
   <section class="panel" aria-label="Decks">
     <h2>Decks</h2>
-    <button type="button" class="ghost deck-toggle" id="deck-toggle" aria-expanded="false" aria-controls="deck-menu">
-      <span class="deck-toggle-name"></span>
-      <span class="deck-toggle-caret" aria-hidden="true">▾</span>
-    </button>
-    <div class="deck-menu hidden" id="deck-menu" role="listbox" aria-label="Choose a deck"></div>
+    <div class="deck-picker">
+      <button type="button" class="deck-toggle" id="deck-toggle" aria-expanded="false" aria-controls="deck-menu">
+        <span class="deck-toggle-name"></span>
+        <span class="deck-toggle-caret" aria-hidden="true">▾</span>
+      </button>
+      <div class="deck-menu hidden" id="deck-menu" role="listbox" aria-label="Choose a deck"></div>
+    </div>
   </section>
 
   <section class="panel" aria-label="Draw">

@@ -894,6 +894,74 @@ table.positions tr.sel td {
   opacity: 0.8;
 }
 
+/* Unified deck menu: trigger and panel share the brushed brass. */
+.deck-toggle {
+  color: var(--bg-inset-dial);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--ink-brass-bright) 45%, transparent);
+  background: var(--grad-brushed-brass);
+  border: 1px solid var(--metal-brass-dark);
+  border-radius: 3px;
+  box-shadow: var(--shadow-heavy-cast);
+}
+
+.deck-toggle:hover {
+  filter: brightness(1.1);
+  box-shadow: var(--shadow-heavy-cast), 0 0 18px color-mix(in srgb, var(--metal-brass-light) 45%, transparent);
+}
+
+.deck-toggle:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+}
+
+.deck-toggle[aria-expanded="true"] {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-bottom-color: color-mix(in srgb, var(--metal-brass-dark) 60%, transparent);
+}
+
+.deck-toggle-name,
+.deck-toggle-caret {
+  font-family: var(--font-arcana-display);
+  color: var(--bg-inset-dial);
+}
+
+.deck-menu {
+  background: var(--grad-brushed-brass);
+  border: 1px solid var(--metal-brass-dark);
+  border-top-color: color-mix(in srgb, var(--metal-brass-dark) 60%, transparent);
+  border-radius: 0 0 3px 3px;
+  box-shadow: var(--shadow-heavy-cast), 0 0 22px color-mix(in srgb, var(--metal-brass-light) 35%, transparent);
+}
+
+.deck-menu .deck-card {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  filter: none;
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--ink-brass-bright) 45%, transparent);
+}
+
+.deck-menu .deck-card + .deck-card {
+  border-top: 1px solid color-mix(in srgb, var(--metal-brass-dark) 60%, transparent);
+}
+
+.deck-menu .deck-card:hover:not(:disabled) {
+  filter: none;
+  background: color-mix(in srgb, var(--bg-inset-dial) 12%, transparent);
+  box-shadow: none;
+}
+
+.deck-menu .deck-card:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+}
+
+.deck-menu .deck-card.current {
+  background: color-mix(in srgb, var(--ink-brass-bright) 22%, transparent);
+  filter: none;
+  box-shadow: inset 3px 0 0 var(--bg-inset-dial);
+}
+
 /* Interview thread: booth lines on brass wash, yours in dark wells. */
 .bubble {
   background: color-mix(in srgb, var(--metal-brass-mid) 14%, transparent);

@@ -229,6 +229,9 @@ html[data-theme="classic"] .deck-card,
 html[data-theme="classic"] .deck-name,
 html[data-theme="classic"] .deck-blurb,
 html[data-theme="classic"] .deck-count,
+html[data-theme="classic"] .deck-toggle,
+html[data-theme="classic"] .deck-toggle-name,
+html[data-theme="classic"] .deck-toggle-caret,
 html[data-theme="classic"] .file-pick input[type="file"]::file-selector-button,
 html[data-theme="classic"] .voice-toggle button.on,
 html[data-theme="classic"] .panel .voice-toggle button.on,
@@ -239,9 +242,20 @@ html[data-theme="classic"] .pill.current {
 
 html[data-theme="classic"] button.gold,
 html[data-theme="classic"] .deck-card,
+html[data-theme="classic"] .deck-toggle,
 html[data-theme="classic"] .pill.current,
 html[data-theme="classic"] .voice-toggle button.on {
   text-shadow: 0 1px 0 rgba(255, 252, 240, 0.6);
+}
+
+/* Classic menu rows: dark washes, since the shared tokens read light. */
+html[data-theme="classic"] .deck-menu .deck-card:hover:not(:disabled) {
+  background: rgba(36, 26, 5, 0.1);
+}
+
+html[data-theme="classic"] .deck-menu .deck-card.current {
+  background: rgba(255, 252, 240, 0.4);
+  box-shadow: inset 3px 0 0 #241a05;
 }
 
 /* Gradient-clipped display type goes deep red-bronze on parchment. */
