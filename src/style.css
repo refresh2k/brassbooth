@@ -2381,8 +2381,9 @@ body::after {
   grid-template-columns: repeat(2, 1fr);
 }
 
-/* Crystal ball: a CSS orb with a misty glow. The mist swirls
- * while scrying and parts when the answer forms below. */
+/* Crystal ball: the real photo in a round frame, with the mist
+ * reveal animation overlaid on top. The mist swirls while
+ * scrying and parts when the answer forms below. */
 .crystal-wrap {
   display: flex;
   flex-direction: column;
@@ -2406,8 +2407,18 @@ body::after {
     inset 0 0 44px rgba(0, 0, 0, 0.75);
 }
 
+.crystal-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+
 .crystal-mist {
   position: absolute;
+  z-index: 1;
   inset: -12%;
   border-radius: 50%;
   background:
@@ -2431,6 +2442,7 @@ body::after {
 
 .crystal-shine {
   position: absolute;
+  z-index: 2;
   top: 9%;
   left: 16%;
   width: 34%;
@@ -3177,13 +3189,43 @@ body::after {
   font-style: italic;
 }
 
+/* Ritual section: numbered steps plus breathing + mindfulness. */
+.remedy-ritual {
+  margin: 10px 0 0;
+  border-top: 1px solid rgba(46, 35, 6, 0.35);
+  padding-top: 8px;
+}
+
+.remedy-ritual h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.remedy-ritual ol {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  font-size: 14px;
+}
+
+.remedy-ritual li {
+  margin: 3px 0;
+}
+
+.ritual-breath,
+.ritual-mind {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+
 .remedy-empty {
   grid-column: 1 / -1;
   text-align: center;
   padding: 20px 0;
 }
 
-/* Rune pouch page: leather pouch in pure CSS/SVG. */
+/* Rune pouch page: the real pouch photo, responsive. */
 .rune-panel {
   text-align: center;
 }
@@ -3196,47 +3238,14 @@ body::after {
   font-family: inherit;
 }
 
-.rune-pouch svg {
-  width: min(52vw, 190px);
+.pouch-photo {
+  width: min(80vw, 340px);
   height: auto;
   display: block;
   margin: 0 auto;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5));
-}
-
-.pouch-shadow {
-  fill: rgba(0, 0, 0, 0.45);
-}
-
-.pouch-body {
-  fill: #6b4226;
-  stroke: #2e1c0d;
-  stroke-width: 3;
-}
-
-.pouch-fold {
-  fill: #8a5a33;
-  stroke: #2e1c0d;
-  stroke-width: 2.5;
-}
-
-.pouch-cord {
-  stroke: #e6c87a;
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-
-.pouch-bead {
-  fill: #c9a227;
-  stroke: #2e1c0d;
-  stroke-width: 2;
-}
-
-.pouch-rune {
-  fill: #e6c87a;
-  font-size: 30px;
-  font-family: serif;
-  opacity: 0.9;
+  border-radius: 14px;
+  border: 2px solid rgba(229, 195, 123, 0.65);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
 }
 
 .pouch-hint {
@@ -3248,7 +3257,7 @@ body::after {
   color: var(--engrave-soft);
 }
 
-.rune-pouch.shuffling svg {
+.rune-pouch.shuffling .pouch-photo {
   animation: pouch-shake 0.7s var(--ease-clockwork);
   transform-origin: 50% 20%;
 }
@@ -3295,7 +3304,7 @@ body::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rune-pouch.shuffling svg {
+  .rune-pouch.shuffling .pouch-photo {
     animation: none;
   }
 }

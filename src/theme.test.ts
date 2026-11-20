@@ -71,6 +71,15 @@ describe("booth style picker", () => {
     expect(THEMES_CSS).not.toContain('data-theme="brassworks"');
   });
 
+  it("paints witchy green with gold font", () => {
+    const witchy = THEMES_CSS.split('html[data-theme="classic"] {')[0];
+    expect(witchy).toContain("--bg-obsidian: #05130c");
+    expect(witchy).toContain("--bg-tarnished-plate: #0f2c1c");
+    expect(witchy).toContain("--ink-parchment: #f0d98c");
+    expect(witchy).not.toMatch(/violet/i);
+    expect(THEMES.find((t) => t.id === "witchy")!.blurb).toMatch(/green/i);
+  });
+
   it("recolors without touching sizes or layout", () => {
     expect(THEMES_CSS).not.toMatch(/font-size\s*:/);
     expect(THEMES_CSS).not.toMatch(/margin\s*:/);

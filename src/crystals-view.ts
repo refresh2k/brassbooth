@@ -24,6 +24,9 @@ function matches(r: Remedy, query: string): boolean {
     ...r.keywords,
     ...r.uses,
     r.howTo,
+    ...r.ritual.steps,
+    r.ritual.breathing,
+    r.ritual.mindfulness,
   ]
     .join(" ")
     .toLowerCase();
@@ -46,6 +49,28 @@ function remedyCard(r: Remedy): HTMLLIElement {
   howLine.className = "remedy-how";
   howLine.textContent = `${r.howTo} (${r.uses.join(", ")})`;
   li.append(title, forLine, howLine);
+  const ritual = document.createElement("div");
+  ritual.className = "remedy-ritual";
+  const ritualHead = document.createElement("h4");
+  ritualHead.textContent = "Ritual";
+  const steps = document.createElement("ol");
+  for (const s of r.ritual.steps) {
+    const step = document.createElement("li");
+    step.textContent = s;
+    steps.append(step);
+  }
+  const breath = document.createElement("p");
+  breath.className = "ritual-breath";
+  const breathLead = document.createElement("strong");
+  breathLead.textContent = "Breathing: ";
+  breath.append(breathLead, r.ritual.breathing);
+  const mind = document.createElement("p");
+  mind.className = "ritual-mind";
+  const mindLead = document.createElement("strong");
+  mindLead.textContent = "Mindfulness: ";
+  mind.append(mindLead, r.ritual.mindfulness);
+  ritual.append(ritualHead, steps, breath, mind);
+  li.append(ritual);
   if (r.teaNote) {
     const tea = document.createElement("p");
     tea.className = "remedy-tea";

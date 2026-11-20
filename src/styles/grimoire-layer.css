@@ -1301,6 +1301,20 @@ table.positions tr.sel td {
   color: var(--ink-parchment-muted);
 }
 
+.remedy-ritual {
+  border-top: 1px solid color-mix(in srgb, var(--metal-brass-mid) 45%, transparent);
+}
+
+.remedy-ritual h4 {
+  color: var(--ink-brass-bright);
+}
+
+.remedy-ritual ol,
+.ritual-breath,
+.ritual-mind {
+  color: var(--ink-parchment);
+}
+
 .booth-pick,
 .day-draw {
   color: var(--ink-parchment);

@@ -51,11 +51,24 @@ describe("crystals & herbs dataset", () => {
     }
   });
 
-  it("warns crystals off tea and notes herb teas", () => {
+  it("keeps tea notes on herbs only — crystals carry none", () => {
     for (const c of CRYSTALS) {
-      expect(c.teaNote, c.id).toMatch(/not for tea/i);
+      expect(c.teaNote, c.id).toBeUndefined();
     }
-    expect(HERBS.filter((h) => h.teaNote).length).toBeGreaterThan(0);
+    for (const h of HERBS) {
+      expect(h.teaNote, h.id).toBeTruthy();
+    }
+  });
+
+  it("gives every entry a ritual: steps, breathing, mindfulness", () => {
+    for (const r of REMEDIES) {
+      expect(r.ritual.steps.length, `${r.id} steps`).toBeGreaterThanOrEqual(3);
+      for (const s of r.ritual.steps) {
+        expect(s.trim().length, `${r.id} step`).toBeGreaterThan(0);
+      }
+      expect(r.ritual.breathing.trim().length, `${r.id} breathing`).toBeGreaterThan(0);
+      expect(r.ritual.mindfulness.trim().length, `${r.id} mindfulness`).toBeGreaterThan(0);
+    }
   });
 
   it("remedyById round-trips and misses cleanly", () => {

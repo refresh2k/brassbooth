@@ -92,6 +92,7 @@ export function mountOuijaView(root: HTMLElement): void {
   <section class="panel" aria-label="Crystal ball">
     <div class="crystal-wrap" id="crystal-wrap">
       <div class="crystal-orb" id="orb" aria-hidden="true">
+        <img class="crystal-photo" src="/crystal-ball.jpg" alt="" />
         <div class="crystal-mist"></div>
         <div class="crystal-shine"></div>
       </div>

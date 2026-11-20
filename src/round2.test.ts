@@ -1,0 +1,65 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+function src(name: string): string {
+  return readFileSync(fileURLToPath(new URL(`./${name}`, import.meta.url)), "utf8");
+}
+
+const MAIN = src("main.ts");
+const STYLE = src("style.css");
+const RUNES_VIEW = src("runes-view.ts");
+const OUIJA_VIEW = src("ouija-view.ts");
+const CRYSTALS_VIEW = src("crystals-view.ts");
+
+describe("Sara round 2: tab order", () => {
+  it("lists Tarot first and Today last (before Settings)", () => {
+    const routes = [...MAIN.matchAll(/data-route="(\w+)"/g)].map((m) => m[1]);
+    expect(routes).toEqual([
+      "tarot",
+      "chart",
+      "crystals",
+      "runes",
+      "calendar",
+      "diary",
+      "ouija",
+      "palm",
+      "today",
+      "settings",
+    ]);
+  });
+});
+
+describe("Sara round 2: ritual rendering", () => {
+  it("renders a ritual section with breathing + mindfulness per entry", () => {
+    expect(CRYSTALS_VIEW).toContain("remedy-ritual");
+    expect(CRYSTALS_VIEW).toContain("ritual-breath");
+    expect(CRYSTALS_VIEW).toContain("ritual-mind");
+    expect(CRYSTALS_VIEW).toContain("r.ritual.steps");
+    expect(STYLE).toContain(".remedy-ritual");
+  });
+});
+
+describe("Sara round 2: real photos", () => {
+  it("shows the pouch photo instead of the drawn pouch", () => {
+    expect(RUNES_VIEW).toContain("/rune-pouch.jpg");
+    expect(RUNES_VIEW).toContain("pouch-photo");
+    expect(RUNES_VIEW).not.toContain("<svg");
+    expect(STYLE).toContain(".pouch-photo");
+    expect(STYLE).toContain(".rune-pouch.shuffling .pouch-photo");
+  });
+
+  it("shows the crystal ball photo with the mist overlaid on top", () => {
+    expect(OUIJA_VIEW).toContain("/crystal-ball.jpg");
+    expect(OUIJA_VIEW).toContain("crystal-photo");
+    // Overlay order in the orb: photo first, mist + shine after it.
+    const photo = OUIJA_VIEW.indexOf("crystal-photo");
+    const mist = OUIJA_VIEW.indexOf("crystal-mist", photo);
+    const shine = OUIJA_VIEW.indexOf("crystal-shine", photo);
+    expect(photo).toBeGreaterThanOrEqual(0);
+    expect(mist).toBeGreaterThan(photo);
+    expect(shine).toBeGreaterThan(photo);
+    expect(STYLE).toContain(".crystal-photo");
+    expect(STYLE).toContain("object-fit: cover");
+  });
+});

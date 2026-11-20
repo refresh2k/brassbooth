@@ -69,7 +69,7 @@ export function mountSettingsView(
   <section class="panel" aria-labelledby="h-style">
     <h2 id="h-style">Booth style</h2>
     <p>Three whole-page styles, same layout. Brassworks is the
-    grimoire booth; Witchy is moonlit violet and silver; Classic is
+    grimoire booth; Witchy is deep forest green and gold; Classic is
     parchment, deep reds, and classic gold.</p>
     <div class="deck-row theme-row" id="theme-row"></div>
   </section>

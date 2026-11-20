@@ -1,9 +1,8 @@
 /**
- * Rune pouch page: a leather pouch drawn in inline SVG (grimoire
- * styling, no new assets). Click the pouch → shuffle animation →
- * one Elder Futhark rune plus one crystal from the shared
- * crystals dataset. The day's draw is stored and the daily
- * reading references it.
+ * Rune pouch page: the real leather-pouch photo (/rune-pouch.jpg).
+ * Click the pouch → shuffle animation → one Elder Futhark rune
+ * plus one crystal from the shared crystals dataset. The day's
+ * draw is stored and the daily reading references it.
  */
 import { remedyById } from "./data/crystals-herbs";
 import {
@@ -53,14 +52,7 @@ export function mountRunesView(root: HTMLElement): void {
 
   <section class="panel rune-panel" aria-label="Pouch">
     <button type="button" class="rune-pouch" id="pouch" aria-label="Shake the pouch and draw">
-      <svg viewBox="0 0 120 140" aria-hidden="true">
-        <ellipse cx="60" cy="128" rx="34" ry="7" class="pouch-shadow"/>
-        <path class="pouch-body" d="M30 52 C26 78 30 104 44 120 C54 128 66 128 76 120 C90 104 94 78 90 52 Z"/>
-        <path class="pouch-fold" d="M30 52 C40 44 50 58 60 50 C70 42 80 58 90 52 L86 44 C76 38 68 50 60 44 C52 38 44 50 34 44 Z"/>
-        <path class="pouch-cord" d="M38 58 C48 66 72 66 82 58" fill="none"/>
-        <circle class="pouch-bead" cx="60" cy="64" r="5"/>
-        <text class="pouch-rune" x="60" y="102" text-anchor="middle">ᚱ</text>
-      </svg>
+      <img class="pouch-photo" src="/rune-pouch.jpg" alt="Brown leather rune pouch" />
       <span class="pouch-hint">Tap to shake &amp; draw</span>
     </button>
     <div id="rune-result" class="rune-result" aria-live="polite"></div>

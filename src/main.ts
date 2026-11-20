@@ -72,15 +72,15 @@ function renderAppNav(): string {
     <a class="wordmark" href="#/today">The Brass Booth</a>
     <button type="button" id="nav-toggle" aria-label="Menu" aria-expanded="false">☰</button>
     <div class="nav-links">
-      <a href="#/today" data-route="today">Today</a>
-      <a href="#/chart" data-route="chart">Chart</a>
       <a href="#/tarot" data-route="tarot">Tarot</a>
+      <a href="#/chart" data-route="chart">Chart</a>
       <a href="#/crystals" data-route="crystals">Crystals</a>
       <a href="#/runes" data-route="runes">Runes</a>
       <a href="#/calendar" data-route="calendar">Calendar</a>
       <a href="#/diary" data-route="diary">Diary</a>
       <a href="#/ouija" data-route="ouija">Oracle</a>
       <a href="#/palm" data-route="palm">Palm</a>
+      <a href="#/today" data-route="today">Today</a>
       <a href="#/settings" data-route="settings">Settings</a>
     </div>
   </nav>
