@@ -20,6 +20,7 @@ import {
   savePrefs,
 } from "./store";
 import { getDeck } from "./decks";
+import { applyTheme, getTheme, setTheme, THEMES, type ThemeId } from "./theme";
 
 export function mountSettingsView(
   root: HTMLElement,
@@ -63,6 +64,14 @@ export function mountSettingsView(
     <p>Normal is warm and playful. Roast is funny and mildly
     offensive — opt-in only. Applies to the next reading.</p>
     <div id="voice-mount"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-style">
+    <h2 id="h-style">Booth style</h2>
+    <p>Three whole-page styles, same layout. Brassworks is the
+    grimoire booth; Witchy is moonlit violet and silver; Classic is
+    parchment, deep reds, and classic gold.</p>
+    <div class="deck-row theme-row" id="theme-row"></div>
   </section>
 
   <section class="panel" aria-labelledby="h-export">
@@ -127,6 +136,32 @@ export function mountSettingsView(
 
   mountVoiceToggle(root.querySelector("#voice-mount")!);
 
+  // Booth style picker: same persisted pattern as the deck picker.
+  // The style applies live; no re-mount, no state lost.
+  let theme: ThemeId = getTheme();
+  function renderThemePicker(): void {
+    const themeRow = root.querySelector("#theme-row")!;
+    themeRow.replaceChildren();
+    for (const t of THEMES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "deck-card" + (theme === t.id ? " current" : "");
+      btn.setAttribute("aria-pressed", theme === t.id ? "true" : "false");
+      btn.innerHTML = `<span class="deck-name"></span><span class="deck-blurb"></span>`;
+      btn.querySelector(".deck-name")!.textContent = t.name;
+      btn.querySelector(".deck-blurb")!.textContent = t.blurb;
+      btn.addEventListener("click", () => {
+        if (theme === t.id) return;
+        theme = t.id;
+        setTheme(theme);
+        applyTheme(theme);
+        renderThemePicker();
+      });
+      themeRow.append(btn);
+    }
+  }
+  renderThemePicker();
+
   // Cloud mode is Strict inverted: checked means localOnly is false.
   const cloudToggle = root.querySelector<HTMLInputElement>("#cloud-mode")!;
   const cloudNote = root.querySelector("#cloud-note")!;
@@ -183,6 +218,7 @@ export function mountSettingsView(
         diary,
         prefs,
         deck: getDeck(),
+        theme: getTheme(),
         deviceId,
       };
       exportText = JSON.stringify(doc, null, 2);
@@ -200,6 +236,7 @@ export function mountSettingsView(
         `cloud ${prefs.localOnly ? "off" : "on"} · voice ${prefs.roast ? "roast" : "normal"}`,
       );
       row("Deck", getDeck());
+      row("Style", getTheme());
       exportPreview.textContent = exportText;
     } catch (err) {
       exportError.textContent = `Could not read local data: ${String(err)}`;

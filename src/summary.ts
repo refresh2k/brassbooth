@@ -23,7 +23,8 @@ export const SUMMARY_PROMPT =
   "birth times, birthplaces, or astrological placements; you will not " +
   "receive them. If the answers are too brief to profile deeply, write " +
   "gentle general bullets (e.g. a guarded mood, keeping things light) " +
-  "rather than inventing specifics.";
+  "rather than inventing specifics. Use plain English with no " +
+  "mechanical sound effects.";
 
 const MAX_INPUT_CHARS = 2000;
 
@@ -48,7 +49,8 @@ export function reflectionPrompt(summary: string): string {
   return (
     "You are the Brassmaster. Based on this approved profile summary, " +
     "write an encouraging 2-sentence reflection for today with a wink of " +
-    "booth-showman charm. No questions, no advice list.\n" +
+    "booth-showman charm. Use plain English with no mechanical sound " +
+    "effects. No questions, no advice list.\n" +
     `Summary:\n${summary}`
   );
 }

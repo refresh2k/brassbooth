@@ -107,6 +107,31 @@ export function buildFullInput(chart: NatalChart, summary: string | null, voice:
   );
 }
 
+/** One row of the houses menu: plain words, no glyph knowledge needed. */
+export interface HouseMenuEntry {
+  house: number;
+  sign: string;
+  glyph: string;
+  occupantNames: string[];
+}
+
+/** The 12 Whole Sign houses in order, with occupants. Pure. */
+export function houseMenuEntries(chart: NatalChart): HouseMenuEntry[] {
+  const out: HouseMenuEntry[] = [];
+  for (let house = 1; house <= 12; house++) {
+    const signIndex = (chart.ascSignIndex + house - 1) % 12;
+    out.push({
+      house,
+      sign: SIGNS[signIndex].name,
+      glyph: SIGNS[signIndex].glyph,
+      occupantNames: chart.bodies
+        .filter((b) => b.house === house)
+        .map((b) => b.planet.name),
+    });
+  }
+  return out;
+}
+
 export function mountChartView(root: HTMLElement): void {
   root.innerHTML = `
   <header class="masthead slim">
@@ -122,10 +147,12 @@ export function mountChartView(root: HTMLElement): void {
   <section class="panel hidden" id="chart-result" aria-labelledby="h-wheel">
     <h2 id="h-wheel">Your wheel</h2>
     <p id="chart-meta" class="ephemeris-readout"></p>
+    <div class="house-menu-row">
+      <button type="button" class="ghost" id="house-toggle" aria-expanded="false" aria-controls="house-menu">Houses</button>
+    </div>
+    <div id="house-menu" class="house-menu hidden" role="listbox" aria-label="Choose a house"></div>
     <div id="wheel-wrap"></div>
-    <h3>Placements</h3>
-    <ul id="placements" class="placements"></ul>
-    <p class="hint">Tap a planet or house number to highlight its aspects.</p>
+    <p class="hint">Tap the wheel for houses, or a planet to highlight its aspects.</p>
   </section>
 
   <section class="panel hidden" id="chart-detail" aria-labelledby="h-detail">
@@ -150,7 +177,9 @@ export function mountChartView(root: HTMLElement): void {
   const wheelWrap = root.querySelector("#wheel-wrap")!;
   const detail = root.querySelector("#chart-detail")!;
   const detailBody = root.querySelector("#detail-body")!;
-  const placements = root.querySelector("#placements")!;
+  const houseMenu = root.querySelector("#house-menu")!;
+  const houseToggle =
+    root.querySelector<HTMLButtonElement>("#house-toggle")!;
 
   let chart: NatalChart | null = null;
   let selected: PlanetId | null = "sun";
@@ -175,74 +204,76 @@ export function mountChartView(root: HTMLElement): void {
       onSelect,
       onHouse,
     );
-    markPlacements();
+    markHouseMenu();
     renderDetail();
   }
 
-  // Plain-word labels under the wheel: every placement readable
-  // without knowing a single glyph. Tapping one selects it; the
-  // angles jump to the houses they cusp (ASC → 1, MC → 10).
-  function placementRow(
-    name: string,
-    pos: string,
-    onPick: () => void,
-    mark: { id?: string; house?: number },
-    glyph?: string,
-  ): void {
-    const li = document.createElement("li");
-    const btn = document.createElement("button");
-    btn.type = "button";
-    if (mark.id !== undefined) btn.dataset.id = mark.id;
-    if (mark.house !== undefined) btn.dataset.house = String(mark.house);
-    btn.innerHTML = `<span class="pl-name"></span><span class="pl-pos"></span>`;
-    btn.querySelector(".pl-name")!.textContent =
-      glyph !== undefined ? `${glyph} ${name}` : name;
-    btn.querySelector(".pl-pos")!.textContent = pos;
-    btn.addEventListener("click", onPick);
-    li.append(btn);
-    placements.append(li);
+  // Houses menu above the wheel: no more scrolling a full list.
+  // Tapping the wheel background (or the Houses button) opens it;
+  // picking a house updates the chart and its details show in the
+  // panel directly below. Planet and house-number taps on the wheel
+  // itself keep working — they never open the menu.
+  function setMenuOpen(open: boolean): void {
+    houseMenu.classList.toggle("hidden", !open);
+    houseToggle.setAttribute("aria-expanded", open ? "true" : "false");
   }
 
-  function buildPlacements(sel: NatalChart): void {
-    placements.replaceChildren();
-    for (const b of sel.bodies) {
-      placementRow(
-        b.planet.name,
-        `${formatDegree(b.degreeInSign, b.signIndex)} · House ${b.house}`,
-        () => onSelect(b.planet.id),
-        { id: b.planet.id },
-        b.planet.glyph,
-      );
+  function buildHouseMenu(sel: NatalChart): void {
+    houseMenu.replaceChildren();
+    for (const entry of houseMenuEntries(sel)) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.house = String(entry.house);
+      btn.setAttribute("role", "option");
+      btn.innerHTML = `<span class="house-name"></span><span class="house-sub"></span>`;
+      btn.querySelector(".house-name")!.textContent =
+        `${entry.glyph} House ${entry.house} · ${entry.sign}`;
+      btn.querySelector(".house-sub")!.textContent =
+        entry.occupantNames.length > 0
+          ? entry.occupantNames.join(", ")
+          : "No planets";
+      btn.addEventListener("click", () => {
+        onHouse(entry.house);
+        setMenuOpen(false);
+      });
+      houseMenu.append(btn);
     }
-    placementRow(
-      "Ascendant",
-      formatDegree(sel.ascendant % 30, Math.floor(sel.ascendant / 30)),
-      () => onHouse(1),
-      { house: 1 },
-    );
-    placementRow(
-      "MC",
-      formatDegree(sel.mc % 30, Math.floor(sel.mc / 30)),
-      () => onHouse(10),
-      { house: 10 },
-    );
-    markPlacements();
+    markHouseMenu();
   }
 
-  function markPlacements(): void {
-    placements
+  function markHouseMenu(): void {
+    houseMenu
       .querySelectorAll<HTMLButtonElement>("button")
       .forEach((btn) => {
-        const planetSel =
-          btn.dataset.id !== undefined &&
-          btn.dataset.id === selected &&
-          selectedHouse === null;
-        const houseSel =
-          btn.dataset.house !== undefined &&
-          Number(btn.dataset.house) === selectedHouse;
-        btn.classList.toggle("sel", planetSel || houseSel);
+        btn.classList.toggle(
+          "sel",
+          Number(btn.dataset.house) === selectedHouse,
+        );
+        btn.setAttribute(
+          "aria-selected",
+          Number(btn.dataset.house) === selectedHouse ? "true" : "false",
+        );
       });
+    if (selectedHouse !== null && chart) {
+      const sign = SIGNS[houseSignIndex(selectedHouse)].name;
+      houseToggle.textContent = `House ${selectedHouse} · ${sign}`;
+    } else {
+      houseToggle.textContent = "Houses";
+    }
   }
+
+  houseToggle.addEventListener("click", () => {
+    setMenuOpen(houseMenu.classList.contains("hidden"));
+  });
+  (houseMenu as HTMLElement).addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setMenuOpen(false);
+  });
+  (wheelWrap as HTMLElement).addEventListener("click", (e) => {
+    // Planet and house-number taps select directly; anything else
+    // on the wheel toggles the houses menu above it.
+    if ((e.target as Element).closest(".planet,.house")) return;
+    setMenuOpen(houseMenu.classList.contains("hidden"));
+  });
 
   function houseSignIndex(house: number): number {
     return (chart!.ascSignIndex + house - 1) % 12;
@@ -525,7 +556,7 @@ export function mountChartView(root: HTMLElement): void {
     fullText.textContent = "";
     fullBadge.innerHTML = "";
     fullModel.textContent = "";
-    buildPlacements(computed);
+    buildHouseMenu(computed);
     redraw();
     loadFullReading(computed);
   }

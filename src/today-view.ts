@@ -3,6 +3,12 @@
  * summary + computed transits), moon phase, transit note, history.
  */
 import { assertCloudAllowed, cloudGenerate, friendlyCloudError } from "./cloud";
+import {
+  isRoughReading,
+  recommendRemedy,
+  suggestionLine,
+} from "./data/crystals-herbs";
+import { drawNote, getDayDraw } from "./data/runes";
 import { isFirebaseConfigured } from "./firebase";
 import { listReadings, saveReading, type Reading } from "./readings";
 import { getBirthData, getPrefs, getSummary } from "./store";
@@ -33,6 +39,8 @@ export function mountTodayView(root: HTMLElement): void {
     <h2 id="today-title">Horoscope</h2>
     <p><span id="today-badge"></span> <span class="model-note" id="today-model"></span></p>
     <div class="reading" id="today-text"></div>
+    <p class="day-draw" id="today-draw"></p>
+    <p class="booth-pick" id="today-pick"></p>
     <div class="row" id="btn-row">
       <button type="button" class="gold" id="btn-generate">Generate today's reading</button>
       <button type="button" class="ghost hidden" id="btn-regen">Regenerate</button>
@@ -53,6 +61,8 @@ export function mountTodayView(root: HTMLElement): void {
   const badge = root.querySelector("#today-badge")!;
   const modelNote = root.querySelector("#today-model")!;
   const text = root.querySelector("#today-text")!;
+  const drawLine = root.querySelector("#today-draw")!;
+  const pickLine = root.querySelector("#today-pick")!;
   const btnRow = root.querySelector("#btn-row")!;
   const btnGenerate = root.querySelector<HTMLButtonElement>("#btn-generate")!;
   const btnRegen = root.querySelector<HTMLButtonElement>("#btn-regen")!;
@@ -72,6 +82,15 @@ export function mountTodayView(root: HTMLElement): void {
     badge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
     modelNote.textContent = r.model;
     text.textContent = r.text;
+    // Rune-pouch tie-in: today's cast rides under the reading.
+    const stored = getDayDraw(readingDate(r));
+    drawLine.textContent = stored ? `Today's cast — ${drawNote(stored)}` : "";
+    // Crystals & herbs tie-ins: every daily post carries a
+    // suggestion; rough readings get the stronger callout.
+    const remedy = recommendRemedy(r.text);
+    pickLine.textContent = isRoughReading(r.text)
+      ? `Rough skies — the Booth recommends: ${suggestionLine(remedy)}`
+      : `Booth suggestion: ${suggestionLine(remedy)}`;
     btnGenerate.classList.add("hidden");
     btnRegen.classList.remove("hidden");
   }
@@ -123,11 +142,13 @@ export function mountTodayView(root: HTMLElement): void {
       if (!summary || summary.status !== "approved") {
         throw new Error("Approve your summary first.");
       }
+      const cast = getDayDraw(todayISO());
       const input = buildHoroscopeInput(
         summary.text,
         transit,
         todayISO(),
         voiceFor(prefs.roast),
+        cast ? drawNote(cast) : undefined,
       );
       const reading = await cloudGenerate(input, {
         birth,
@@ -140,7 +161,10 @@ export function mountTodayView(root: HTMLElement): void {
         text: reading.text,
         model: reading.model,
         inferenceSource: reading.inferenceSource,
-        meta: { moon: transit.moonPhaseName },
+        meta: {
+          moon: transit.moonPhaseName,
+          ...(cast ? { rune: cast.runeId, crystal: cast.crystalId } : {}),
+        },
         createdAtMillis: Date.now(),
       };
       saved.id = await saveReading(saved);

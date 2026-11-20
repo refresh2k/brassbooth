@@ -4,6 +4,10 @@
  * profile summary; raw text never enters any cloud payload.
  */
 import {
+  recommendRemedy,
+  suggestionLine,
+} from "./data/crystals-herbs";
+import {
   getDiaryEntries,
   getDiaryEntry,
   saveDiaryEntry,
@@ -46,6 +50,7 @@ export function mountDiaryView(root: HTMLElement): void {
       <label class="span">Words
         <textarea id="d-text" rows="5" placeholder="A few honest lines…"></textarea>
       </label>
+      <p class="booth-pick span" id="diary-pick" aria-live="polite"></p>
       <div class="row span">
         <button type="submit" class="gold">Save entry</button>
         <span class="hint" id="diary-saved"></span>
@@ -65,8 +70,21 @@ export function mountDiaryView(root: HTMLElement): void {
   const textInput = root.querySelector<HTMLTextAreaElement>("#d-text")!;
   const savedNote = root.querySelector("#diary-saved")!;
   const list = root.querySelector("#diary-list")!;
+  const pick = root.querySelector("#diary-pick")!;
 
   dateInput.value = todayISO();
+
+  // Diary tie-in: the shared helper reads mood + words on-device
+  // and surfaces a suggestion. Raw text never leaves the device.
+  function updatePick(): void {
+    const words = textInput.value.trim();
+    if (!words) {
+      pick.textContent = "";
+      return;
+    }
+    const remedy = recommendRemedy(`${moodInput.value} ${words}`);
+    pick.textContent = `For this entry: ${suggestionLine(remedy)}`;
+  }
 
   async function loadIntoComposer(dateISO: string): Promise<void> {
     const entry = await getDiaryEntry(dateISO);
@@ -74,6 +92,7 @@ export function mountDiaryView(root: HTMLElement): void {
     moodInput.value = entry?.mood ?? MOODS[1];
     textInput.value = entry?.text ?? "";
     savedNote.textContent = "";
+    updatePick();
   }
 
   async function refreshList(): Promise<void> {
@@ -100,12 +119,15 @@ export function mountDiaryView(root: HTMLElement): void {
       body.hidden = true;
       const full = document.createElement("p");
       full.textContent = e.text;
+      const entryPick = document.createElement("p");
+      entryPick.className = "booth-pick";
+      entryPick.textContent = `For this entry: ${suggestionLine(recommendRemedy(`${e.mood} ${e.text}`))}`;
       const edit = document.createElement("button");
       edit.type = "button";
       edit.className = "ghost";
       edit.textContent = "Edit in composer";
       edit.addEventListener("click", () => void loadIntoComposer(e.dateISO));
-      body.append(full, edit);
+      body.append(full, entryPick, edit);
       head.addEventListener("click", () => {
         body.hidden = !body.hidden;
       });
@@ -117,6 +139,8 @@ export function mountDiaryView(root: HTMLElement): void {
   dateInput.addEventListener("change", () => {
     if (dateInput.value) void loadIntoComposer(dateInput.value);
   });
+  textInput.addEventListener("input", updatePick);
+  moodInput.addEventListener("change", updatePick);
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();

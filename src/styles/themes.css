@@ -1,0 +1,442 @@
+/* Booth style themes (Sara item 8): three whole-page styles, same
+ * layout, different colors. Brassworks (default) is the grimoire
+ * theme and needs no overrides — these rules only apply under
+ * html[data-theme="witchy"] / html[data-theme="classic"].
+ * Color-only: backgrounds, text, borders, shadows, and fills. No
+ * font sizes, spacing, or layout — mobile sizes stay intact. */
+
+html[data-theme="witchy"] {
+  /* Darker, moonlit violet and silver. */
+  --bg-obsidian: #060510;
+  --bg-velvet-void: #0c0918;
+  --bg-tarnished-plate: #130e24;
+  --bg-inset-dial: #04030a;
+
+  --ink-parchment: #e9e7f5;
+  --ink-parchment-muted: #9b94c0;
+  --ink-brass-bright: #d5cdf2;
+  --ink-oxblood-glow: #c4a5ff;
+
+  --metal-brass-light: #ddd8f7;
+  --metal-brass-mid: #8d83cc;
+  --metal-brass-dark: #37316b;
+  --metal-copper: #6a5aa8;
+  --accent-oxblood: #2a1c5e;
+  --accent-verdigris: #8fd8c8;
+
+  --grad-brushed-brass: linear-gradient(
+    135deg,
+    #2c2650 0%,
+    #6f63b8 30%,
+    #d9d4f5 50%,
+    #6f63b8 72%,
+    #1a1535 100%
+  );
+  --grad-etched-panel: linear-gradient(
+    180deg,
+    rgba(30, 22, 58, 0.92) 0%,
+    rgba(8, 6, 20, 0.98) 100%
+  );
+  --grad-oxblood-vignette: radial-gradient(
+    circle at 50% 20%,
+    rgba(74, 52, 160, 0.3) 0%,
+    rgba(6, 5, 16, 0.96) 75%
+  );
+
+  --border-brass-hairline: 1px solid rgba(141, 131, 204, 0.45);
+  --border-brass-heavy: 2px solid #8d83cc;
+  --shadow-plate-recess: inset 0 2px 10px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(213, 205, 242, 0.15);
+  --shadow-heavy-cast: 0 14px 32px rgba(0, 0, 0, 0.9),
+    0 0 18px rgba(74, 52, 160, 0.3);
+
+  /* Heritage stragglers still reading the old slots. */
+  --sky-bg: #060510;
+  --sky-bg-raised: #0c0918;
+  --sky-ink: #e9e7f5;
+  --sky-ink-dim: #9b94c0;
+  --sky-gold: #b9aef0;
+  --sky-gold-light: #ddd8f7;
+  --sky-gold-soft: rgba(141, 131, 204, 0.55);
+  --sky-hairline: rgba(141, 131, 204, 0.35);
+  --sky-card: rgba(20, 14, 40, 0.86);
+  --brass-hi: #e6e2fa;
+  --brass-face: #8d83cc;
+  --brass-lo: #37316b;
+  --brass-edge: #14102e;
+  --engrave: #e9e7f5;
+  --engrave-soft: #9b94c0;
+  --engrave-error: #c4a5ff;
+  --well: #04030a;
+}
+
+/* Witchy nav: deep violet bar, silver engraving, moonlit lamp. */
+html[data-theme="witchy"] .topnav {
+  background:
+    radial-gradient(ellipse 70% 90% at 50% 0%, rgba(220, 210, 255, 0.22), transparent 60%),
+    repeating-linear-gradient(100deg, rgba(220, 210, 255, 0.05) 0 1px, rgba(10, 6, 28, 0.06) 1px 3px),
+    linear-gradient(180deg, #3a2f7a 0%, #2a2160 38%, #1c1548 72%, #141035 100%);
+  border-bottom: 1px solid #0a0620;
+  box-shadow:
+    inset 0 1px 0 rgba(220, 210, 255, 0.35),
+    inset 0 -1px 0 rgba(4, 2, 14, 0.6),
+    0 10px 30px rgba(0, 0, 0, 0.55),
+    0 0 26px rgba(120, 100, 220, 0.25);
+  color: #e9e7f5;
+  text-shadow: 0 1px 2px rgba(4, 2, 14, 0.8);
+}
+
+html[data-theme="witchy"] .topnav .wordmark {
+  color: #ece8ff;
+  text-shadow:
+    0 1px 2px rgba(4, 2, 14, 0.8),
+    0 0 18px rgba(200, 190, 255, 0.4);
+}
+
+html[data-theme="witchy"] .topnav .wordmark:hover {
+  color: #ffffff;
+}
+
+html[data-theme="witchy"] .topnav .nav-links a {
+  color: #b3aad9;
+  text-shadow: 0 1px 2px rgba(4, 2, 14, 0.8);
+}
+
+html[data-theme="witchy"] .topnav .nav-links a:hover {
+  color: #ece8ff;
+  background: rgba(220, 210, 255, 0.1);
+  border-color: rgba(180, 170, 235, 0.45);
+}
+
+html[data-theme="witchy"] .topnav .nav-links a[aria-current="page"] {
+  color: #14102e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  background: linear-gradient(180deg, #f2efff 0%, #cfc8ee 55%, #a89fe0 100%);
+  border-color: #0a0620;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -2px 3px rgba(20, 12, 60, 0.35),
+    0 0 16px rgba(210, 200, 255, 0.85),
+    0 0 34px rgba(150, 130, 255, 0.35);
+  animation: lamp-glow-moon 3.2s ease-in-out infinite;
+}
+
+@keyframes lamp-glow-moon {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      inset 0 -2px 3px rgba(20, 12, 60, 0.35),
+      0 0 14px rgba(210, 200, 255, 0.75),
+      0 0 30px rgba(150, 130, 255, 0.3);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      inset 0 -2px 3px rgba(20, 12, 60, 0.3),
+      0 0 20px rgba(220, 212, 255, 0.95),
+      0 0 44px rgba(160, 140, 255, 0.45);
+  }
+}
+
+html[data-theme="witchy"] #nav-toggle {
+  color: #e6e2fa;
+  text-shadow: 0 0 10px rgba(190, 180, 255, 0.5);
+  background: linear-gradient(180deg, #241b52, #0f0a28);
+  border: 1px solid #0a0620;
+  box-shadow:
+    inset 0 1px 0 rgba(220, 210, 255, 0.3),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="witchy"] #nav-toggle:focus-visible {
+  outline: 2px solid #ddd8f7;
+}
+
+@media (max-width: 720px) {
+  html[data-theme="witchy"] .topnav .nav-links {
+    background:
+      repeating-linear-gradient(100deg, rgba(220, 210, 255, 0.05) 0 1px, rgba(10, 6, 28, 0.06) 1px 3px),
+      linear-gradient(180deg, #3a2f7a 0%, #241b52 60%, #141035 100%);
+    border: 1px solid #0a0620;
+    box-shadow:
+      inset 0 1px 0 rgba(220, 210, 255, 0.3),
+      0 16px 36px rgba(0, 0, 0, 0.6);
+  }
+}
+
+html[data-theme="classic"] {
+  /* Traditional tarot: cream/parchment, deep reds, classic gold. */
+  --bg-obsidian: #efe4cd;
+  --bg-velvet-void: #e9dcc0;
+  --bg-tarnished-plate: #f6efdb;
+  --bg-inset-dial: #e3d5b4;
+
+  --ink-parchment: #2c2110;
+  --ink-parchment-muted: #6e5f42;
+  --ink-brass-bright: #7c1f1f;
+  --ink-oxblood-glow: #a31621;
+
+  --metal-brass-light: #8a6a1c;
+  --metal-brass-mid: #7a5f22;
+  --metal-brass-dark: #4f3a16;
+  --metal-copper: #7c3f28;
+  --accent-oxblood: #6d1420;
+  --accent-verdigris: #1e6b5e;
+
+  --grad-etched-panel: linear-gradient(
+    180deg,
+    #fbf6e8 0%,
+    #f1e6cb 100%
+  );
+  --grad-oxblood-vignette: radial-gradient(
+    circle at 50% 20%,
+    rgba(109, 20, 32, 0.12) 0%,
+    rgba(239, 228, 205, 0) 75%
+  );
+
+  --border-brass-hairline: 1px solid rgba(122, 95, 34, 0.55);
+  --border-brass-heavy: 2px solid #7a5f22;
+  --shadow-plate-recess: inset 0 2px 8px rgba(90, 70, 30, 0.35),
+    0 1px 0 rgba(255, 255, 255, 0.6);
+  --shadow-heavy-cast: 0 14px 32px rgba(90, 60, 20, 0.35),
+    0 0 18px rgba(109, 20, 32, 0.12);
+
+  /* Heritage stragglers still reading the old slots. */
+  --sky-bg: #efe4cd;
+  --sky-bg-raised: #e9dcc0;
+  --sky-ink: #2c2110;
+  --sky-ink-dim: #6e5f42;
+  --sky-gold: #7a5f22;
+  --sky-gold-light: #8a6a1c;
+  --sky-gold-soft: rgba(122, 95, 34, 0.55);
+  --sky-hairline: rgba(122, 95, 34, 0.4);
+  --sky-card: rgba(246, 239, 219, 0.9);
+  --brass-hi: #fbf3dc;
+  --brass-face: #c9a227;
+  --brass-lo: #8a6a1c;
+  --brass-edge: #3d2f08;
+  --engrave: #2c2110;
+  --engrave-soft: #6e5f42;
+  --engrave-error: #a31621;
+  --well: #e3d5b4;
+}
+
+/* Classic keeps the gold gradient for buttons, so the dark-on-gold
+ * lettering (token dual-use) is re-pinned to dark explicitly. */
+html[data-theme="classic"] button.gold,
+html[data-theme="classic"] .deck-card,
+html[data-theme="classic"] .deck-name,
+html[data-theme="classic"] .deck-blurb,
+html[data-theme="classic"] .deck-count,
+html[data-theme="classic"] .file-pick input[type="file"]::file-selector-button,
+html[data-theme="classic"] .voice-toggle button.on,
+html[data-theme="classic"] .panel .voice-toggle button.on,
+html[data-theme="classic"] .masthead .voice-toggle button.on,
+html[data-theme="classic"] .pill.current {
+  color: #241a05;
+}
+
+html[data-theme="classic"] button.gold,
+html[data-theme="classic"] .deck-card,
+html[data-theme="classic"] .pill.current,
+html[data-theme="classic"] .voice-toggle button.on {
+  text-shadow: 0 1px 0 rgba(255, 252, 240, 0.6);
+}
+
+/* Gradient-clipped display type goes deep red-bronze on parchment. */
+html[data-theme="classic"] .masthead h1,
+html[data-theme="classic"] .spelled,
+html[data-theme="classic"] .reading::first-letter {
+  background: linear-gradient(
+    135deg,
+    #5c1414 0%,
+    #8c2b2b 35%,
+    #a3761f 70%,
+    #5c1414 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Classic keeps the scrying surfaces dark: the wheel, board, and
+ * birth dials carry gold line-art that needs a night medallion. */
+html[data-theme="classic"] #wheel-wrap {
+  background: radial-gradient(circle at 50% 42%, #221a17 0%, #0a0809 72%);
+}
+
+html[data-theme="classic"] .wheel .planet-glyph {
+  fill: #3a756c;
+}
+
+html[data-theme="classic"] .wheel .house text {
+  fill: #a69880;
+}
+
+html[data-theme="classic"] .wheel .house.selected text,
+html[data-theme="classic"] .wheel .planet.selected .planet-glyph {
+  fill: #e5c37b;
+}
+
+html[data-theme="classic"] .astrolabe-degrees .astro-hairline,
+html[data-theme="classic"] .astrolabe-degrees .astro-tick,
+html[data-theme="classic"] .astrolabe-orbit-a .astro-orbit-ring {
+  stroke: #9c7a38;
+}
+
+html[data-theme="classic"] .astrolabe-degrees .astro-tick.major {
+  stroke: #d4af37;
+}
+
+html[data-theme="classic"] .astrolabe-orbit-a .astro-star {
+  fill: #d4af37;
+}
+
+html[data-theme="classic"] .wheel .planet:focus-visible,
+html[data-theme="classic"] .wheel .house:focus-visible {
+  outline: 1px solid #d4af37;
+}
+
+html[data-theme="classic"] .astrolabe-degrees .astro-degree {
+  fill: #3a756c;
+}
+
+html[data-theme="classic"] .astrolabe-degrees .astro-needle {
+  stroke: #e5c37b;
+}
+
+html[data-theme="classic"] .astrolabe-degrees .astro-needle-tip {
+  fill: #e5c37b;
+}
+
+html[data-theme="classic"] .ouija-board {
+  background: radial-gradient(ellipse 80% 60% at 50% 30%, #221a17 0%, #0a0809 75%);
+}
+
+html[data-theme="classic"] .ouija-word,
+html[data-theme="classic"] .ouija-cell.landed {
+  color: #e5c37b;
+}
+
+html[data-theme="classic"] .ouija-cell {
+  color: #e6dac3;
+}
+
+html[data-theme="classic"] #row-num .ouija-cell {
+  color: #a69880;
+}
+
+html[data-theme="classic"] .planchette {
+  border: 2px solid #e5c37b;
+}
+
+html[data-theme="classic"] .wheel-stage .dial-holder,
+html[data-theme="classic"] .panel .dial-holder {
+  background: radial-gradient(circle at 50% 42%, #221a17 0%, #0a0809 75%);
+}
+
+html[data-theme="classic"] .dial-rotor text {
+  fill: #a69880;
+}
+
+html[data-theme="classic"] .dial-rotor text[font-size="12"] {
+  fill: #e5c37b;
+}
+
+html[data-theme="classic"] .dial-rotor line,
+html[data-theme="classic"] .dial-band {
+  stroke: #9c7a38;
+}
+
+html[data-theme="classic"] .dial-marker {
+  fill: #d4af37;
+}
+
+/* Classic nav: deep red bar, cream engraving, classic gold lamp. */
+html[data-theme="classic"] .topnav {
+  background:
+    radial-gradient(ellipse 70% 90% at 50% 0%, rgba(255, 235, 200, 0.22), transparent 60%),
+    repeating-linear-gradient(100deg, rgba(255, 235, 200, 0.05) 0 1px, rgba(40, 6, 6, 0.06) 1px 3px),
+    linear-gradient(180deg, #8c2b2b 0%, #6d1a1a 38%, #521010 72%, #420c0c 100%);
+  border-bottom: 1px solid #2a0606;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 235, 200, 0.35),
+    inset 0 -1px 0 rgba(30, 4, 4, 0.6),
+    0 10px 30px rgba(60, 10, 10, 0.45),
+    0 0 26px rgba(140, 43, 43, 0.25);
+  color: #f6efdb;
+  text-shadow: 0 1px 2px rgba(30, 4, 4, 0.8);
+}
+
+html[data-theme="classic"] .topnav .wordmark {
+  color: #f6efdb;
+  text-shadow:
+    0 1px 2px rgba(30, 4, 4, 0.8),
+    0 0 18px rgba(255, 220, 150, 0.35);
+}
+
+html[data-theme="classic"] .topnav .wordmark:hover {
+  color: #ffffff;
+}
+
+html[data-theme="classic"] .topnav .nav-links a {
+  color: #e3cf9f;
+  text-shadow: 0 1px 2px rgba(30, 4, 4, 0.8);
+}
+
+html[data-theme="classic"] .topnav .nav-links a:hover {
+  color: #fff8e6;
+  background: rgba(255, 235, 200, 0.12);
+  border-color: rgba(255, 235, 200, 0.45);
+}
+
+html[data-theme="classic"] .topnav .nav-links a[aria-current="page"] {
+  color: #1c1404;
+  text-shadow: 0 1px 0 rgba(255, 248, 220, 0.6);
+  background: linear-gradient(180deg, #ffe9ad 0%, #e6c87a 55%, #c9a227 100%);
+  border-color: #2e2306;
+}
+
+html[data-theme="classic"] #nav-toggle {
+  color: #f6efdb;
+  text-shadow: 0 0 10px rgba(255, 220, 150, 0.5);
+  background: linear-gradient(180deg, #521010, #2a0606);
+  border: 1px solid #2a0606;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 235, 200, 0.3),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="classic"] #nav-toggle:focus-visible {
+  outline: 2px solid #e6c87a;
+}
+
+@media (max-width: 720px) {
+  html[data-theme="classic"] .topnav .nav-links {
+    background:
+      repeating-linear-gradient(100deg, rgba(255, 235, 200, 0.05) 0 1px, rgba(40, 6, 6, 0.06) 1px 3px),
+      linear-gradient(180deg, #8c2b2b 0%, #6d1a1a 60%, #420c0c 100%);
+    border: 1px solid #2a0606;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 235, 200, 0.3),
+      0 16px 36px rgba(60, 10, 10, 0.5);
+  }
+}
+
+/* Classic legibility details: light form chrome, cream-on-red
+ * selection, and a warm (not black) vignette. */
+html[data-theme="classic"] input,
+html[data-theme="classic"] select,
+html[data-theme="classic"] textarea {
+  color-scheme: light;
+}
+
+html[data-theme="classic"] ::selection {
+  color: #f6efdb;
+}
+
+html[data-theme="classic"] body::after {
+  background: radial-gradient(ellipse 120% 100% at 50% 45%, transparent 55%, rgba(90, 60, 20, 0.35));
+}

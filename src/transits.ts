@@ -36,12 +36,17 @@ export function transitNote(transit: NatalChart): string {
   return parts.join(" · ");
 }
 
-/** Cloud-bound horoscope input: approved summary + computed sky only. */
+/**
+ * Cloud-bound horoscope input: approved summary + computed sky only.
+ * The optional dayDraw line names the rune/crystal cast in the
+ * pouch so the reading can reference it (never birth data).
+ */
 export function buildHoroscopeInput(
   summary: string,
   transit: NatalChart,
   dateISO: string,
   voice: string,
+  dayDraw?: string,
 ): string {
   const lines = transit.bodies.map(
     (b) => `- ${b.planet.name}: ${deg(b.signIndex, b.degreeInSign)}`,
@@ -64,6 +69,7 @@ export function buildHoroscopeInput(
     (aspects.length > 0
       ? `Close aspects today:\n${aspects.join("\n")}`
       : "No close aspects today.") +
-    `\n`
+    `\n` +
+    (dayDraw ? `\nDay's cast: ${dayDraw} Weave it in briefly.\n` : "")
   );
 }

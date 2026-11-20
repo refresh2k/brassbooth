@@ -1,11 +1,14 @@
 import "./style.css";
 import "./styles/grimoire-layer.css";
+import "./styles/themes.css";
 import { mountCalendarView } from "./calendar-view";
 import { mountChartView } from "./chart-view";
+import { mountCrystalsView } from "./crystals-view";
 import { mountDiaryView } from "./diary-view";
 import { mountInterviewView } from "./interview-view";
 import { mountOuijaView } from "./ouija-view";
 import { mountPalmView } from "./palm-view";
+import { mountRunesView } from "./runes-view";
 import { mountSettingsView } from "./settings-view";
 import { mountSummaryView } from "./summary-view";
 import { mountTarotView } from "./tarot-view";
@@ -19,9 +22,12 @@ import {
 } from "./store";
 import { mountStarfield } from "./starfield";
 import { mountGrimoireEnhancer } from "./grimoire";
+import { applyTheme, getTheme } from "./theme";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 
+// Booth style before first paint: persisted choice, Brassworks default.
+applyTheme(getTheme());
 mountStarfield();
 mountGrimoireEnhancer();
 
@@ -30,6 +36,8 @@ type Route =
   | "today"
   | "chart"
   | "tarot"
+  | "crystals"
+  | "runes"
   | "calendar"
   | "diary"
   | "ouija"
@@ -44,9 +52,12 @@ function currentRoute(): Route {
   const hash = window.location.hash;
   if (hash.startsWith("#/chart")) return "chart";
   if (hash.startsWith("#/tarot")) return "tarot";
+  if (hash.startsWith("#/crystals")) return "crystals";
+  if (hash.startsWith("#/runes")) return "runes";
   if (hash.startsWith("#/calendar")) return "calendar";
   if (hash.startsWith("#/diary")) return "diary";
   if (hash.startsWith("#/ouija")) return "ouija";
+  if (hash.startsWith("#/oracle")) return "ouija";
   if (hash.startsWith("#/palm")) return "palm";
   // #/status is a retired alias: Status merged into Settings.
   if (hash.startsWith("#/status")) return "settings";
@@ -64,9 +75,11 @@ function renderAppNav(): string {
       <a href="#/today" data-route="today">Today</a>
       <a href="#/chart" data-route="chart">Chart</a>
       <a href="#/tarot" data-route="tarot">Tarot</a>
+      <a href="#/crystals" data-route="crystals">Crystals</a>
+      <a href="#/runes" data-route="runes">Runes</a>
       <a href="#/calendar" data-route="calendar">Calendar</a>
       <a href="#/diary" data-route="diary">Diary</a>
-      <a href="#/ouija" data-route="ouija">Ouija</a>
+      <a href="#/ouija" data-route="ouija">Oracle</a>
       <a href="#/palm" data-route="palm">Palm</a>
       <a href="#/settings" data-route="settings">Settings</a>
     </div>
@@ -162,6 +175,8 @@ function render(): void {
   const view = app.querySelector<HTMLElement>("#view")!;
   if (route === "chart") mountChartView(view);
   else if (route === "tarot") mountTarotView(view);
+  else if (route === "crystals") mountCrystalsView(view);
+  else if (route === "runes") mountRunesView(view);
   else if (route === "calendar") mountCalendarView(view);
   else if (route === "diary") mountDiaryView(view);
   else if (route === "ouija") mountOuijaView(view);

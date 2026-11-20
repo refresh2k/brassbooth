@@ -305,7 +305,6 @@ footer {
   text-align: center;
 }
 
-.pl-pos,
 .Detail-pos {
   font-family: var(--font-ephemeris-mono);
   color: var(--accent-verdigris);
@@ -695,8 +694,8 @@ pre.output:empty::before {
   }
 }
 
-/* Placement rows: dark inset instrument strips. */
-.placements button {
+/* Houses menu: dark inset instrument strips above the wheel. */
+.house-menu button {
   background: var(--bg-inset-dial);
   border: var(--border-brass-hairline);
   border-radius: 3px;
@@ -704,21 +703,25 @@ pre.output:empty::before {
   box-shadow: var(--shadow-plate-recess);
 }
 
-.placements button:hover {
+.house-menu button:hover {
   border-color: var(--metal-brass-light);
 }
 
-.placements button:focus-visible {
+.house-menu button:focus-visible {
   outline: 2px solid var(--metal-brass-light);
 }
 
-.placements button.sel {
+.house-menu button.sel {
   border-color: var(--metal-brass-light);
   box-shadow: var(--shadow-plate-recess), 0 0 16px color-mix(in srgb, var(--metal-brass-light) 45%, transparent);
 }
 
-.pl-name {
+.house-name {
   color: var(--ink-brass-bright);
+}
+
+.house-sub {
+  color: var(--ink-parchment-muted);
 }
 
 /* Detail head, aspects, positions table. */
@@ -832,6 +835,11 @@ table.positions tr.sel td {
 
 .card-name {
   color: var(--ink-parchment);
+}
+
+.card-meaning {
+  color: var(--ink-parchment);
+  font-family: var(--font-grimoire-body);
 }
 
 .card-focus {
@@ -1251,6 +1259,71 @@ table.positions tr.sel td {
 .stargate,
 .astrolabe-orbit-a {
   max-width: 100%;
+}
+
+/* Crystals & Herbs cabinet: etched cards on the dark plate. */
+.pill {
+  color: var(--ink-parchment-muted);
+  background: transparent;
+  border: var(--border-brass-hairline);
+  text-shadow: none;
+}
+
+.pill.current {
+  color: var(--bg-inset-dial);
+  background: var(--grad-brushed-brass);
+  border-color: var(--metal-brass-dark);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--ink-brass-bright) 45%, transparent);
+}
+
+.remedy-card {
+  background: var(--bg-tarnished-plate);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  box-shadow: var(--shadow-heavy-cast);
+}
+
+.remedy-card h3 {
+  font-family: var(--font-arcana-display);
+  color: var(--ink-brass-bright);
+}
+
+.remedy-kind {
+  color: var(--ink-parchment-muted);
+}
+
+.remedy-for,
+.remedy-how {
+  color: var(--ink-parchment);
+}
+
+.remedy-tea {
+  color: var(--ink-parchment-muted);
+}
+
+.booth-pick,
+.day-draw {
+  color: var(--ink-parchment);
+}
+
+/* Rune pouch: parchment glyph on the dark plate. */
+.rune-glyph {
+  color: var(--ink-brass-bright);
+  text-shadow: 0 0 22px color-mix(in srgb, var(--metal-brass-light) 45%, transparent);
+}
+
+.rune-name {
+  font-family: var(--font-arcana-display);
+  color: var(--ink-brass-bright);
+}
+
+.rune-meaning,
+.rune-crystal-use {
+  color: var(--ink-parchment);
+}
+
+.pouch-hint {
+  color: var(--ink-parchment-muted);
 }
 
 @media (max-width: 360px) {

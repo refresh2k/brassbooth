@@ -783,61 +783,72 @@ footer {
   outline-offset: 2px;
 }
 
-/* Plain-word placement labels under the wheel: dark inset rows. */
-.placements {
-  list-style: none;
-  margin: 16px 0 0;
-  padding: 0;
+/* Houses menu above the wheel: the 12 houses in a grid, opened
+ * by tapping the wheel or the Houses button. No scrolling lists. */
+.house-menu-row {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  justify-content: center;
+  margin: 12px 0 0;
 }
 
-.placements button {
+.house-menu {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+.house-menu.hidden {
+  display: none;
+}
+
+.house-menu button {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2px;
   width: 100%;
-  min-height: 44px;
-  padding: 10px 18px;
-  font-size: 15px;
+  min-height: 56px;
+  padding: 8px 14px;
   font-family: var(--font-body);
   color: var(--sky-ink);
   text-shadow: none;
+  text-align: left;
   background: linear-gradient(180deg, #0b1120, var(--well));
   border: 1px solid rgba(23, 16, 2, 0.9);
-  border-radius: 999px;
+  border-radius: 12px;
   cursor: pointer;
   box-shadow:
     inset 0 2px 8px rgba(0, 0, 0, 0.8),
     0 1px 0 rgba(255, 242, 200, 0.3);
 }
 
-.placements button:hover {
+.house-menu button:hover {
   border-color: var(--sky-gold-soft);
 }
 
-.placements button:focus-visible {
+.house-menu button:focus-visible {
   outline: 2px solid var(--engrave);
   outline-offset: 2px;
 }
 
-.placements button.sel {
+.house-menu button.sel {
   border-color: var(--sky-gold);
   box-shadow:
     inset 0 2px 8px rgba(0, 0, 0, 0.8),
     0 0 16px rgba(201, 162, 39, 0.45);
 }
 
-.pl-name {
+.house-name {
+  font-size: 14px;
   font-weight: 600;
   color: var(--sky-gold);
 }
 
-.pl-pos {
+.house-sub {
+  font-size: 12px;
   color: var(--sky-ink-dim);
-  text-align: right;
 }
 
 .hint {
@@ -1494,6 +1505,81 @@ button.chip {
   visibility: hidden;
 }
 
+/* Under-card caption: the one-line meaning. The name stays on
+ * the card art itself. */
+.card-meaning {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--engrave);
+  margin: 8px 0 0;
+  min-height: 1.4em;
+}
+
+.card-meaning.hidden {
+  visibility: hidden;
+}
+
+/* Animated draw: fan/flip-in on deal, shuffle motion on redraw.
+ * Keyframes use the clockwork ease token. */
+.spread.dealing .card-slot {
+  animation: tarot-fan-in 0.6s var(--ease-clockwork) both;
+}
+
+.spread.dealing .card-slot:nth-child(2) {
+  animation-delay: 0.09s;
+}
+
+.spread.dealing .card-slot:nth-child(3) {
+  animation-delay: 0.18s;
+}
+
+@keyframes tarot-fan-in {
+  from {
+    opacity: 0;
+    transform: perspective(600px) rotateY(-70deg) translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.spread.shuffling .card-slot {
+  animation: tarot-shuffle 0.45s var(--ease-clockwork) both;
+}
+
+.spread.shuffling .card-slot:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+.spread.shuffling .card-slot:nth-child(3) {
+  animation-delay: 0.12s;
+}
+
+@keyframes tarot-shuffle {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-14px) rotate(-3deg);
+  }
+  50% {
+    transform: translateX(12px) rotate(3deg);
+  }
+  75% {
+    transform: translateX(-6px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Interview tarot step heading ("Pick your fate"). */
+.ask-tarot-heading {
+  font-family: var(--font-display);
+  margin: 0 0 4px;
+}
+
 /* Big-flip reveal: the card shows large, then settles small. */
 .card-focus {
   position: fixed;
@@ -1557,6 +1643,16 @@ button.chip {
 @media (prefers-reduced-motion: reduce) {
   .card-inner {
     transition: none;
+  }
+  .spread.dealing .card-slot,
+  .spread.shuffling .card-slot {
+    animation: none;
+  }
+  .card-focus {
+    animation: none;
+  }
+  .crystal-mist {
+    animation: none;
   }
 }
 
@@ -2280,6 +2376,89 @@ body::after {
     0 0 20px rgba(60, 44, 6, 0.4);
 }
 
+/* Oracle picker: two choices side by side. */
+.oracle-row {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* Crystal ball: a CSS orb with a misty glow. The mist swirls
+ * while scrying and parts when the answer forms below. */
+.crystal-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0 4px;
+}
+
+.crystal-orb {
+  position: relative;
+  width: min(64vw, 260px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 26%),
+    radial-gradient(circle at 50% 55%, #2b3a5e 0%, #131a30 52%, #05070f 100%);
+  border: 2px solid rgba(229, 195, 123, 0.65);
+  box-shadow:
+    0 0 34px rgba(120, 150, 220, 0.35),
+    0 0 90px rgba(120, 150, 220, 0.18),
+    inset 0 0 44px rgba(0, 0, 0, 0.75);
+}
+
+.crystal-mist {
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 46% 30% at 34% 40%, rgba(220, 232, 255, 0.5) 0%, rgba(220, 232, 255, 0) 70%),
+    radial-gradient(ellipse 40% 28% at 66% 58%, rgba(200, 214, 248, 0.42) 0%, rgba(200, 214, 248, 0) 70%),
+    radial-gradient(ellipse 52% 34% at 52% 74%, rgba(180, 198, 240, 0.36) 0%, rgba(180, 198, 240, 0) 70%);
+  filter: blur(6px);
+  opacity: 0.85;
+  animation: crystal-swirl 11s linear infinite;
+  transition: opacity 0.8s ease;
+}
+
+.crystal-orb.scrying .crystal-mist {
+  animation-duration: 2.2s;
+  opacity: 1;
+}
+
+.crystal-orb.parted .crystal-mist {
+  opacity: 0.22;
+}
+
+.crystal-shine {
+  position: absolute;
+  top: 9%;
+  left: 16%;
+  width: 34%;
+  height: 20%;
+  border-radius: 50%;
+  transform: rotate(-24deg);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.crystal-base {
+  width: min(40vw, 150px);
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 70%);
+}
+
+@keyframes crystal-swirl {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.crystal-spelled {
+  font-size: 24px;
+}
+
 /* Stargate dial. */
 .stargate-wrap {
   display: flex;
@@ -2912,5 +3091,211 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
   #starfield {
     opacity: 0.5;
+  }
+}
+
+/* Crystals & Herbs tab: cabinet reference + Booth picks. */
+.ch-kinds {
+  gap: 8px;
+}
+
+.pill {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--engrave-soft);
+  background: rgba(36, 26, 5, 0.08);
+  border: 1px solid rgba(61, 47, 8, 0.4);
+  border-radius: 999px;
+  padding: 8px 16px;
+  cursor: pointer;
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.5);
+}
+
+.pill.current {
+  color: #1c1404;
+  background: linear-gradient(180deg, #ffe9ad 0%, #e6c87a 55%, #c9a227 100%);
+  border-color: #2e2306;
+  box-shadow: 0 0 14px rgba(255, 222, 130, 0.5);
+}
+
+.booth-pick,
+.day-draw {
+  font-size: 15px;
+  margin: 12px 0 0;
+}
+
+.booth-pick:empty,
+.day-draw:empty {
+  display: none;
+}
+
+.remedy-grid {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.remedy-card {
+  border: 1px solid rgba(46, 35, 6, 0.6);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: rgba(36, 26, 5, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 242, 200, 0.4);
+}
+
+.remedy-card h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+
+.remedy-kind {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 1px 8px;
+  vertical-align: 2px;
+  white-space: nowrap;
+}
+
+.remedy-for,
+.remedy-how,
+.remedy-tea {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+
+.remedy-tea {
+  font-style: italic;
+}
+
+.remedy-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 20px 0;
+}
+
+/* Rune pouch page: leather pouch in pure CSS/SVG. */
+.rune-panel {
+  text-align: center;
+}
+
+.rune-pouch {
+  background: none;
+  border: none;
+  padding: 8px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.rune-pouch svg {
+  width: min(52vw, 190px);
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5));
+}
+
+.pouch-shadow {
+  fill: rgba(0, 0, 0, 0.45);
+}
+
+.pouch-body {
+  fill: #6b4226;
+  stroke: #2e1c0d;
+  stroke-width: 3;
+}
+
+.pouch-fold {
+  fill: #8a5a33;
+  stroke: #2e1c0d;
+  stroke-width: 2.5;
+}
+
+.pouch-cord {
+  stroke: #e6c87a;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.pouch-bead {
+  fill: #c9a227;
+  stroke: #2e1c0d;
+  stroke-width: 2;
+}
+
+.pouch-rune {
+  fill: #e6c87a;
+  font-size: 30px;
+  font-family: serif;
+  opacity: 0.9;
+}
+
+.pouch-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--engrave-soft);
+}
+
+.rune-pouch.shuffling svg {
+  animation: pouch-shake 0.7s var(--ease-clockwork);
+  transform-origin: 50% 20%;
+}
+
+@keyframes pouch-shake {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(-16deg); }
+  35% { transform: rotate(13deg); }
+  55% { transform: rotate(-9deg); }
+  75% { transform: rotate(5deg); }
+}
+
+.rune-result {
+  margin-top: 8px;
+}
+
+.rune-glyph {
+  font-size: 64px;
+  line-height: 1;
+  margin: 8px 0 0;
+  color: #1c1404;
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.6);
+}
+
+.rune-name {
+  margin: 8px 0 0;
+  font-size: 20px;
+}
+
+.rune-meaning,
+.rune-crystal-use {
+  margin: 6px auto 0;
+  max-width: 52ch;
+}
+
+@media (max-width: 560px) {
+  .remedy-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .house-menu {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rune-pouch.shuffling svg {
+    animation: none;
   }
 }

@@ -5,7 +5,15 @@
  * future spoken delivery — never shown, never blocking, dropped if
  * the user moves on before it lands.
  */
+import { drawRandom, SPREAD_POSITIONS, type Card } from "./deck";
+import { backArt, getDeck, resolveArt } from "./decks";
+import { tarotMeaning } from "./data/tarot-meanings";
 import { isFirebaseConfigured } from "./firebase";
+import {
+  TAROT_STEP_HEADING,
+  interviewBirthSteps,
+  type StepKind,
+} from "./interview-steps";
 import { loadGeo, searchGeo, type GeoHit } from "./geo";
 import { askNano, askNanoStrict } from "./nano-chat";
 import {
@@ -32,8 +40,6 @@ const OPEN_QUESTIONS = [
   "Is there a decision you're circling around?",
   "What would you most want the next month to bring?",
 ];
-
-type StepKind = "birth-moment" | "birth-place" | "open";
 
 interface Step {
   kind: StepKind;
@@ -200,6 +206,59 @@ export function mountInterviewView(
           void findPlace(box.value.trim());
         }
       });
+    } else if (step.kind === "tarot") {
+      ask.innerHTML = `
+        <h2 class="ask-tarot-heading"></h2>
+        <p class="hint">Three cards for the road ahead. Tap each to reveal it.</p>
+        <div class="spread dealing" id="ask-spread"></div>
+        <div class="row"><button type="button" class="gold hidden" id="ask-continue">Continue →</button></div>
+        <p class="form-error" id="ask-error" role="alert"></p>`;
+      ask.querySelector(".ask-tarot-heading")!.textContent = step.prompt;
+      const spread = ask.querySelector("#ask-spread")!;
+      const cont = ask.querySelector<HTMLButtonElement>("#ask-continue")!;
+      const deck = getDeck();
+      const drawn: Card[] = drawRandom(3);
+      const revealed = new Set<number>();
+      drawn.forEach((card, i) => {
+        const slot = document.createElement("div");
+        slot.className = "card-slot";
+        const label = document.createElement("p");
+        label.className = "card-pos";
+        label.textContent = SPREAD_POSITIONS[i];
+        const flip = document.createElement("button");
+        flip.type = "button";
+        flip.className = "card-flip";
+        flip.setAttribute("aria-label", `Reveal ${SPREAD_POSITIONS[i]} card`);
+        const inner = document.createElement("div");
+        inner.className = "card-inner";
+        const backImg = document.createElement("img");
+        backImg.className = "card-face card-back-img";
+        backImg.src = backArt(deck);
+        backImg.alt = "";
+        const front = document.createElement("img");
+        front.className = "card-face card-front-img";
+        front.src = resolveArt(card, deck);
+        front.alt = card.name;
+        const meaning = document.createElement("p");
+        meaning.className = "card-meaning hidden";
+        meaning.textContent = tarotMeaning(card);
+        inner.append(backImg, front);
+        flip.append(inner);
+        flip.addEventListener("click", () => {
+          if (revealed.has(i)) return;
+          revealed.add(i);
+          flip.classList.add("revealed");
+          flip.disabled = true;
+          meaning.classList.remove("hidden");
+          if (revealed.size === drawn.length) cont.classList.remove("hidden");
+        });
+        slot.append(label, flip, meaning);
+        spread.append(slot);
+      });
+      window.setTimeout(() => spread.classList.remove("dealing"), 900);
+      cont.addEventListener("click", () => {
+        void submitTarot(drawn);
+      });
     } else {
       ask.innerHTML = `
         <p class="ask-prompt"></p>
@@ -361,6 +420,31 @@ export function mountInterviewView(
     }
   }
 
+  async function submitTarot(drawn: Card[]): Promise<void> {
+    if (busy) return;
+    const step = currentStep();
+    if (!step || step.kind !== "tarot") return;
+    busy = true;
+    try {
+      await record("question", step.prompt, undefined, "tarot");
+      await record(
+        "answer",
+        drawn.map((c) => c.name).join(" · "),
+        undefined,
+        "tarot",
+      );
+      await record(
+        "reply",
+        "The cards are noted — kept on this device.",
+        undefined,
+        "tarot",
+      );
+      renderAsk();
+    } finally {
+      busy = false;
+    }
+  }
+
   async function findPlace(query: string): Promise<void> {
     if (busy || query.length < 2) {
       askError("Type at least 2 characters.");
@@ -464,16 +548,16 @@ export function mountInterviewView(
     if (moment) {
       birthDraft.dateISO = moment.dateISO;
       birthDraft.timeHHMM = moment.timeHHMM;
-      birthSteps = [{ kind: "birth-place", prompt: "Where were you born?" }];
-    } else {
-      birthSteps = [
-        {
-          kind: "birth-moment",
-          prompt: "When exactly were you born?",
-        },
-        { kind: "birth-place", prompt: "Where were you born?" },
-      ];
     }
+    const prompts: Record<string, string> = {
+      "birth-moment": "When exactly were you born?",
+      tarot: TAROT_STEP_HEADING,
+      "birth-place": "Where were you born?",
+    };
+    birthSteps = interviewBirthSteps(!!moment).map((kind) => ({
+      kind,
+      prompt: prompts[kind],
+    }));
     const birthKinds = new Set(birthSteps.map((s) => s.kind));
     const answerKinds = turns
       .filter((t) => t.role === "answer")

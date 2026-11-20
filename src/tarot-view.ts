@@ -3,6 +3,7 @@
  * tap-to-reveal, one cloud interpretation (per-card + overall).
  */
 import { drawCards, drawRandom, SPREAD_POSITIONS, type Card } from "./deck";
+import { tarotMeaning } from "./data/tarot-meanings";
 import { assertCloudAllowed, cloudGenerate, friendlyCloudError } from "./cloud";
 import {
   backArt,
@@ -129,8 +130,12 @@ export function mountTarotView(root: HTMLElement): void {
       const flip = document.createElement("button");
       flip.type = "button";
       flip.className = "card-flip" + (revealed.has(i) ? " revealed" : "");
-      flip.setAttribute("aria-label", `Reveal ${SPREAD_POSITIONS[i]} card`);
-      if (revealed.has(i)) flip.disabled = true;
+      flip.setAttribute(
+        "aria-label",
+        revealed.has(i)
+          ? `Enlarge ${SPREAD_POSITIONS[i]} card: ${card.name}`
+          : `Reveal ${SPREAD_POSITIONS[i]} card`,
+      );
       const inner = document.createElement("div");
       inner.className = "card-inner";
       const backImg = document.createElement("img");
@@ -141,16 +146,26 @@ export function mountTarotView(root: HTMLElement): void {
       front.className = "card-face card-front-img";
       front.src = resolveArt(card, deck);
       front.alt = card.name;
-      const name = document.createElement("p");
-      name.className = "card-name" + (revealed.has(i) ? "" : " hidden");
-      name.textContent = card.name;
+      // The name stays on the card art; the caption carries the
+      // one-line meaning instead of repeating it.
+      const meaning = document.createElement("p");
+      meaning.className = "card-meaning" + (revealed.has(i) ? "" : " hidden");
+      meaning.textContent = tarotMeaning(card);
       inner.append(backImg, front);
       flip.append(inner);
       flip.addEventListener("click", () => {
+        // Tapping an already-flipped card enlarges it again.
+        if (revealed.has(i)) {
+          showCardFocus(card);
+          return;
+        }
         revealed.add(i);
         flip.classList.add("revealed");
-        flip.disabled = true;
-        name.classList.remove("hidden");
+        flip.setAttribute(
+          "aria-label",
+          `Enlarge ${SPREAD_POSITIONS[i]} card: ${card.name}`,
+        );
+        meaning.classList.remove("hidden");
         showCardFocus(card);
         if (revealed.size === cards.length) {
           // Fresh prefs at decision time: cloud on → the reading
@@ -167,7 +182,7 @@ export function mountTarotView(root: HTMLElement): void {
           });
         }
       });
-      slot.append(label, flip, name);
+      slot.append(label, flip, meaning);
       spread.append(slot);
     });
     spread.classList.remove("hidden");
@@ -175,8 +190,9 @@ export function mountTarotView(root: HTMLElement): void {
 
   // Big-flip reveal: the card shows large for a few seconds, then
   // the overlay lifts and the small revealed card sits in the spread.
+  // Works on all sizes, including for reduced-motion users — the CSS
+  // kills the zoom animation there, never the enlargement itself.
   function showCardFocus(card: Card): void {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     root.querySelector(".card-focus")?.remove();
     const overlay = document.createElement("div");
     overlay.className = "card-focus";
@@ -201,6 +217,10 @@ export function mountTarotView(root: HTMLElement): void {
     btnRedraw.classList.remove("hidden");
     errBox.textContent = "";
     renderSpread();
+    // Fan-in on every deal; the keyframes use the clockwork ease
+    // token and switch off under prefers-reduced-motion.
+    spread.classList.add("dealing");
+    window.setTimeout(() => spread.classList.remove("dealing"), 900);
   }
 
   renderDeckPicker();
@@ -210,7 +230,19 @@ export function mountTarotView(root: HTMLElement): void {
   });
 
   btnRedraw.addEventListener("click", () => {
-    deal(drawRandom(3));
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reduced || spread.classList.contains("hidden")) {
+      deal(drawRandom(3));
+      return;
+    }
+    // Shuffle motion on the face-down spread, then the fresh deal.
+    spread.classList.add("shuffling");
+    window.setTimeout(() => {
+      spread.classList.remove("shuffling");
+      deal(drawRandom(3));
+    }, 480);
   });
 
   async function interpret(): Promise<void> {
