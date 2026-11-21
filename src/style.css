@@ -1749,6 +1749,69 @@ button.chip {
   }
 }
 
+/* Full-screen drop keyframes for phones (below): same 0.55s
+   drop-in / 0.35s leave as the desktop float, but the overlay
+   fills the viewport so there is no -50% centering offset. */
+@keyframes brass-drop-full {
+  from {
+    transform: translateY(-12%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes brass-leave-full {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-8%);
+    opacity: 0;
+  }
+}
+
+/* Phones: the drop goes full-screen like the tarot card focus —
+   fixed overlay, dimmed backdrop, big centered gif — so it reads
+   over a long scrolled thread. Still pointer-transparent (typing
+   and scrolling underneath keep working) and still dismissed by
+   speech end, never by tap. Desktop keeps the small float above. */
+@media (max-width: 560px) {
+  .brass-float {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(4, 6, 14, 0.86);
+    pointer-events: none;
+    animation: brass-drop-full 0.55s ease-out forwards;
+  }
+
+  .brass-float.leaving {
+    animation: brass-leave-full 0.35s ease-in forwards;
+  }
+
+  .brass-float img {
+    width: min(72vw, 300px);
+    max-width: min(72vw, 300px);
+    max-height: 80vh;
+    height: auto;
+  }
+
+  .brass-float .brass-placeholder {
+    font-size: 24px;
+    padding: 28px 36px;
+    text-align: center;
+    white-space: normal;
+    max-width: 84vw;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .brass-float,
   .brass-float.leaving {
