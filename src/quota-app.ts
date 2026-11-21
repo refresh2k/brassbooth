@@ -4,11 +4,14 @@
  * A SECOND FirebaseApp instance ("quota") used ONLY for Gemini TTS
  * calls, so speech synthesis consumes the Sprint 2 quota project's
  * quota instead of the live project's free tier. Hosting, Firestore,
- * App Check, and all text generation stay on `local-sky-horoscope`
- * (see `firebase.ts`) — this module never touches those.
+ * and all text generation stay on `local-sky-horoscope` (see
+ * `firebase.ts`) — this module never touches those.
  *
  * Config is read from `quota-firebase-config.json` at the repo root
- * (bundled at build time); the values are never hard-coded here.
+ * (bundled at build time); the values are never hard-coded here. The
+ * reCAPTCHA Enterprise site key comes from
+ * `VITE_QUOTA_APPCHECK_SITE_KEY`, mirroring how `firebase.ts` reads
+ * `VITE_APPCHECK_SITE_KEY` — also never hard-coded.
  *
  * The quota project is DELETED Mon Nov 23, 2026 at midnight PT. See
  * `TTS-POINTBACK.md` for the exact steps to point AI calls back at
@@ -16,6 +19,11 @@
  */
 
 import { initializeApp, type FirebaseApp } from "firebase/app";
+import {
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+  type AppCheck,
+} from "firebase/app-check";
 import { getAI, GoogleAIBackend, type AI } from "firebase/ai";
 import quotaConfig from "../quota-firebase-config.json";
 
@@ -25,6 +33,7 @@ export const QUOTA_PROJECT_ID = "fbailogic26vrt-3063";
 export interface QuotaHandles {
   app: FirebaseApp;
   ai: AI;
+  appCheck: AppCheck | null;
 }
 
 /** True when the staged quota config has the fields AI calls need. */
@@ -45,7 +54,11 @@ let cached: QuotaHandles | null = null;
 /**
  * Initialize the quota app exactly once. Throws only when called
  * without configuration — callers must check `isQuotaConfigured()`
- * first and degrade gracefully (TTS never blocks a reading).
+ * first and degrade gracefully (TTS never blocks a reading). A
+ * missing App Check site key, or a non-DOM caller (Node, tests)
+ * where reCAPTCHA cannot run, never throws either: the handle comes
+ * back with `appCheck: null` and TTS degrades to its "Voice failed"
+ * note if the backend rejects the call.
  */
 export function getQuotaAI(): QuotaHandles {
   if (cached) return cached;
@@ -57,11 +70,43 @@ export function getQuotaAI(): QuotaHandles {
   }
 
   // Named instance: the default app (local-sky-horoscope) is owned
-  // by firebase.ts. No App Check here — the quota project has no
-  // reCAPTCHA key and existing App Check behavior stays untouched.
+  // by firebase.ts.
   const app = initializeApp(quotaConfig, "quota");
-  const ai = getAI(app, { backend: new GoogleAIBackend() });
 
-  cached = { app, ai };
+  // App Check (reCAPTCHA Enterprise), mirroring firebase.ts: the
+  // quota backend rejects TTS without a valid token. The
+  // `typeof window` guard keeps Node callers (tests) safe; in a
+  // browser this behaves exactly like the live app's block.
+  let appCheck: AppCheck | null = null;
+  const siteKey = import.meta.env.VITE_QUOTA_APPCHECK_SITE_KEY as
+    | string
+    | undefined;
+  if (import.meta.env.DEV && typeof window !== "undefined") {
+    window.FIREBASE_APPCHECK_DEBUG_TOKEN =
+      (import.meta.env.VITE_APPCHECK_DEBUG_TOKEN as string | undefined) ||
+      true;
+  }
+  // App Check needs a DOM (the provider injects the reCAPTCHA
+  // script at init). Non-DOM callers skip it and keep a standing
+  // handle with `appCheck: null`.
+  if (siteKey && typeof document !== "undefined") {
+    appCheck = initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(siteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } else if (!siteKey && !import.meta.env.DEV) {
+    console.warn(
+      "[brass-booth] VITE_QUOTA_APPCHECK_SITE_KEY is unset; quota TTS needs a reCAPTCHA Enterprise site key in production.",
+    );
+  }
+
+  // Firebase AI Logic, Gemini Developer API backend. Limited-use App
+  // Check tokens (replay protection) whenever App Check is active.
+  const ai = getAI(app, {
+    backend: new GoogleAIBackend(),
+    useLimitedUseAppCheckTokens: appCheck !== null,
+  });
+
+  cached = { app, ai, appCheck };
   return cached;
 }
