@@ -1,9 +1,9 @@
 /**
  * Step 3 interview: app-driven structured Q&A, one turn at a time.
  * Birth facts get a local acknowledgment (never sent anywhere); open
- * answers kick off a background Brassmaster reply that is kept for
- * future spoken delivery — never shown, never blocking, dropped if
- * the user moves on before it lands.
+ * answers kick off a background Brassmaster reply that is spoken
+ * aloud on landing — never shown, never blocking, dropped if the
+ * user moves on before it lands.
  */
 import { drawRandom, SPREAD_POSITIONS, type Card } from "./deck";
 import { backArt, getDeck, resolveArt } from "./decks";
@@ -31,6 +31,7 @@ import {
 import { mountStargateDial } from "./stargate";
 import { birthToUTC } from "./time";
 import { mountTtsControl } from "./tts-control";
+import { isSpeaking } from "./tts";
 import { voiceFor } from "./voice";
 
 const OPEN_QUESTIONS = [
@@ -50,6 +51,22 @@ interface Step {
 interface BatchPair {
   question: string;
   answer: string;
+}
+
+/**
+ * Delivery gate for a landed Brassmaster quip: speak only when the
+ * batch is still current, the interview view is still mounted, and
+ * voice is unmuted. Pure.
+ */
+export interface QuipSpeakGuards {
+  token: number;
+  replyToken: number;
+  connected: boolean;
+  muted: boolean;
+}
+
+export function shouldSpeakQuipReply(g: QuipSpeakGuards): boolean {
+  return g.token === g.replyToken && g.connected && !g.muted;
 }
 
 function batchReplyPrompt(pairs: BatchPair[], voice: string): string {
@@ -133,8 +150,8 @@ export function mountInterviewView(
   }
 
   function renderThread(turns: Turn[]): void {
-    // Replies are kept in the store for future spoken delivery but
-    // never shown in the interview — questions and answers only.
+    // Replies are spoken on landing but never shown in the
+    // interview — questions and answers only.
     const shown = turns.filter((t) => t.role !== "reply");
     thread.innerHTML = shown.map(bubble).join("");
     const paras = thread.querySelectorAll(".bubble p");
@@ -327,8 +344,50 @@ export function mountInterviewView(
   // background batch. A batch that lands late is dropped, never queued.
   let replyToken = 0;
   // Answers pair up: one background call per two answers, one combined
-  // quip kept per batch. Never displayed — kept for spoken delivery.
+  // quip spoken per batch. Never displayed — heard, not seen.
   let pendingPair: BatchPair[] = [];
+
+  // Spoken delivery for a landed quip. Waits for a still-playing
+  // question to finish — never talks over it — re-checking the drop
+  // guards throughout; a quip that outwaits the cap is dropped, not
+  // queued. Fire-and-forget: failures never block the interview.
+  async function speakQuipWhenQuiet(text: string, token: number): Promise<void> {
+    try {
+      const first = await getPrefs();
+      if (
+        !shouldSpeakQuipReply({
+          token,
+          replyToken,
+          connected: root.isConnected,
+          muted: first.ttsMuted,
+        })
+      ) {
+        return;
+      }
+      // The quip lands while the user types, so the question is
+      // normally done — this only bites when generation beat playback.
+      for (let i = 0; i < 150; i++) {
+        if (token !== replyToken || !root.isConnected) return;
+        if (!isSpeaking()) break;
+        await new Promise((r) => window.setTimeout(r, 200));
+      }
+      if (isSpeaking()) return;
+      const prefs = await getPrefs();
+      if (
+        !shouldSpeakQuipReply({
+          token,
+          replyToken,
+          connected: root.isConnected,
+          muted: prefs.ttsMuted,
+        })
+      ) {
+        return;
+      }
+      tts.speak(text);
+    } catch {
+      // Best-effort delivery; the interview never waits on it.
+    }
+  }
 
   function showBrassmaster(): void {
     const stage = root.querySelector(".panel.brass-stage");
@@ -373,6 +432,10 @@ export function mountInterviewView(
       step: "open",
       ts: Date.now(),
     });
+    // The quip landed and the batch is still current: speak it
+    // through the interview's existing TTS handle. Fire-and-forget —
+    // delivery re-checks every guard and never blocks the interview.
+    void speakQuipWhenQuiet(reply.text, token);
   }
 
   async function submitOpen(text: string): Promise<void> {
