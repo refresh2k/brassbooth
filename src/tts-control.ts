@@ -15,11 +15,18 @@ import {
   speakText,
   stopSpeech,
   ttsStatusMessage,
+  type SpeakResult,
 } from "./tts";
 
 export interface TtsControlOptions {
   /** Current speakable text (reading body or interview question). */
   getText: () => string;
+  /**
+   * Speech engine for speak/replay/unmute. Defaults to live TTS;
+   * the interview passes the clip-first prompter so mute, stop,
+   * and replay keep working unchanged on pre-recorded prompts.
+   */
+  speakImpl?: (text: string) => Promise<SpeakResult>;
 }
 
 export interface TtsControlHandle {
@@ -68,7 +75,8 @@ export function mountTtsControl(
   }
 
   function speak(text: string): void {
-    void speakText(text).then((result) => {
+    const impl = opts.speakImpl ?? speakText;
+    void impl(text).then((result) => {
       needsGesture = result === "blocked";
       show(result);
       void paint();

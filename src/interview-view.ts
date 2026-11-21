@@ -10,6 +10,9 @@ import { backArt, getDeck, resolveArt } from "./decks";
 import { tarotMeaning } from "./data/tarot-meanings";
 import { isFirebaseConfigured } from "./firebase";
 import {
+  BIRTH_MOMENT_PROMPT,
+  BIRTH_PLACE_PROMPT,
+  INTERVIEW_OPEN_QUESTIONS,
   TAROT_STEP_HEADING,
   interviewBirthSteps,
   type StepKind,
@@ -31,17 +34,8 @@ import {
 import { mountStargateDial } from "./stargate";
 import { birthToUTC } from "./time";
 import { mountTtsControl } from "./tts-control";
-import { isSpeaking } from "./tts";
+import { isSpeaking, speakPromptText } from "./tts";
 import { voiceFor } from "./voice";
-
-const OPEN_QUESTIONS = [
-  "What's been on your mind most lately?",
-  "How are your closest relationships right now?",
-  "How is work — or whatever fills your days — feeling?",
-  "In a word or two, how would you describe your mood this week?",
-  "Is there a decision you're circling around?",
-  "What would you most want the next month to bring?",
-];
 
 interface Step {
   kind: StepKind;
@@ -119,6 +113,9 @@ export function mountInterviewView(
   let lastQuestion = "";
   const tts = mountTtsControl(root.querySelector("#tts-slot")!, {
     getText: () => lastQuestion,
+    // Pre-recorded clips for static prompts (live fallback inside);
+    // quips carry dynamic text, so they still synthesize live.
+    speakImpl: speakPromptText,
   });
   const toggle = root.querySelector<HTMLInputElement>("#local-only")!;
   const toggleNote = root.querySelector("#toggle-note")!;
@@ -623,9 +620,9 @@ export function mountInterviewView(
       birthDraft.timeHHMM = moment.timeHHMM;
     }
     const prompts: Record<string, string> = {
-      "birth-moment": "When exactly were you born?",
+      "birth-moment": BIRTH_MOMENT_PROMPT,
       tarot: TAROT_STEP_HEADING,
-      "birth-place": "Where were you born?",
+      "birth-place": BIRTH_PLACE_PROMPT,
     };
     birthSteps = interviewBirthSteps(!!moment).map((kind) => ({
       kind,
@@ -647,7 +644,10 @@ export function mountInterviewView(
         if (h) birthDraft.timeHHMM = h;
       }
     }
-    openSteps = OPEN_QUESTIONS.map((prompt) => ({ kind: "open", prompt }));
+    openSteps = INTERVIEW_OPEN_QUESTIONS.map((prompt) => ({
+      kind: "open",
+      prompt,
+    }));
     renderThread(turns);
     if (!isFirebaseConfigured()) {
       ask.innerHTML = `<p class="hint">Link Firebase to enable replies (see Settings).</p>`;

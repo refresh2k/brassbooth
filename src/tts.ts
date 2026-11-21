@@ -20,6 +20,7 @@ import {
   type TextPart,
 } from "firebase/ai";
 import { getQuotaAI, isQuotaConfigured } from "./quota-app";
+import { clipUrlForPrompt } from "./prompt-clips";
 import { getPrefs } from "./store";
 
 /**
@@ -150,6 +151,38 @@ function playWav(wav: Uint8Array): Promise<void> {
   return current.play();
 }
 
+/**
+ * Play a same-origin static file through the shared element, so
+ * `isSpeaking`/`stopSpeech` treat clips exactly like live speech. A
+ * missing or undecodable file rejects (the `error` listener catches
+ * load failures that `play()` alone would miss), and the caller
+ * falls back to live TTS.
+ */
+function playClipFile(url: string): Promise<void> {
+  stopSpeech();
+  if (currentUrl) {
+    URL.revokeObjectURL(currentUrl);
+    currentUrl = null;
+  }
+  const el = new Audio(url);
+  current = el;
+  return new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const done = (fn: () => void): void => {
+      if (settled) return;
+      settled = true;
+      el.removeEventListener("error", onError);
+      fn();
+    };
+    const onError = (): void => done(() => reject(new Error("clip failed")));
+    el.addEventListener("error", onError);
+    el.play().then(
+      () => done(resolve),
+      (err: unknown) => done(() => reject(err)),
+    );
+  });
+}
+
 async function synthesize(text: string): Promise<Uint8Array> {
   const { ai } = getQuotaAI();
   const model = getGenerativeModel(ai, {
@@ -176,6 +209,44 @@ async function synthesize(text: string): Promise<Uint8Array> {
   return /wav/i.test(audio.inlineData.mimeType)
     ? raw
     : pcmToWavBytes(raw);
+}
+
+/**
+ * Speak an interview prompt: play its pre-recorded clip when one
+ * exists, otherwise synthesize it live. A clip that fails to load
+ * or play falls back to live TTS for that prompt — the interview
+ * never goes silent and never blocks. Never throws.
+ */
+export async function speakPromptText(text: string): Promise<SpeakResult> {
+  const url = clipUrlForPrompt(text);
+  if (!url) return speakText(text);
+  try {
+    const prefs = await getPrefs();
+    if (prefs.ttsMuted) {
+      stopSpeech();
+      return "skipped";
+    }
+    if (text.trim().length === 0) return "skipped";
+    if (typeof Audio === "undefined") return "failed";
+    try {
+      await playClipFile(url);
+      return "spoken";
+    } catch (err) {
+      // Autoplay policy: the clip is ready, the browser wants a tap
+      // first — surface Listen, don't burn quota on a live call.
+      // Play rejections are DOMExceptions, so match by name.
+      const name =
+        typeof err === "object" && err !== null && "name" in err
+          ? String((err as { name: unknown }).name)
+          : "";
+      if (/notallowed|play\(\)/i.test(name)) {
+        return "blocked";
+      }
+      return speakText(text);
+    }
+  } catch {
+    return "failed";
+  }
 }
 
 /**
