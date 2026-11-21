@@ -294,16 +294,41 @@ export function mountInterviewView(
         inner.append(backImg, front);
         flip.append(inner);
         flip.addEventListener("click", () => {
-          if (revealed.has(i)) return;
+          // Tapping an already-flipped card enlarges it again.
+          if (revealed.has(i)) {
+            showCardFocus(card);
+            return;
+          }
           revealed.add(i);
           flip.classList.add("revealed");
-          flip.disabled = true;
+          flip.setAttribute(
+            "aria-label",
+            `Enlarge ${SPREAD_POSITIONS[i]} card: ${card.name}`,
+          );
           meaning.classList.remove("hidden");
+          showCardFocus(card);
           if (revealed.size === drawn.length) cont.classList.remove("hidden");
         });
         slot.append(label, flip, meaning);
         spread.append(slot);
       });
+      // Same big-flip reveal as the tarot page: the card shows large
+      // for a few seconds, then the overlay lifts and the small
+      // revealed card sits in the spread.
+      function showCardFocus(card: Card): void {
+        root.querySelector(".card-focus")?.remove();
+        const overlay = document.createElement("div");
+        overlay.className = "card-focus";
+        const img = document.createElement("img");
+        img.src = resolveArt(card, deck);
+        img.alt = card.name;
+        const caption = document.createElement("p");
+        caption.textContent = card.name;
+        overlay.append(img, caption);
+        overlay.addEventListener("click", () => overlay.remove());
+        root.append(overlay);
+        window.setTimeout(() => overlay.remove(), 2600);
+      }
       window.setTimeout(() => spread.classList.remove("dealing"), 900);
       cont.addEventListener("click", () => {
         void submitTarot(drawn);
