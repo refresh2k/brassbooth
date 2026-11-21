@@ -92,6 +92,73 @@ export function dropDurationForReply(text: string): number {
   return Math.min(30000, Math.max(6000, estimate));
 }
 
+/**
+ * Widths where the answer box can land below the fold as the thread
+ * grows (matches the phone CSS breakpoint). The reveal scroll runs
+ * only here; desktop keeps today's focus-only behavior. Pure.
+ */
+export const INTERVIEW_REVEAL_MOBILE_QUERY = "(max-width: 560px)";
+
+/**
+ * Primary control per interview step: what to bring into view, and
+ * whether the step takes focus (text inputs only — the whole point
+ * of those steps is typing the answer). Pure.
+ */
+export interface AskRevealPlan {
+  selector: string;
+  focus: boolean;
+}
+
+export function askRevealPlan(kind: StepKind | "complete"): AskRevealPlan {
+  switch (kind) {
+    case "open":
+      return { selector: "#ask-text", focus: true };
+    case "birth-place":
+      return { selector: "#ask-place", focus: true };
+    case "birth-moment":
+      return { selector: "#ask-dial", focus: false };
+    case "tarot":
+      return { selector: "#ask-spread", focus: false };
+    case "complete":
+      return { selector: ".row", focus: false };
+  }
+}
+
+/**
+ * Geometry for the reveal scroll, in client coords. Tests feed
+ * stubbed viewports; the view feeds live rects. Pure input.
+ */
+export interface AskScrollGeometry {
+  controlTop: number;
+  controlBottom: number;
+  viewTop: number;
+  viewHeight: number;
+  navBottom: number;
+}
+
+/**
+ * Page scroll delta (+down) bringing the ask control into the visible
+ * band: centered between the sticky nav and the viewport bottom. The
+ * caller feeds the *visual* viewport, which excludes the open
+ * keyboard, so the box lands above it. Returns 0 when the control
+ * already sits fully inside the band — no jitter on steps that fit.
+ * A control taller than the band pins its top under the nav instead
+ * of centering. Pure.
+ */
+export function askScrollDelta(g: AskScrollGeometry): number {
+  const bandTop = Math.max(g.viewTop, g.navBottom);
+  const bandBottom = g.viewTop + g.viewHeight;
+  const margin = 8;
+  const fullyInside =
+    g.controlTop >= bandTop + margin && g.controlBottom <= bandBottom - margin;
+  if (fullyInside) return 0;
+  if (g.controlBottom - g.controlTop >= bandBottom - bandTop) {
+    return Math.round(g.controlTop - bandTop);
+  }
+  const controlCenter = (g.controlTop + g.controlBottom) / 2;
+  return Math.round(controlCenter - (bandTop + bandBottom) / 2);
+}
+
 function batchReplyPrompt(pairs: BatchPair[], voice: string): string {
   const qa = pairs
     .map((p, i) => `Question ${i + 1}: ${p.question}\nAnswer ${i + 1}: ${p.answer}`)
@@ -198,6 +265,57 @@ export function mountInterviewView(
     return birthAnswers + openAnswers;
   }
 
+  /**
+   * Mobile-only reveal: after a step renders, bring its primary
+   * control into the visible viewport. Text inputs take focus first
+   * (the keyboard starts opening), then the page scrolls against the
+   * visual viewport — and re-scrolls once when the keyboard lands and
+   * resizes it — so the box ends up fully visible above the keyboard.
+   * Desktop returns right after the focus: no page scroll, exactly
+   * today's behavior. The thread is never touched here.
+   */
+  function revealAskControl(kind: StepKind | "complete"): void {
+    const plan = askRevealPlan(kind);
+    const el = ask.querySelector<HTMLElement>(plan.selector);
+    if (!el) return;
+    if (plan.focus) el.focus({ preventScroll: true });
+    if (!window.matchMedia(INTERVIEW_REVEAL_MOBILE_QUERY).matches) return;
+    scrollAskIntoBand(el);
+    if (!plan.focus || !window.visualViewport) return;
+    // The keyboard opens after focus and shrinks the visual viewport;
+    // re-scroll once it lands so the box stays above it. The timeout
+    // drops the listener when no keyboard comes (hardware keys).
+    const vv = window.visualViewport;
+    let settled = false;
+    const rescroll = (): void => {
+      if (settled) return;
+      settled = true;
+      vv.removeEventListener("resize", rescroll);
+      if (el.isConnected) scrollAskIntoBand(el);
+    };
+    vv.addEventListener("resize", rescroll);
+    window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      vv.removeEventListener("resize", rescroll);
+    }, 1200);
+  }
+
+  /** One reveal scroll against live rects; a no-op when settled. */
+  function scrollAskIntoBand(el: HTMLElement): void {
+    const r = el.getBoundingClientRect();
+    const vv = window.visualViewport;
+    const nav = document.querySelector(".topnav");
+    const delta = askScrollDelta({
+      controlTop: r.top,
+      controlBottom: r.bottom,
+      viewTop: vv ? vv.offsetTop : 0,
+      viewHeight: vv ? vv.height : window.innerHeight,
+      navBottom: nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0,
+    });
+    if (delta !== 0) window.scrollBy({ top: delta, behavior: "auto" });
+  }
+
   function renderAsk(): void {
     const step = currentStep();
     if (!step) {
@@ -218,6 +336,7 @@ export function mountInterviewView(
       ask.querySelector("#btn-summary")!.addEventListener("click", () => {
         window.location.hash = "#/summary";
       });
+      revealAskControl("complete");
       return;
     }
     if (step.kind === "open") {
@@ -361,8 +480,9 @@ export function mountInterviewView(
     lastQuestion = step.prompt;
     tts.speak(step.prompt);
     // Keyboard flow: the fresh answer box takes focus so the next
-    // answer can be typed immediately after sending.
-    ask.querySelector<HTMLElement>("#ask-text, #ask-place")?.focus({ preventScroll: true });
+    // answer can be typed immediately after sending — and on mobile
+    // the step's primary control scrolls into view above the keyboard.
+    revealAskControl(step.kind);
   }
 
   function askError(message: string): void {
