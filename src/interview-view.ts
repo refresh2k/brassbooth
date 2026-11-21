@@ -30,6 +30,7 @@ import {
 } from "./store";
 import { mountStargateDial } from "./stargate";
 import { birthToUTC } from "./time";
+import { mountTtsControl } from "./tts-control";
 import { voiceFor } from "./voice";
 
 const OPEN_QUESTIONS = [
@@ -88,6 +89,7 @@ export function mountInterviewView(
 
   <section class="panel brass-stage" aria-label="Conversation">
     <div id="thread" class="thread"></div>
+    <div id="tts-slot"></div>
     <div id="ask"></div>
     <div class="row">
       <button type="button" class="ghost" id="btn-restart">Restart interview</button>
@@ -97,6 +99,10 @@ export function mountInterviewView(
 
   const thread = root.querySelector("#thread")!;
   const ask = root.querySelector("#ask")!;
+  let lastQuestion = "";
+  const tts = mountTtsControl(root.querySelector("#tts-slot")!, {
+    getText: () => lastQuestion,
+  });
   const toggle = root.querySelector<HTMLInputElement>("#local-only")!;
   const toggleNote = root.querySelector("#toggle-note")!;
   let openSteps: Step[] = [];
@@ -282,6 +288,10 @@ export function mountInterviewView(
         );
       });
     }
+    // The Brassmaster asks each question aloud as it appears.
+    // Fire-and-forget: TTS failures never block the interview.
+    lastQuestion = step.prompt;
+    tts.speak(step.prompt);
     // Keyboard flow: the fresh answer box takes focus so the next
     // answer can be typed immediately after sending.
     ask.querySelector<HTMLElement>("#ask-text, #ask-place")?.focus({ preventScroll: true });

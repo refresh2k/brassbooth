@@ -1,0 +1,223 @@
+/**
+ * Brassmaster voice: Gemini TTS via Firebase AI Logic.
+ *
+ * Speech synthesis runs against the Sprint 2 quota project through
+ * the second FirebaseApp in `quota-app.ts` — never against the live
+ * project's free tier. Text generation is untouched.
+ *
+ * Voice: Fenrir (excitable prebuilt voice) directed as a theatrical
+ * carnival ringmaster. Unary `generateContent` returns a complete
+ * WAV; playback is one HTMLAudioElement so stop/mute is trivial.
+ *
+ * TTS NEVER blocks a reading: `speakText` never throws — every
+ * failure path returns a `SpeakResult` and the caller shows a short
+ * note while the text keeps working.
+ */
+
+import {
+  getGenerativeModel,
+  ResponseModality,
+  type TextPart,
+} from "firebase/ai";
+import { getQuotaAI, isQuotaConfigured } from "./quota-app";
+import { getPrefs } from "./store";
+
+/**
+ * Stable TTS model (verified against the AI Logic model docs Nov 20,
+ * 2026). Do NOT use `gemini-3.1-flash-tts-preview` — shut down Nov 17.
+ */
+export const TTS_MODEL = "gemini-3.8-flash-tts";
+/** Excitable showman voice for the Brassmaster. No picker UI. */
+export const BRASSMASTER_VOICE = "Fenrir";
+export const TTS_LANGUAGE = "en-US";
+export const BRASSMASTER_STYLE =
+  "theatrical carnival ringmaster, warm and playful, with a wink of booth-showman charm";
+
+/** Verbatim transcript plus the Brassmaster delivery direction. Pure. */
+export function buildTtsPart(text: string): TextPart {
+  return {
+    type: "text",
+    text,
+    speechMetadata: { style: BRASSMASTER_STYLE },
+  };
+}
+
+/** Base64 audio bytes from an inline-data part. Pure. */
+export function base64ToBytes(base64: string): Uint8Array {
+  const bin = atob(base64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    out[i] = bin.charCodeAt(i);
+  }
+  return out;
+}
+
+/**
+ * Prepend a standard 44-byte RIFF header to headerless 24 kHz mono
+ * 16-bit PCM (the streaming chunk format), making it playable as
+ * WAV. Unary responses already arrive as WAV and skip this. Pure.
+ */
+export function pcmToWavBytes(
+  pcm: Uint8Array,
+  sampleRate = 24000,
+): Uint8Array {
+  const header = new ArrayBuffer(44);
+  const view = new DataView(header);
+  const channels = 1;
+  const bitsPerSample = 16;
+  const writeString = (offset: number, s: string): void => {
+    for (let i = 0; i < s.length; i++) {
+      view.setUint8(offset + i, s.charCodeAt(i));
+    }
+  };
+  writeString(0, "RIFF");
+  view.setUint32(4, 36 + pcm.byteLength, true);
+  writeString(8, "WAVE");
+  writeString(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, channels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, (sampleRate * channels * bitsPerSample) / 8, true);
+  view.setUint16(32, (channels * bitsPerSample) / 8, true);
+  view.setUint16(34, bitsPerSample, true);
+  writeString(36, "data");
+  view.setUint32(40, pcm.byteLength, true);
+  const out = new Uint8Array(44 + pcm.byteLength);
+  out.set(new Uint8Array(header), 0);
+  out.set(pcm, 44);
+  return out;
+}
+
+export type SpeakResult =
+  | "spoken"
+  | "skipped"
+  | "unavailable"
+  | "blocked"
+  | "failed";
+
+/**
+ * Short user-facing note for a result. Success and intentional
+ * skips show nothing; every failure keeps the text reading working.
+ * Pure.
+ */
+export function ttsStatusMessage(result: SpeakResult): string {
+  switch (result) {
+    case "spoken":
+    case "skipped":
+      return "";
+    case "unavailable":
+      return "Voice unavailable — text reading unaffected.";
+    case "blocked":
+      return "Tap the voice button to hear the Brassmaster.";
+    case "failed":
+      return "Voice failed — text reading unaffected.";
+  }
+}
+
+let current: HTMLAudioElement | null = null;
+let currentUrl: string | null = null;
+let lastText = "";
+let lastWav: Uint8Array | null = null;
+
+/** True while the Brassmaster is audibly speaking. */
+export function isSpeaking(): boolean {
+  return current !== null && !current.paused && !current.ended;
+}
+
+/** Silence the Brassmaster. Safe to call when idle or headless. */
+export function stopSpeech(): void {
+  if (current) {
+    current.pause();
+    current.currentTime = 0;
+  }
+}
+
+function playWav(wav: Uint8Array): Promise<void> {
+  stopSpeech();
+  if (currentUrl) {
+    URL.revokeObjectURL(currentUrl);
+    currentUrl = null;
+  }
+  // Copy into a fresh ArrayBuffer: `wav` may be a view over a
+  // larger buffer and Blob keeps the whole backing store.
+  const bytes = new Uint8Array(wav.byteLength);
+  bytes.set(wav);
+  currentUrl = URL.createObjectURL(
+    new Blob([bytes.buffer], { type: "audio/wav" }),
+  );
+  current = new Audio(currentUrl);
+  return current.play();
+}
+
+async function synthesize(text: string): Promise<Uint8Array> {
+  const { ai } = getQuotaAI();
+  const model = getGenerativeModel(ai, {
+    model: TTS_MODEL,
+    generationConfig: {
+      responseModalities: [ResponseModality.AUDIO],
+      speechConfig: {
+        voiceConfig: {
+          prebuiltVoiceConfig: { voiceName: BRASSMASTER_VOICE },
+        },
+        languageCode: TTS_LANGUAGE,
+      },
+    },
+  });
+  const result = await model.generateContent([buildTtsPart(text)]);
+  const parts = result.response.inlineDataParts() ?? [];
+  const audio = parts.find((p) => p.inlineData?.data);
+  if (!audio?.inlineData) {
+    throw new Error("TTS response carried no audio.");
+  }
+  const raw = base64ToBytes(audio.inlineData.data);
+  // Unary responses arrive as complete WAV; PCM (streaming shape)
+  // gets a RIFF header so plain playback works either way.
+  return /wav/i.test(audio.inlineData.mimeType)
+    ? raw
+    : pcmToWavBytes(raw);
+}
+
+/**
+ * Speak `text` aloud unless muted. Never throws and never blocks
+ * the caller: every outcome, including quota errors and headless
+ * playback, folds into the returned `SpeakResult`.
+ */
+export async function speakText(text: string): Promise<SpeakResult> {
+  try {
+    const prefs = await getPrefs();
+    if (prefs.ttsMuted) {
+      stopSpeech();
+      return "skipped";
+    }
+    if (text.trim().length === 0) return "skipped";
+    if (typeof Audio === "undefined") return "failed";
+    if (text === lastText && lastWav) {
+      try {
+        await playWav(lastWav);
+        return "spoken";
+      } catch {
+        return "blocked";
+      }
+    }
+    if (!isQuotaConfigured()) return "unavailable";
+    try {
+      const wav = await synthesize(text);
+      lastText = text;
+      lastWav = wav;
+      await playWav(wav);
+      return "spoken";
+    } catch (err) {
+      // Autoplay policy: audio is synthesized and cached, but the
+      // browser wants a tap first. Anything else is a real failure.
+      if (err instanceof Error && /notallowed|play\(\)/i.test(err.name)) {
+        return "blocked";
+      }
+      return "failed";
+    }
+  } catch {
+    // Prefs/store failures (private mode, headless): TTS degrades,
+    // the reading stands.
+    return "failed";
+  }
+}

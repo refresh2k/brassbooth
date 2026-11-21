@@ -3457,3 +3457,26 @@ body::after {
     animation: none;
   }
 }
+
+/* Brassmaster voice control: one compact button + status note. */
+.tts-control {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.tts-toggle {
+  white-space: nowrap;
+}
+
+.tts-note {
+  font-size: 13px;
+  color: var(--engrave-soft);
+  margin: 0;
+}
+
+.tts-note:empty {
+  display: none;
+}

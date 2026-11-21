@@ -63,6 +63,8 @@ export interface Prefs {
   localOnly: boolean;
   /** Roast voice for fortunes (opt-in; default Normal). */
   roast: boolean;
+  /** Brassmaster TTS muted (default false: readings speak aloud). */
+  ttsMuted: boolean;
 }
 
 const DB_NAME = "local-sky";
@@ -230,7 +232,7 @@ export function getDiaryEntries(limit = 30): Promise<DiaryEntry[]> {
   );
 }
 
-const DEFAULT_PREFS: Prefs = { localOnly: false, roast: false };
+const DEFAULT_PREFS: Prefs = { localOnly: false, roast: false, ttsMuted: false };
 
 export function getPrefs(): Promise<Prefs> {
   return kvGet<Partial<Prefs>>(PREFS_KEY).then((p) => ({ ...DEFAULT_PREFS, ...p }));

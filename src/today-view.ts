@@ -13,6 +13,7 @@ import { isFirebaseConfigured } from "./firebase";
 import { listReadings, saveReading, type Reading } from "./readings";
 import { getBirthData, getPrefs, getSummary } from "./store";
 import { buildHoroscopeInput, computeTransits, transitNote } from "./transits";
+import { mountTtsControl } from "./tts-control";
 import { voiceFor } from "./voice";
 
 function todayISO(): string {
@@ -39,6 +40,7 @@ export function mountTodayView(root: HTMLElement): void {
     <h2 id="today-title">Horoscope</h2>
     <p><span id="today-badge"></span> <span class="model-note" id="today-model"></span></p>
     <div class="reading" id="today-text"></div>
+    <div id="tts-slot"></div>
     <p class="day-draw" id="today-draw"></p>
     <p class="booth-pick" id="today-pick"></p>
     <div class="row" id="btn-row">
@@ -69,6 +71,10 @@ export function mountTodayView(root: HTMLElement): void {
   const errBox = root.querySelector("#today-error")!;
   const historyPanel = root.querySelector("#today-history")!;
   const historyList = root.querySelector("#history-list")!;
+  let lastReading = "";
+  const tts = mountTtsControl(root.querySelector("#tts-slot")!, {
+    getText: () => lastReading,
+  });
 
   const transit = computeTransits(new Date());
   lede.textContent =
@@ -93,6 +99,10 @@ export function mountTodayView(root: HTMLElement): void {
       : `Booth suggestion: ${suggestionLine(remedy)}`;
     btnGenerate.classList.add("hidden");
     btnRegen.classList.remove("hidden");
+    // The Brassmaster reads the fortune aloud. Fire-and-forget:
+    // TTS failures never touch the text reading above.
+    lastReading = r.text;
+    tts.speak(r.text);
   }
 
   function renderHistory(items: Reading[]): void {
