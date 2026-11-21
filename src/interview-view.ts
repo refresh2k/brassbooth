@@ -34,7 +34,7 @@ import {
 import { mountStargateDial } from "./stargate";
 import { birthToUTC } from "./time";
 import { mountTtsControl } from "./tts-control";
-import { isSpeaking, speakPromptText } from "./tts";
+import { isSpeaking, speakPromptText, type SpeakResult } from "./tts";
 import { voiceFor } from "./voice";
 
 interface Step {
@@ -61,6 +61,23 @@ export interface QuipSpeakGuards {
 
 export function shouldSpeakQuipReply(g: QuipSpeakGuards): boolean {
   return g.token === g.replyToken && g.connected && !g.muted;
+}
+
+/**
+ * Post-speak gate for the Brassmaster drop: drop only once the
+ * quip's voice actually started playing, while the batch is still
+ * current and the interview view is still mounted. Checked after
+ * the speak resolves — never before. Pure.
+ */
+export interface QuipDropGuards {
+  result: SpeakResult;
+  token: number;
+  replyToken: number;
+  connected: boolean;
+}
+
+export function shouldDropAfterSpeak(g: QuipDropGuards): boolean {
+  return g.result === "spoken" && g.token === g.replyToken && g.connected;
 }
 
 /**
@@ -360,8 +377,8 @@ export function mountInterviewView(
   // question to finish — never talks over it — re-checking the drop
   // guards throughout; a quip that outwaits the cap is dropped, not
   // queued. Fire-and-forget: failures never block the interview.
-  // The Brassmaster drop fires here too, right before the speak call:
-  // one drop per reply actually spoken, never for a reply that stays
+  // The Brassmaster drop fires here too, the moment playback starts:
+  // one drop per reply actually heard, never for a reply that stays
   // silent. The float stays up while the speech plays.
   async function speakQuipWhenQuiet(text: string, token: number): Promise<void> {
     let float: HTMLElement | null = null;
@@ -396,20 +413,25 @@ export function mountInterviewView(
       ) {
         return;
       }
-      // Every gate passed: this reply is actually about to be spoken.
-      float = showBrassmaster();
+      // The voice goes first: the speak resolves "spoken" only once
+      // playback actually starts, so awaiting it keeps the float down
+      // through the whole synthesis fetch on a real network.
       const result = await tts.speak(text);
       if (
-        !float ||
-        result !== "spoken" ||
-        token !== replyToken ||
-        !root.isConnected
+        !shouldDropAfterSpeak({
+          result,
+          token,
+          replyToken,
+          connected: root.isConnected,
+        })
       ) {
-        // Speech never started (blocked, failed, muted mid-flight),
-        // or the batch died during synthesis: no silent float.
-        if (float) dismissDrop(float);
+        // Speech never started (blocked, failed, skipped), or the
+        // batch died during synthesis: no drop, same rule as ever.
         return;
       }
+      // Playback started and every gate still passes: drop now.
+      float = showBrassmaster();
+      if (!float) return;
       void watchDropEnd(float, text, token);
     } catch {
       // Best-effort delivery; the interview never waits on it. A

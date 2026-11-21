@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { dropDurationForReply } from "./interview-view";
+import { dropDurationForReply, shouldDropAfterSpeak } from "./interview-view";
+import type { SpeakResult } from "./tts";
 
 function src(name: string): string {
   return readFileSync(fileURLToPath(new URL(`./${name}`, import.meta.url)), "utf8");
@@ -39,30 +40,96 @@ describe("drop fires with the voice, not the submit", () => {
     expect(SUBMIT_FN).not.toContain("showBrassmaster");
   });
 
-  it("drops exactly once, in the speak path after every gate passes", () => {
+  it("drops exactly once, in the speak path after playback starts", () => {
     // One call site in the whole file (plus the definition).
     expect(INTERVIEW_SRC.match(/showBrassmaster\(/g)).toHaveLength(2);
     expect(SPEAK_FN).toContain("showBrassmaster()");
     const dropAt = SPEAK_FN.lastIndexOf("showBrassmaster()");
     const lastGateAt = SPEAK_FN.lastIndexOf("shouldSpeakQuipReply");
-    const speakAt = SPEAK_FN.indexOf("tts.speak(text)");
+    // The await matters: the drop fires after the speak RESOLVES
+    // (playback started), not when the TTS request goes out.
+    const speakAt = SPEAK_FN.indexOf("await tts.speak(text)");
     expect(lastGateAt).toBeGreaterThan(-1);
     expect(speakAt).toBeGreaterThan(-1);
-    // Gates, then the drop, then the voice — in that order.
-    expect(lastGateAt).toBeLessThan(dropAt);
-    expect(dropAt).toBeLessThan(speakAt);
+    // Gates, then the voice, then the drop — in that order. No float
+    // exists while the synthesis request is in flight.
+    expect(lastGateAt).toBeLessThan(speakAt);
+    expect(speakAt).toBeLessThan(dropAt);
   });
 
-  it("dismisses the float when speech never starts", () => {
-    // Blocked, failed, or muted mid-flight: no silent Brassmaster.
-    expect(SPEAK_FN).toContain('result !== "spoken"');
+  it("never drops when speech never starts", () => {
+    // Blocked, failed, skipped, or a batch that died during
+    // synthesis: the post-speak gate returns before any drop.
+    expect(SPEAK_FN).toContain("shouldDropAfterSpeak");
+    const gateAt = SPEAK_FN.indexOf("shouldDropAfterSpeak");
+    const dropAt = SPEAK_FN.lastIndexOf("showBrassmaster()");
+    const speakAt = SPEAK_FN.indexOf("await tts.speak(text)");
+    expect(speakAt).toBeGreaterThan(-1);
+    expect(gateAt).toBeGreaterThan(speakAt);
+    expect(gateAt).toBeLessThan(dropAt);
+    expect(SPEAK_FN.slice(gateAt, dropAt)).toContain("return;");
+    // A float dropped before a later failure still comes back down.
     expect(SPEAK_FN).toContain("dismissDrop(float)");
   });
 
-  it("re-checks the drop guards after synthesis before watching", () => {
+  it("re-checks the drop guards after the speak resolves before watching", () => {
     expect(SPEAK_FN).toContain("token !== replyToken");
     expect(SPEAK_FN).toContain("root.isConnected");
     expect(SPEAK_FN).toContain("watchDropEnd(float, text, token)");
+    // The watch starts only after the post-speak drop.
+    const dropAt = SPEAK_FN.lastIndexOf("showBrassmaster()");
+    const watchAt = SPEAK_FN.indexOf("watchDropEnd(float, text, token)");
+    expect(dropAt).toBeGreaterThan(-1);
+    expect(watchAt).toBeGreaterThan(dropAt);
+  });
+});
+
+describe("post-speak drop gate", () => {
+  it("drops when the voice started and the batch is still current", () => {
+    expect(
+      shouldDropAfterSpeak({
+        result: "spoken",
+        token: 7,
+        replyToken: 7,
+        connected: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("never drops when speech never started", () => {
+    const silent: SpeakResult[] = ["blocked", "failed", "skipped", "unavailable"];
+    for (const result of silent) {
+      expect(
+        shouldDropAfterSpeak({
+          result,
+          token: 7,
+          replyToken: 7,
+          connected: true,
+        }),
+      ).toBe(false);
+    }
+  });
+
+  it("never drops for a batch that died during synthesis", () => {
+    expect(
+      shouldDropAfterSpeak({
+        result: "spoken",
+        token: 6,
+        replyToken: 7,
+        connected: true,
+      }),
+    ).toBe(false);
+  });
+
+  it("never drops after the interview view unmounted", () => {
+    expect(
+      shouldDropAfterSpeak({
+        result: "spoken",
+        token: 7,
+        replyToken: 7,
+        connected: false,
+      }),
+    ).toBe(false);
   });
 });
 
