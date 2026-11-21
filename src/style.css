@@ -1678,8 +1678,10 @@ button.chip {
   text-align: center;
 }
 
-/* Brassmaster float: drops over the thread when a background batch
-   lands a quip. Pointer-transparent; the reply text stays unshown. */
+/* Brassmaster float: drops over the thread when a reply starts
+   speaking and stays up while the speech plays; JS dismisses it at
+   the end (`.leaving` fades it out). Pointer-transparent; the reply
+   text stays unshown. */
 .panel.brass-stage {
   position: relative;
   overflow: hidden;
@@ -1691,7 +1693,11 @@ button.chip {
   left: 50%;
   z-index: 5;
   pointer-events: none;
-  animation: brass-drop 4.5s ease forwards;
+  animation: brass-drop 0.55s ease-out forwards;
+}
+
+.brass-float.leaving {
+  animation: brass-leave 0.35s ease-in forwards;
 }
 
 .brass-float img {
@@ -1722,26 +1728,30 @@ button.chip {
 }
 
 @keyframes brass-drop {
-  0% {
+  from {
     transform: translate(-50%, -130%);
     opacity: 0;
   }
-  12% {
+  to {
     transform: translate(-50%, 0);
     opacity: 1;
   }
-  78% {
+}
+
+@keyframes brass-leave {
+  from {
     transform: translate(-50%, 0);
     opacity: 1;
   }
-  100% {
+  to {
     transform: translate(-50%, -24%);
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .brass-float {
+  .brass-float,
+  .brass-float.leaving {
     animation: none;
   }
 }

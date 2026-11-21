@@ -30,8 +30,12 @@ export interface TtsControlOptions {
 }
 
 export interface TtsControlHandle {
-  /** Speak new content (fire-and-forget, respects mute). */
-  speak: (text: string) => void;
+  /**
+   * Speak new content (respects mute). Resolves with the outcome once
+   * playback starts or fails — callers that don't care may ignore the
+   * promise, which never rejects.
+   */
+  speak: (text: string) => Promise<SpeakResult>;
   /** Silence playback. */
   stop: () => void;
 }
@@ -74,12 +78,13 @@ export function mountTtsControl(
     note.textContent = ttsStatusMessage(result);
   }
 
-  function speak(text: string): void {
+  function speak(text: string): Promise<SpeakResult> {
     const impl = opts.speakImpl ?? speakText;
-    void impl(text).then((result) => {
+    return impl(text).then((result) => {
       needsGesture = result === "blocked";
       show(result);
       void paint();
+      return result;
     });
   }
 

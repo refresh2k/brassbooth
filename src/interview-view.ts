@@ -63,6 +63,18 @@ export function shouldSpeakQuipReply(g: QuipSpeakGuards): boolean {
   return g.token === g.replyToken && g.connected && !g.muted;
 }
 
+/**
+ * Backstop cap for the Brassmaster drop, in ms. The float normally
+ * comes down when the speech ends; this only bounds a stuck player.
+ * ~2.5 words/sec plus 4 s of synthesis/startup slack, 6 s floor
+ * (short quips still get a moment), 30 s ceiling. Pure.
+ */
+export function dropDurationForReply(text: string): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  const estimate = 4000 + Math.ceil((words / 2.5) * 1000);
+  return Math.min(30000, Math.max(6000, estimate));
+}
+
 function batchReplyPrompt(pairs: BatchPair[], voice: string): string {
   const qa = pairs
     .map((p, i) => `Question ${i + 1}: ${p.question}\nAnswer ${i + 1}: ${p.answer}`)
@@ -348,7 +360,11 @@ export function mountInterviewView(
   // question to finish — never talks over it — re-checking the drop
   // guards throughout; a quip that outwaits the cap is dropped, not
   // queued. Fire-and-forget: failures never block the interview.
+  // The Brassmaster drop fires here too, right before the speak call:
+  // one drop per reply actually spoken, never for a reply that stays
+  // silent. The float stays up while the speech plays.
   async function speakQuipWhenQuiet(text: string, token: number): Promise<void> {
+    let float: HTMLElement | null = null;
     try {
       const first = await getPrefs();
       if (
@@ -380,15 +396,62 @@ export function mountInterviewView(
       ) {
         return;
       }
-      tts.speak(text);
+      // Every gate passed: this reply is actually about to be spoken.
+      float = showBrassmaster();
+      const result = await tts.speak(text);
+      if (
+        !float ||
+        result !== "spoken" ||
+        token !== replyToken ||
+        !root.isConnected
+      ) {
+        // Speech never started (blocked, failed, muted mid-flight),
+        // or the batch died during synthesis: no silent float.
+        if (float) dismissDrop(float);
+        return;
+      }
+      void watchDropEnd(float, text, token);
     } catch {
-      // Best-effort delivery; the interview never waits on it.
+      // Best-effort delivery; the interview never waits on it. A
+      // float dropped before the failure still comes back down.
+      if (float) dismissDrop(float);
     }
   }
 
-  function showBrassmaster(): void {
+  // The drop stays up while the Brassmaster talks: remove it when the
+  // speech ends (or the batch invalidates / the view unmounts), with
+  // a reply-length cap so a stuck player can't pin it forever.
+  // Fire-and-forget: failures never block the interview.
+  async function watchDropEnd(
+    float: HTMLElement,
+    text: string,
+    token: number,
+  ): Promise<void> {
+    try {
+      const deadline = Date.now() + dropDurationForReply(text);
+      while (Date.now() < deadline) {
+        if (token !== replyToken || !root.isConnected) break;
+        if (!isSpeaking()) break;
+        await new Promise((r) => window.setTimeout(r, 200));
+      }
+    } catch {
+      // Best-effort; the float comes down regardless.
+    }
+    dismissDrop(float);
+  }
+
+  function dismissDrop(float: HTMLElement): void {
+    if (!float.isConnected) return;
+    float.classList.add("leaving");
+    window.setTimeout(() => float.remove(), 400);
+  }
+
+  // Drops the gif over the thread and hands back the float so the
+  // caller can take it down when the speech ends. A newer drop
+  // replaces an older one still on stage.
+  function showBrassmaster(): HTMLElement | null {
     const stage = root.querySelector(".panel.brass-stage");
-    if (!stage) return;
+    if (!stage) return null;
     stage.querySelector(".brass-float")?.remove();
     const float = document.createElement("div");
     float.className = "brass-float";
@@ -404,7 +467,7 @@ export function mountInterviewView(
     placeholder.textContent = "The Brassmaster";
     float.append(img, placeholder);
     stage.append(float);
-    window.setTimeout(() => float.remove(), 4500);
+    return float;
   }
 
   async function kickBatch(
@@ -454,10 +517,9 @@ export function mountInterviewView(
     if (pendingPair.length >= 2 || currentStep() === null) {
       const batch = pendingPair;
       pendingPair = [];
-      // Float on fire, not on landing: the drop rule means a slow
-      // batch may never land, but every pair still gets its moment.
-      // The reply text itself is still never displayed.
-      showBrassmaster();
+      // No float here: the drop fires when the reply is actually
+      // spoken (speakQuipWhenQuiet), so the Brassmaster never drops
+      // in silently. The reply text itself is still never displayed.
       void kickBatch(++replyToken, batch, localOnly);
     } else {
       replyToken++;
