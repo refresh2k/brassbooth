@@ -14,6 +14,8 @@ import { askNano, askNanoStrict } from "./nano-chat";
 import { ORACLES, getOracle, setOracle, type OracleId } from "./oracle";
 import { saveReading } from "./readings";
 import { getBirthData, getPrefs } from "./store";
+import { mountTtsControl, type TtsControlHandle } from "./tts-control";
+import { isSpeaking } from "./tts";
 import { ouijaExamples, voiceFor } from "./voice";
 
 const ROW_TOP = "ABCDEFGHIJKLM".split("");
@@ -134,7 +136,13 @@ export function mountOuijaView(root: HTMLElement): void {
       <span class="brassmaster-medallion"></span>
       <span class="brassmaster-name">The Brassmaster</span>
     </div>
+    <div class="brassmaster-stage" id="brassmaster-stage">
+      <img class="brassmaster-still" src="/assets/brassmaster-still.png" alt="The Brassmaster" />
+      <img class="brassmaster-live hidden" src="/assets/brassmaster.gif" alt="" aria-hidden="true" />
+      <div class="brass-placeholder hidden">The Brassmaster</div>
+    </div>
     <p class="brassmaster-speech" id="spelled" aria-live="polite"></p>
+    <div id="tts-slot"></div>
     <p class="source-line"><span id="ouija-badge"></span> <span class="model-note" id="ouija-model"></span></p>
   </section>
   `
@@ -230,6 +238,76 @@ export function mountOuijaView(root: HTMLElement): void {
   const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   ).matches;
+
+  // Brassmaster-only voice staging. The stage shows the still frame
+  // while idle, while the answer generates, and after speech ends;
+  // the animated GIF swaps in only while the voice actually plays.
+  // The Ouija and Crystal branches have no stage, no control, and no
+  // auto-speech — they keep their exact current behavior.
+  let lastAnswer = "";
+  let tts: TtsControlHandle | null = null;
+  const stage = root.querySelector("#brassmaster-stage");
+  const stillImg = root.querySelector<HTMLImageElement>(".brassmaster-still");
+  const liveImg = root.querySelector<HTMLImageElement>(".brassmaster-live");
+
+  function showStill(): void {
+    if (!stage) return;
+    liveImg?.classList.add("hidden");
+    if (stillImg?.isConnected) stillImg.classList.remove("hidden");
+  }
+
+  function showAnimated(): void {
+    if (!stage) return;
+    // The GIF failed to load: stay on the still (or the placeholder
+    // below it) rather than showing a broken frame.
+    if (!liveImg?.isConnected) return;
+    stillImg?.classList.add("hidden");
+    liveImg.classList.remove("hidden");
+  }
+
+  if (isBrassmaster && stage) {
+    tts = mountTtsControl(root.querySelector("#tts-slot")!, {
+      getText: () => lastAnswer,
+    });
+    // Either image failing to load removes itself; when both are
+    // gone the interview's placeholder treatment shows instead —
+    // never a broken-image icon.
+    const maybePlaceholder = (): void => {
+      if (!stillImg?.isConnected && !liveImg?.isConnected) {
+        stage
+          .querySelector(".brass-placeholder")
+          ?.classList.remove("hidden");
+      }
+    };
+    stillImg?.addEventListener("error", () => {
+      stillImg.remove();
+      maybePlaceholder();
+    });
+    liveImg?.addEventListener("error", () => {
+      liveImg.remove();
+      maybePlaceholder();
+    });
+    showStill();
+    // The stage follows live speech, whatever started it — the
+    // answer auto-speak, an unmute replay, or the Listen tap. Speech
+    // swaps in the GIF at once; the way back to the still needs two
+    // consecutive quiet reads so a slow start never flickers. The
+    // tick retires itself when the view unmounts, like the control.
+    let quietReads = 2;
+    const stageTimer = window.setInterval(() => {
+      if (!stage.isConnected) {
+        window.clearInterval(stageTimer);
+        return;
+      }
+      if (isSpeaking()) {
+        quietReads = 0;
+        if (!reducedMotion) showAnimated();
+      } else {
+        quietReads += 1;
+        if (quietReads >= 2) showStill();
+      }
+    }, 250);
+  }
 
   function centerOf(el: HTMLElement): [number, number] {
     const b = board!.getBoundingClientRect();
@@ -353,6 +431,12 @@ export function mountOuijaView(root: HTMLElement): void {
     }
     busy = true;
     const token = ++runToken;
+    // A new question silences the Brassmaster mid-sentence and parks
+    // the stage back on the still frame.
+    if (isBrassmaster) {
+      tts?.stop();
+      showStill();
+    }
     errBox.textContent = "";
     ouijaBadge.innerHTML = "";
     ouijaModel.textContent = "";
@@ -396,8 +480,25 @@ export function mountOuijaView(root: HTMLElement): void {
           ? `<span class="badge badge--on-device sm">ON_DEVICE</span>`
           : `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
         ouijaModel.textContent = onDevice ? "on-device" : FLASH_MODEL;
-        if (isBrassmaster) await revealSpeech(answer, token);
-        else if (isCrystal) await revealInOrb(answer, token);
+        if (isBrassmaster) {
+          // The Brassmaster reads his answer aloud through the shared
+          // voice path (mute pref respected inside). Fire-and-forget:
+          // speech never blocks or delays the typed text. The stage
+          // poller swaps to the GIF once playback actually starts.
+          lastAnswer = answer;
+          tts
+            ?.speak(answer)
+            .then((result) => {
+              if (
+                result === "spoken" &&
+                token === runToken &&
+                !reducedMotion
+              ) {
+                showAnimated();
+              }
+            });
+          await revealSpeech(answer, token);
+        } else if (isCrystal) await revealInOrb(answer, token);
         else await spell(answer, token);
       } catch (err) {
         if (token === runToken) {

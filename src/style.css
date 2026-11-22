@@ -2811,6 +2811,38 @@ body::after {
   }
 }
 
+/* Ask the Brassmaster, big stage: he shows LARGE above the speech —
+ * full panel width up to a portrait cap — while the still frame and
+ * the animated GIF trade places under him (JS toggles `.hidden`).
+ * Idle, generating, and after speech: the still. Speaking: the GIF.
+ * Image failures fall back to the shared `.brass-placeholder`. */
+.brassmaster-stage {
+  display: flex;
+  justify-content: center;
+  margin: 10px 0 4px;
+}
+
+.brassmaster-stage img {
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  max-height: 52vh;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 2px solid #2e2306;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+}
+
+.brassmaster-stage .brass-placeholder {
+  margin: 6px 0;
+}
+
+/* Outranks `.brassmaster-stage img` above (0,1,1): the parked image
+ * must actually hide, or both frames show side by side. */
+.brassmaster-stage img.hidden {
+  display: none;
+}
+
 /* Stargate dial. */
 .stargate-wrap {
   display: flex;
