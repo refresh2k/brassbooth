@@ -215,9 +215,13 @@ async function synthesize(text: string): Promise<Uint8Array> {
  * Speak an interview prompt: play its pre-recorded clip when one
  * exists, otherwise synthesize it live. A clip that fails to load
  * or play falls back to live TTS for that prompt — the interview
- * never goes silent and never blocks. Never throws.
+ * never goes silent and never blocks. Never throws. While the page
+ * is hidden, nothing starts: an intentional silent skip.
  */
 export async function speakPromptText(text: string): Promise<SpeakResult> {
+  // Nobody is looking: never start speech to a hidden page — not a
+  // clip, not synthesis. The caller treats it as a silent skip.
+  if (typeof document !== "undefined" && document.hidden) return "skipped";
   const url = clipUrlForPrompt(text);
   if (!url) return speakText(text);
   try {
@@ -250,12 +254,16 @@ export async function speakPromptText(text: string): Promise<SpeakResult> {
 }
 
 /**
- * Speak `text` aloud unless muted. Never throws and never blocks
- * the caller: every outcome, including quota errors and headless
- * playback, folds into the returned `SpeakResult`.
+ * Speak `text` aloud unless muted or the page is hidden. Never
+ * throws and never blocks the caller: every outcome, including
+ * quota errors and headless playback, folds into the returned
+ * `SpeakResult`.
  */
 export async function speakText(text: string): Promise<SpeakResult> {
   try {
+    // Nobody is looking: never start speech to a hidden page — no
+    // quota burn, no audio element, just a silent skip.
+    if (typeof document !== "undefined" && document.hidden) return "skipped";
     const prefs = await getPrefs();
     if (prefs.ttsMuted) {
       stopSpeech();

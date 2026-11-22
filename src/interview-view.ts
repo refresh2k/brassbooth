@@ -34,7 +34,7 @@ import {
 import { mountStargateDial } from "./stargate";
 import { birthToUTC } from "./time";
 import { mountTtsControl } from "./tts-control";
-import { isSpeaking, speakPromptText, type SpeakResult } from "./tts";
+import { isSpeaking, speakPromptText, stopSpeech, type SpeakResult } from "./tts";
 import { voiceFor } from "./voice";
 
 interface Step {
@@ -64,10 +64,15 @@ export function shouldSpeakQuipReply(g: QuipSpeakGuards): boolean {
 }
 
 /**
- * Post-speak gate for the Brassmaster drop: drop only once the
- * quip's voice actually started playing, while the batch is still
- * current and the interview view is still mounted. Checked after
- * the speak resolves — never before. Pure.
+ * Post-speak gate for the Brassmaster drop: drop whenever the
+ * quip's voice actually started playing and the interview view is
+ * still mounted. A batch that died during synthesis must NOT
+ * suppress the drop — the speech it already started keeps playing,
+ * so if the voice is heard, the drop is seen. Checked after the
+ * speak resolves — never before. Pure.
+ *
+ * `token`/`replyToken` stay on the interface so existing call
+ * shapes keep compiling; staleness is ignored by design.
  */
 export interface QuipDropGuards {
   result: SpeakResult;
@@ -77,7 +82,30 @@ export interface QuipDropGuards {
 }
 
 export function shouldDropAfterSpeak(g: QuipDropGuards): boolean {
-  return g.result === "spoken" && g.token === g.replyToken && g.connected;
+  return g.result === "spoken" && g.connected;
+}
+
+/**
+ * Grace after the drop appears before the first speech poll can
+ * dismiss it, in ms. On a real phone the audio element can still
+ * report paused for a beat after `play()` resolves — without this
+ * the first poll flash-dismisses a float that should stay up for
+ * the whole speech.
+ */
+export const DROP_SPEECH_GRACE_MS = 600;
+
+/**
+ * Consecutive not-speaking polls required to take the drop down. A
+ * lone quiet read is a slow start or a blip, never the speech end.
+ */
+export const DROP_QUIET_READS = 2;
+
+/**
+ * Fold one speech poll into the consecutive-quiet count: speech
+ * resets it, quiet increments it. Pure.
+ */
+export function nextDropQuietReads(speaking: boolean, quietReads: number): number {
+  return speaking ? 0 : quietReads + 1;
 }
 
 /**
@@ -528,6 +556,10 @@ export function mountInterviewView(
   async function speakQuipWhenQuiet(text: string, token: number): Promise<void> {
     let float: HTMLElement | null = null;
     try {
+      // A quip that becomes ready while nobody is looking is dropped
+      // silently: the reply is already saved, the voice just never
+      // starts — and with no voice, no drop.
+      if (document.hidden) return;
       const first = await getPrefs();
       if (
         !shouldSpeakQuipReply({
@@ -542,7 +574,7 @@ export function mountInterviewView(
       // The quip lands while the user types, so the question is
       // normally done — this only bites when generation beat playback.
       for (let i = 0; i < 150; i++) {
-        if (token !== replyToken || !root.isConnected) return;
+        if (token !== replyToken || !root.isConnected || document.hidden) return;
         if (!isSpeaking()) break;
         await new Promise((r) => window.setTimeout(r, 200));
       }
@@ -558,6 +590,8 @@ export function mountInterviewView(
       ) {
         return;
       }
+      // The page may have hidden during the quiet wait.
+      if (document.hidden) return;
       // The voice goes first: the speak resolves "spoken" only once
       // playback actually starts, so awaiting it keeps the float down
       // through the whole synthesis fetch on a real network.
@@ -570,14 +604,24 @@ export function mountInterviewView(
           connected: root.isConnected,
         })
       ) {
-        // Speech never started (blocked, failed, skipped), or the
-        // batch died during synthesis: no drop, same rule as ever.
+        // Speech never started (blocked, failed, skipped): no drop,
+        // same rule as ever. A batch that died during synthesis no
+        // longer suppresses the drop — that speech IS playing.
         return;
       }
-      // Playback started and every gate still passes: drop now.
+      // Hidden mid-synthesis: cancel the just-started playback so the
+      // voice never plays to an empty room — and drop nothing.
+      if (document.hidden) {
+        stopSpeech();
+        return;
+      }
+      // Playback started and the view is still mounted: drop now.
       float = showBrassmaster();
       if (!float) return;
-      void watchDropEnd(float, text, token);
+      // Watch from the live token: the batch may have died during
+      // synthesis, but the speech IS playing — judging the drop by
+      // the stale token would flash-dismiss the float it just showed.
+      void watchDropEnd(float, text, replyToken);
     } catch {
       // Best-effort delivery; the interview never waits on it. A
       // float dropped before the failure still comes back down.
@@ -596,9 +640,15 @@ export function mountInterviewView(
   ): Promise<void> {
     try {
       const deadline = Date.now() + dropDurationForReply(text);
+      // Grace: on a real phone the audio element can still report
+      // paused for a beat after play() resolves — the first poll
+      // must never flash-dismiss a float that should stay up.
+      await new Promise((r) => window.setTimeout(r, DROP_SPEECH_GRACE_MS));
+      let quietReads = 0;
       while (Date.now() < deadline) {
         if (token !== replyToken || !root.isConnected) break;
-        if (!isSpeaking()) break;
+        quietReads = nextDropQuietReads(isSpeaking(), quietReads);
+        if (quietReads >= DROP_QUIET_READS) break;
         await new Promise((r) => window.setTimeout(r, 200));
       }
     } catch {

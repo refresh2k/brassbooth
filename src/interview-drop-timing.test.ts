@@ -58,8 +58,9 @@ describe("drop fires with the voice, not the submit", () => {
   });
 
   it("never drops when speech never starts", () => {
-    // Blocked, failed, skipped, or a batch that died during
-    // synthesis: the post-speak gate returns before any drop.
+    // Blocked, failed, or skipped: the post-speak gate returns
+    // before any drop. (A batch that died during synthesis no longer
+    // blocks the drop — that speech IS playing.)
     expect(SPEAK_FN).toContain("shouldDropAfterSpeak");
     const gateAt = SPEAK_FN.indexOf("shouldDropAfterSpeak");
     const dropAt = SPEAK_FN.lastIndexOf("showBrassmaster()");
@@ -72,13 +73,14 @@ describe("drop fires with the voice, not the submit", () => {
     expect(SPEAK_FN).toContain("dismissDrop(float)");
   });
 
-  it("re-checks the drop guards after the speak resolves before watching", () => {
+  it("watches from the live token after the speak resolves", () => {
     expect(SPEAK_FN).toContain("token !== replyToken");
     expect(SPEAK_FN).toContain("root.isConnected");
-    expect(SPEAK_FN).toContain("watchDropEnd(float, text, token)");
-    // The watch starts only after the post-speak drop.
+    expect(SPEAK_FN).toContain("watchDropEnd(float, text, replyToken)");
+    // The watch starts only after the post-speak drop, judged by the
+    // token live at drop time — never the possibly-stale batch token.
     const dropAt = SPEAK_FN.lastIndexOf("showBrassmaster()");
-    const watchAt = SPEAK_FN.indexOf("watchDropEnd(float, text, token)");
+    const watchAt = SPEAK_FN.indexOf("watchDropEnd(float, text, replyToken)");
     expect(dropAt).toBeGreaterThan(-1);
     expect(watchAt).toBeGreaterThan(dropAt);
   });
@@ -110,7 +112,9 @@ describe("post-speak drop gate", () => {
     }
   });
 
-  it("never drops for a batch that died during synthesis", () => {
+  it("still drops for speech already playing when the batch died during synthesis", () => {
+    // The stale token must not suppress a drop for speech that is
+    // already playing: if the voice is heard, the drop is seen.
     expect(
       shouldDropAfterSpeak({
         result: "spoken",
@@ -118,7 +122,7 @@ describe("post-speak drop gate", () => {
         replyToken: 7,
         connected: true,
       }),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("never drops after the interview view unmounted", () => {
