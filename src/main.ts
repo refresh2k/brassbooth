@@ -83,6 +83,7 @@ function renderAppNav(): string {
       <a href="#/today" data-route="today">Today</a>
       <a href="#/settings" data-route="settings">Settings</a>
     </div>
+    <a id="settings-gear" class="nav-gear" href="#/settings" data-route="settings" aria-label="Settings">⚙</a>
   </nav>
   <main id="view"></main>
   `;

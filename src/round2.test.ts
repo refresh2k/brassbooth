@@ -14,7 +14,10 @@ const CRYSTALS_VIEW = src("crystals-view.ts");
 
 describe("Sara round 2: tab order", () => {
   it("lists Tarot first and Today last (before Settings)", () => {
-    const routes = [...MAIN.matchAll(/data-route="(\w+)"/g)].map((m) => m[1]);
+    // Scope to the .nav-links row: the desktop settings gear carries a
+    // second data-route="settings" outside it.
+    const links = MAIN.match(/<div class="nav-links">[\s\S]*?<\/div>/)?.[0] ?? "";
+    const routes = [...links.matchAll(/data-route="(\w+)"/g)].map((m) => m[1]);
     expect(routes).toEqual([
       "tarot",
       "chart",

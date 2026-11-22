@@ -198,6 +198,61 @@ a:hover {
   }
 }
 
+/* Settings gear (desktop): a dark medallion on the brass bar echoing
+ * the hamburger pill. It carries data-route="settings", so the
+ * existing current-route marking lights it up like a tab. */
+.topnav .nav-gear {
+  /* Pinned to the bar's top-right corner, out of the tab flow entirely,
+   * so the tab row wraps exactly as before. */
+  position: absolute;
+  top: 14px;
+  right: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  line-height: 1;
+  text-decoration: none;
+  color: var(--brass-hi);
+  text-shadow: 0 0 10px rgba(255, 220, 130, 0.5);
+  background: linear-gradient(180deg, #2e2306, #171002);
+  border: 1px solid #171002;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 160, 0.35),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.topnav .nav-gear:hover {
+  color: #fff;
+}
+
+.topnav .nav-gear:focus-visible {
+  outline: 2px solid var(--engrave);
+  outline-offset: 2px;
+}
+
+.topnav .nav-gear[aria-current="page"] {
+  color: #1c1404;
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.5);
+  background: linear-gradient(180deg, #ffe9ad 0%, #e6c87a 55%, #c9a227 100%);
+  border-color: #2e2306;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.8),
+    inset 0 -2px 3px rgba(60, 44, 6, 0.35),
+    0 0 16px rgba(255, 222, 130, 0.85),
+    0 0 34px rgba(255, 210, 110, 0.35);
+  animation: lamp-glow 3.2s ease-in-out infinite;
+}
+
+/* Desktop: the gear replaces the Settings text tab. */
+.topnav .nav-links a[data-route="settings"] {
+  display: none;
+}
+
 /* Brass plates: the masthead and every panel are metal with
  * chiseled dark lettering — never brass type on dark. */
 .masthead {
@@ -2039,6 +2094,15 @@ body::after {
   .topnav .nav-links a[aria-current="page"] {
     animation: none;
   }
+
+  /* Mobile: the gear hides; Settings stays a text link in the menu. */
+  .topnav .nav-gear {
+    display: none;
+  }
+
+  .topnav .nav-links a[data-route="settings"] {
+    display: revert;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2056,6 +2120,10 @@ body::after {
   }
 
   .topnav .nav-links a[aria-current="page"] {
+    animation: none;
+  }
+
+  .topnav .nav-gear[aria-current="page"] {
     animation: none;
   }
 }
