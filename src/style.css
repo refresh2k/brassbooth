@@ -3632,6 +3632,17 @@ body::after {
   font-style: italic;
 }
 
+/* Specimen portraits: transparent PNGs, contained, softly grounded. */
+.remedy-img {
+  display: block;
+  width: min(100%, 280px);
+  height: auto;
+  max-height: 220px;
+  object-fit: contain;
+  margin: 0 auto 4px;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+
 /* Ritual section: numbered steps plus breathing + mindfulness. */
 .remedy-ritual {
   margin: 10px 0 0;
@@ -3847,6 +3858,16 @@ body::after {
 .rune-crystal-use {
   margin: 6px auto 0;
   max-width: 52ch;
+}
+
+.rune-crystal-img {
+  display: block;
+  width: min(60vw, 200px);
+  height: auto;
+  max-height: 180px;
+  object-fit: contain;
+  margin: 8px auto 0;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
 }
 
 /* Calendar day detail: the rune of the day as one compact row. */

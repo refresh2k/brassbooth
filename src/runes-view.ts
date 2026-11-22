@@ -5,6 +5,7 @@
  * draw is stored and the daily reading references it.
  */
 import { remedyById } from "./data/crystals-herbs";
+import { remedyImg } from "./remedy-art";
 import {
   drawDay,
   getDayDraw,
@@ -38,7 +39,14 @@ function renderDraw(host: HTMLElement, draw: DayDraw): void {
   const note = document.createElement("p");
   note.className = "hint";
   note.textContent = "Cast for today — your daily reading will speak of this draw.";
-  host.append(glyph, name, meaning, use, note);
+  // Companion crystal portrait; a missing file self-removes and the
+  // result reads exactly as before (see remedy-art.ts). Glyph untouched.
+  const crystalImg = remedyImg(
+    crystal.id,
+    `${crystal.name} specimen`,
+    "rune-crystal-img",
+  );
+  host.append(glyph, name, crystalImg, meaning, use, note);
 }
 
 export function mountRunesView(root: HTMLElement): void {

@@ -11,6 +11,7 @@ import {
   type Remedy,
   type RemedyKind,
 } from "./data/crystals-herbs";
+import { remedyImg } from "./remedy-art";
 
 const GROUPS: { kind: RemedyKind; label: string }[] = [
   { kind: "crystal", label: "Crystals" },
@@ -66,7 +67,14 @@ function remedyDetail(r: Remedy): HTMLDivElement {
   mindLead.textContent = "Mindfulness: ";
   mind.append(mindLead, r.ritual.mindfulness);
   ritual.append(ritualHead, steps, breath, mind);
-  detail.append(forLine, howLine, ritual);
+  // Specimen portrait first; a missing file self-removes and the
+  // detail reads exactly as before (see remedy-art.ts).
+  detail.append(
+    remedyImg(r.id, `${r.name} specimen`, "remedy-img"),
+    forLine,
+    howLine,
+    ritual,
+  );
   if (r.teaNote) {
     const tea = document.createElement("p");
     tea.className = "remedy-tea";
