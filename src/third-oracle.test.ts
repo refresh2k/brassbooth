@@ -80,6 +80,22 @@ describe("booth style selector dropdown", () => {
     expect(SETTINGS_VIEW).toContain("Booth style");
     expect(SETTINGS_VIEW).toContain("Three whole-page styles, same layout.");
   });
+
+  it("refreshes the bottom Style row on a live switch, no stale style", () => {
+    // The export section renders "Style: X" once; the change handler
+    // must rewrite it (plus the export JSON and preview) in place.
+    const handler = SETTINGS_VIEW.slice(
+      SETTINGS_VIEW.indexOf('querySelector<HTMLSelectElement>("#theme-select")'),
+    );
+    expect(handler).toContain("refreshExportedStyle?.()");
+    expect(SETTINGS_VIEW).toContain("refreshExportedStyle = () => {");
+    const refresh = SETTINGS_VIEW.slice(
+      SETTINGS_VIEW.indexOf("refreshExportedStyle = () => {"),
+    );
+    expect(refresh.slice(0, 400)).toContain("doc.theme = theme");
+    expect(refresh.slice(0, 400)).toContain("styleRow.textContent");
+    expect(refresh.slice(0, 400)).toContain("exportPreview.textContent");
+  });
 });
 
 describe("deck picker untouched", () => {

@@ -2319,7 +2319,7 @@ body::after {
     repeating-linear-gradient(100deg, rgba(255, 246, 220, 0.05) 0 1px, rgba(60, 44, 6, 0.05) 1px 3px),
     linear-gradient(165deg, #e3c46a 0%, #cfa92e 45%, #9a7a1c 100%);
   border: 1px solid rgba(46, 35, 6, 0.85);
-  border-radius: 12px;
+  border-radius: 999px;
   padding: 12px 14px;
   cursor: pointer;
   box-shadow:
@@ -2374,7 +2374,7 @@ body::after {
     linear-gradient(165deg, #e3c46a 0%, #cfa92e 45%, #9a7a1c 100%);
   border: 1px solid rgba(46, 35, 6, 0.85);
   border-top-color: rgba(46, 35, 6, 0.5);
-  border-radius: 0 0 12px 12px;
+  border-radius: 0 0 18px 18px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
@@ -2415,6 +2415,12 @@ body::after {
 
 .deck-menu .deck-card.current .deck-name::after {
   content: " ✓";
+}
+
+/* The last row follows the menu's rounded bottom corners. */
+.deck-menu .deck-card:last-child {
+  border-bottom-left-radius: 18px;
+  border-bottom-right-radius: 18px;
 }
 
 /* Ouija board: dark scrying glass in a brass frame. */

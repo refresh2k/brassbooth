@@ -894,23 +894,61 @@ table.positions tr.sel td {
   opacity: 0.8;
 }
 
-/* Unified deck menu: trigger and panel share the brushed brass. */
-.deck-toggle {
+/* One family look for every dropdown: the deck trigger, the oracle
+ * select, and the booth style select share this brass-ingot closed
+ * treatment — pill-rounded like the gold buttons. The selects keep
+ * their native popups (OS-rendered); only the closed control joins. */
+.deck-toggle,
+#oracle-select,
+#theme-select {
+  width: 100%;
   color: var(--bg-inset-dial);
   text-shadow: 0 1px 0 color-mix(in srgb, var(--ink-brass-bright) 45%, transparent);
   background: var(--grad-brushed-brass);
   border: 1px solid var(--metal-brass-dark);
-  border-radius: 3px;
+  border-radius: 999px;
   box-shadow: var(--shadow-heavy-cast);
+  font-family: var(--font-arcana-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 12px 14px;
+  cursor: pointer;
 }
 
-.deck-toggle:hover {
+.deck-toggle:hover,
+#oracle-select:hover,
+#theme-select:hover {
   filter: brightness(1.1);
   box-shadow: var(--shadow-heavy-cast), 0 0 18px color-mix(in srgb, var(--metal-brass-light) 45%, transparent);
 }
 
-.deck-toggle:focus-visible {
+.deck-toggle:focus-visible,
+#oracle-select:focus-visible,
+#theme-select:focus-visible {
   outline: 2px solid var(--metal-brass-light);
+}
+
+/* Native arrow off: the selects draw the same dark chevron the deck
+ * trigger shows, layered over the shared brass. */
+#oracle-select,
+#theme-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 42px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23241a05' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"), var(--grad-brushed-brass);
+  background-repeat: no-repeat;
+  background-position: right 16px center, 0 0;
+  background-size: 12px 8px, auto;
+}
+
+/* Phone type guard: selects keep 17px so iOS never zooms on focus. */
+@media (max-width: 560px) {
+  #oracle-select,
+  #theme-select {
+    font-size: 17px;
+  }
 }
 
 .deck-toggle[aria-expanded="true"] {
@@ -929,7 +967,7 @@ table.positions tr.sel td {
   background: var(--grad-brushed-brass);
   border: 1px solid var(--metal-brass-dark);
   border-top-color: color-mix(in srgb, var(--metal-brass-dark) 60%, transparent);
-  border-radius: 0 0 3px 3px;
+  border-radius: 0 0 18px 18px;
   box-shadow: var(--shadow-heavy-cast), 0 0 22px color-mix(in srgb, var(--metal-brass-light) 35%, transparent);
 }
 
@@ -960,6 +998,12 @@ table.positions tr.sel td {
   background: color-mix(in srgb, var(--ink-brass-bright) 22%, transparent);
   filter: none;
   box-shadow: inset 3px 0 0 var(--bg-inset-dial);
+}
+
+/* The last row follows the menu's rounded bottom corners. */
+.deck-menu .deck-card:last-child {
+  border-bottom-left-radius: 18px;
+  border-bottom-right-radius: 18px;
 }
 
 /* Interview thread: booth lines on brass wash, yours in dark wells. */

@@ -189,6 +189,10 @@ export function mountSettingsView(
   // blurb shows under the select. The style applies live; no
   // re-mount, no state lost.
   let theme: ThemeId = getTheme();
+  // The export section below renders the style once at mount; this
+  // hook refreshes it (row + JSON + preview) on every live switch so
+  // the page bottom never shows the previous style.
+  let refreshExportedStyle: (() => void) | null = null;
   const themeSelect =
     root.querySelector<HTMLSelectElement>("#theme-select")!;
   const themeBlurb = root.querySelector("#theme-blurb")!;
@@ -209,6 +213,7 @@ export function mountSettingsView(
     applyTheme(theme);
     themeBlurb.textContent =
       THEMES.find((t) => t.id === theme)?.blurb ?? "";
+    refreshExportedStyle?.();
   });
 
   // Cloud mode is Strict inverted: checked means localOnly is false.
@@ -235,10 +240,11 @@ export function mountSettingsView(
   const exportError = root.querySelector("#export-error")!;
   let exportText = "";
 
-  function row(label: string, value: string): void {
+  function row(label: string, value: string): HTMLLIElement {
     const li = document.createElement("li");
     li.textContent = `${label}: ${value}`;
     exportList.append(li);
+    return li;
   }
 
   void (async () => {
@@ -285,8 +291,17 @@ export function mountSettingsView(
         `cloud ${prefs.localOnly ? "off" : "on"} · voice ${prefs.roast ? "roast" : "normal"}`,
       );
       row("Deck", getDeck());
-      row("Style", getTheme());
+      const styleRow = row("Style", getTheme());
       exportPreview.textContent = exportText;
+      // Live style switches rewrite the exported style in place. A
+      // switch before this load finishes needs no refresh: the rows
+      // above already read the persisted new value.
+      refreshExportedStyle = () => {
+        doc.theme = theme;
+        exportText = JSON.stringify(doc, null, 2);
+        exportPreview.textContent = exportText;
+        styleRow.textContent = `Style: ${theme}`;
+      };
     } catch (err) {
       exportError.textContent = `Could not read local data: ${String(err)}`;
       exportPreview.textContent = "";

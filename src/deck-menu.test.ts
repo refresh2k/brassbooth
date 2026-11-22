@@ -51,7 +51,7 @@ describe("deck menu unified look", () => {
   it("fuses the open trigger to the panel, no gap", () => {
     expect(STYLE).toContain('.deck-toggle[aria-expanded="true"]');
     expect(STYLE).toContain("border-bottom-left-radius: 0");
-    expect(STYLE).toContain("border-radius: 0 0 12px 12px");
+    expect(STYLE).toContain("border-radius: 0 0 18px 18px");
     expect(STYLE).toContain("top: calc(100% - 1px)");
   });
 
@@ -78,14 +78,56 @@ describe("deck menu unified look", () => {
   });
 
   it("shares the brushed brass in the grimoire layer", () => {
-    for (const sel of [".deck-toggle {", ".deck-menu {"]) {
-      const block = LAYER.slice(LAYER.indexOf(sel));
-      expect(block).toContain("var(--grad-brushed-brass)");
-    }
+    // The trigger rule is shared with the two native selects now, so
+    // the selector list starts ".deck-toggle," instead of ending "{".
+    const triggerBlock = LAYER.slice(LAYER.indexOf(".deck-toggle,"));
+    expect(triggerBlock).toContain("var(--grad-brushed-brass)");
+    const menuBlock = LAYER.slice(LAYER.indexOf(".deck-menu {"));
+    expect(menuBlock).toContain("var(--grad-brushed-brass)");
     const rowBlock = LAYER.slice(LAYER.indexOf(".deck-menu .deck-card {"));
     expect(rowBlock).toContain("background: transparent");
     expect(LAYER).toContain(".deck-menu .deck-card + .deck-card");
     expect(LAYER).toContain(".deck-menu .deck-card.current");
+  });
+
+  it("gives every dropdown one shared pill-rounded treatment", () => {
+    // One rule set names all three closed controls.
+    const shared = LAYER.slice(LAYER.indexOf(".deck-toggle,"));
+    const sharedBlock = shared.slice(0, shared.indexOf("}"));
+    expect(sharedBlock).toContain("#oracle-select");
+    expect(sharedBlock).toContain("#theme-select");
+    expect(sharedBlock).toContain("var(--grad-brushed-brass)");
+    expect(sharedBlock).toContain("border-radius: 999px");
+    // Same shared treatment for hover and keyboard focus.
+    expect(LAYER).toContain(".deck-toggle:hover,\n#oracle-select:hover,");
+    expect(LAYER).toContain(".deck-toggle:focus-visible,\n#oracle-select:focus-visible,");
+  });
+
+  it("rounds the menu and its rows, no boxy corners", () => {
+    expect(LAYER).toContain("border-radius: 0 0 18px 18px");
+    for (const css of [STYLE, LAYER]) {
+      expect(css).toContain(".deck-menu .deck-card:last-child");
+    }
+    const lastRow = LAYER.slice(LAYER.indexOf(".deck-menu .deck-card:last-child"));
+    expect(lastRow).toContain("border-bottom-left-radius: 18px");
+    expect(lastRow).toContain("border-bottom-right-radius: 18px");
+    expect(STYLE).not.toContain("border-radius: 0 0 12px 12px");
+  });
+
+  it("draws the selects a matching chevron over the brass", () => {
+    const chevron = LAYER.slice(LAYER.indexOf("Native arrow off"));
+    expect(chevron.slice(0, 1100)).toContain("appearance: none");
+    expect(chevron.slice(0, 1100)).toContain("data:image/svg+xml");
+    expect(chevron.slice(0, 1100)).toContain("var(--grad-brushed-brass)");
+    // Phone type guard: selects keep 17px so iOS never zooms.
+    const guard = LAYER.slice(LAYER.indexOf("@media (max-width: 560px)"));
+    expect(guard).toContain("#theme-select");
+    expect(guard.slice(0, 200)).toContain("font-size: 17px");
+  });
+
+  it("pins the selects dark-on-gold in classic", () => {
+    expect(THEMES).toContain('html[data-theme="classic"] #oracle-select,');
+    expect(THEMES).toContain('html[data-theme="classic"] #theme-select {');
   });
 
   it("pins the trigger dark-on-gold in classic", () => {
