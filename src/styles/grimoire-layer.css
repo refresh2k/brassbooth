@@ -895,12 +895,14 @@ table.positions tr.sel td {
 }
 
 /* One family look for every dropdown: the deck trigger, the oracle
- * select, and the booth style select share this brass-ingot closed
- * treatment — pill-rounded like the gold buttons. The selects keep
- * their native popups (OS-rendered); only the closed control joins. */
+ * select, the booth style select, and the diary mood combobox share
+ * this brass-ingot closed treatment — pill-rounded like the gold
+ * buttons. The selects keep their native popups (OS-rendered); only
+ * the closed control joins. */
 .deck-toggle,
 #oracle-select,
-#theme-select {
+#theme-select,
+#d-mood {
   width: 100%;
   color: var(--bg-inset-dial);
   text-shadow: 0 1px 0 color-mix(in srgb, var(--ink-brass-bright) 45%, transparent);
@@ -919,14 +921,16 @@ table.positions tr.sel td {
 
 .deck-toggle:hover,
 #oracle-select:hover,
-#theme-select:hover {
+#theme-select:hover,
+#d-mood:hover {
   filter: brightness(1.1);
   box-shadow: var(--shadow-heavy-cast), 0 0 18px color-mix(in srgb, var(--metal-brass-light) 45%, transparent);
 }
 
 .deck-toggle:focus-visible,
 #oracle-select:focus-visible,
-#theme-select:focus-visible {
+#theme-select:focus-visible,
+#d-mood:focus-visible {
   outline: 2px solid var(--metal-brass-light);
 }
 
@@ -946,9 +950,22 @@ table.positions tr.sel td {
 /* Phone type guard: selects keep 17px so iOS never zooms on focus. */
 @media (max-width: 560px) {
   #oracle-select,
-  #theme-select {
+  #theme-select,
+  #d-mood {
     font-size: 17px;
   }
+}
+
+/* The mood box is a type-or-pick combobox: it wears the shared brass
+ * ingot above, but keeps a text cursor and a dark placeholder so free
+ * typing stays readable. The native datalist arrow is left alone. */
+#d-mood {
+  cursor: text;
+}
+
+#d-mood::placeholder {
+  color: var(--bg-inset-dial);
+  opacity: 0.65;
 }
 
 .deck-toggle[aria-expanded="true"] {

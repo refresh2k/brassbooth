@@ -52,9 +52,9 @@ export function mountDiaryView(root: HTMLElement): void {
       </label>
       <label class="span">Mood
         <input id="d-mood" type="text" maxlength="60" autocomplete="off"
-          placeholder="How does today feel?" />
+          placeholder="How does today feel?" list="d-mood-list" />
+        <datalist id="d-mood-list"></datalist>
       </label>
-      <div class="chips span" id="d-mood-chips" role="group" aria-label="Mood suggestions"></div>
       <label class="span">Words
         <textarea id="d-text" rows="5" placeholder="A few honest lines…"></textarea>
       </label>
@@ -75,18 +75,11 @@ export function mountDiaryView(root: HTMLElement): void {
   const form = root.querySelector<HTMLFormElement>("#diary-form")!;
   const dateInput = root.querySelector<HTMLInputElement>("#d-date")!;
   const moodInput = root.querySelector<HTMLInputElement>("#d-mood")!;
-  const moodChips = root.querySelector("#d-mood-chips")!;
+  const moodList = root.querySelector<HTMLDataListElement>("#d-mood-list")!;
   for (const m of MOODS) {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "ghost chip";
-    chip.textContent = m;
-    chip.addEventListener("click", () => {
-      moodInput.value = m;
-      moodInput.focus();
-      updatePick();
-    });
-    moodChips.append(chip);
+    const option = document.createElement("option");
+    option.value = m;
+    moodList.append(option);
   }
   const textInput = root.querySelector<HTMLTextAreaElement>("#d-text")!;
   const savedNote = root.querySelector("#diary-saved")!;
