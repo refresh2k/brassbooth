@@ -242,6 +242,48 @@ export function savePrefs(prefs: Prefs): Promise<void> {
   return kvPut(PREFS_KEY, prefs);
 }
 
+/** Which card back renders everywhere a back appears. */
+export type ActiveBack = "custom" | "deck";
+
+const CUSTOM_BACK_KEY = "custom-card-back";
+const ACTIVE_BACK_KEY = "active-back";
+
+/**
+ * The saved custom back as a data URL, or null when the user never
+ * saved one (or deleted it). IndexedDB holds the bytes — far too big
+ * for localStorage — so a saved back survives reloads and renders
+ * with no network at all.
+ */
+export function getCustomBackImage(): Promise<string | null> {
+  return kvGet<string>(CUSTOM_BACK_KEY);
+}
+
+/** Persist a generated back. Does not change which back is active. */
+export function saveCustomBackImage(dataUrl: string): Promise<void> {
+  return kvPut(CUSTOM_BACK_KEY, dataUrl);
+}
+
+/**
+ * Delete the saved custom back and fall back to deck backs, so the
+ * store can never strand `active` on an image that is gone.
+ */
+export function deleteCustomBackImage(): Promise<void> {
+  return kvDelete(CUSTOM_BACK_KEY)
+    .then(() => kvPut(ACTIVE_BACK_KEY, "deck"))
+    .then(() => undefined);
+}
+
+/** Which back is active. Defaults to the deck back. */
+export function getActiveBack(): Promise<ActiveBack> {
+  return kvGet<ActiveBack>(ACTIVE_BACK_KEY).then((v) =>
+    v === "custom" ? "custom" : "deck",
+  );
+}
+
+export function setActiveBack(which: ActiveBack): Promise<void> {
+  return kvPut(ACTIVE_BACK_KEY, which);
+}
+
 export function newTurnId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID();

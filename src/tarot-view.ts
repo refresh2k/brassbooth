@@ -11,6 +11,7 @@ import {
 } from "./deck";
 import { tarotMeaning } from "./data/tarot-meanings";
 import { assertCloudAllowed, cloudGenerate, friendlyCloudError } from "./cloud";
+import { backSrc } from "./card-back";
 import {
   backArt,
   DECKS,
@@ -188,6 +189,12 @@ export function mountTarotView(root: HTMLElement): void {
       const backImg = document.createElement("img");
       backImg.className = "card-face card-back-img";
       backImg.src = backArt(deck);
+      // Shared resolution: a saved custom back swaps in when active
+      // (local read, no network); the deck back stands otherwise and
+      // this line can never break the spread.
+      void backSrc(deck).then((src) => {
+        backImg.src = src;
+      });
       backImg.alt = "";
       const front = document.createElement("img");
       front.className =

@@ -12,6 +12,7 @@ import {
   type Card,
 } from "./deck";
 import { backArt, getDeck, resolveArt } from "./decks";
+import { backSrc } from "./card-back";
 import { tarotMeaning } from "./data/tarot-meanings";
 import { isFirebaseConfigured } from "./firebase";
 import {
@@ -435,6 +436,12 @@ export function mountInterviewView(
         const backImg = document.createElement("img");
         backImg.className = "card-face card-back-img";
         backImg.src = backArt(deck);
+        // Same shared resolution as the tarot spread (covers the
+        // deal-in too): custom back swaps in when active, deck back
+        // otherwise, and this line can never break the card pick.
+        void backSrc(deck).then((src) => {
+          backImg.src = src;
+        });
         backImg.alt = "";
         const front = document.createElement("img");
         front.className =

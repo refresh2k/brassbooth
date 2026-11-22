@@ -7,19 +7,30 @@ import { isFirebaseConfigured } from "./firebase";
 import { checkNanoAvailability } from "./nano";
 import { mountVoiceToggle } from "./voice-toggle";
 import {
+  backSrc,
+  CARD_BACK_PROMPT_MAX,
+  tryGeneratePreview,
+} from "./card-back";
+import {
   clearBirthData,
   clearBirthMoment,
   clearSummary,
   clearTurns,
+  deleteCustomBackImage,
+  getActiveBack,
   getBirthData,
   getBirthMoment,
+  getCustomBackImage,
   getDiaryEntries,
   getPrefs,
   getSummary,
   getTurns,
+  saveCustomBackImage,
   savePrefs,
+  setActiveBack,
+  type ActiveBack,
 } from "./store";
-import { getDeck } from "./decks";
+import { DECKS, getDeck } from "./decks";
 import { applyTheme, getTheme, setTheme, THEMES, type ThemeId } from "./theme";
 
 export function mountSettingsView(
@@ -72,6 +83,38 @@ export function mountSettingsView(
     grimoire booth; Witchy is deep forest green and gold; Classic is
     parchment, deep reds, and classic gold.</p>
     <div class="deck-row theme-row" id="theme-row"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-cardback">
+    <h2 id="h-cardback">Card back</h2>
+    <p>Don't like the deck backs? Describe the one you want and the
+    Booth generates it. A saved custom back replaces the deck backs
+    everywhere — the tarot spread and the interview card pick — and
+    stays on this device, working offline.</p>
+    <div class="card-back-current">
+      <img id="card-back-current" alt="Current card back" />
+      <p class="card-back-state" id="card-back-state">Loading…</p>
+    </div>
+    <label class="card-back-label" for="card-back-prompt">Describe your card back…</label>
+    <input id="card-back-prompt" type="text" autocomplete="off"
+      placeholder="Describe your card back…" maxlength="${CARD_BACK_PROMPT_MAX}" />
+    <div class="row">
+      <button type="button" class="gold" id="btn-card-back-generate">Generate</button>
+    </div>
+    <div id="card-back-preview-wrap" class="hidden">
+      <img id="card-back-preview" alt="Generated card back preview" />
+      <div class="row">
+        <button type="button" class="gold" id="btn-card-back-use">Use this back</button>
+        <button type="button" class="ghost" id="btn-card-back-regen">Regenerate</button>
+        <button type="button" class="ghost" id="btn-card-back-discard">Discard</button>
+      </div>
+    </div>
+    <div class="row hidden" id="card-back-saved-row">
+      <button type="button" class="ghost hidden" id="btn-card-back-custom">Use custom back</button>
+      <button type="button" class="ghost hidden" id="btn-card-back-deck">Use deck back instead</button>
+      <button type="button" class="ghost hidden" id="btn-card-back-delete">Delete custom back</button>
+    </div>
+    <p class="form-error" id="card-back-error" role="alert"></p>
   </section>
 
   <section class="panel" aria-labelledby="h-export">
@@ -261,6 +304,191 @@ export function mountSettingsView(
       exportError.textContent = `Export failed: ${String(err)}`;
     }
   });
+
+  // Custom card back: describe → generate → preview (use /
+  // regenerate / discard); a saved custom back toggles against the
+  // deck back and can be deleted. Generation never touches stored
+  // state — only "Use this back" writes — so a failure changes
+  // nothing and the section just shows the plain error.
+  const backCurrent = root.querySelector<HTMLImageElement>("#card-back-current")!;
+  const backState = root.querySelector("#card-back-state")!;
+  const backPrompt = root.querySelector<HTMLInputElement>("#card-back-prompt")!;
+  const btnGenerate = root.querySelector<HTMLButtonElement>("#btn-card-back-generate")!;
+  const previewWrap = root.querySelector("#card-back-preview-wrap")!;
+  const backPreview = root.querySelector<HTMLImageElement>("#card-back-preview")!;
+  const btnUse = root.querySelector<HTMLButtonElement>("#btn-card-back-use")!;
+  const btnRegen = root.querySelector<HTMLButtonElement>("#btn-card-back-regen")!;
+  const btnDiscard = root.querySelector<HTMLButtonElement>("#btn-card-back-discard")!;
+  const savedRow = root.querySelector("#card-back-saved-row")!;
+  const btnCustom = root.querySelector<HTMLButtonElement>("#btn-card-back-custom")!;
+  const btnDeck = root.querySelector<HTMLButtonElement>("#btn-card-back-deck")!;
+  const btnDelete = root.querySelector<HTMLButtonElement>("#btn-card-back-delete")!;
+  const backError = root.querySelector("#card-back-error")!;
+
+  let backActive: ActiveBack = "deck";
+  let backSaved: string | null = null;
+  let backPreviewUrl: string | null = null;
+  let backBusy = false;
+
+  function deckName(): string {
+    return DECKS.find((d) => d.id === getDeck())?.name ?? "deck";
+  }
+
+  function renderBackSection(): void {
+    backState.textContent =
+      backActive === "custom" && backSaved
+        ? "Custom back — showing everywhere."
+        : `Deck back — ${deckName()}.`;
+    previewWrap.classList.toggle("hidden", backPreviewUrl === null);
+    if (backPreviewUrl) backPreview.src = backPreviewUrl;
+    const hasSaved = backSaved !== null;
+    savedRow.classList.toggle("hidden", !hasSaved);
+    btnCustom.classList.toggle("hidden", !(hasSaved && backActive !== "custom"));
+    btnDeck.classList.toggle("hidden", !(hasSaved && backActive === "custom"));
+    btnDelete.classList.toggle("hidden", !hasSaved);
+    const canGenerate = !backBusy && backPrompt.value.trim().length > 0;
+    btnGenerate.disabled = !canGenerate;
+    btnGenerate.textContent = backBusy ? "Generating…" : "Generate";
+    btnRegen.disabled = backBusy;
+    btnUse.disabled = backBusy;
+    btnDiscard.disabled = backBusy;
+  }
+
+  function refreshBackThumb(): void {
+    const deck = getDeck();
+    void backSrc(deck).then((src) => {
+      if (!root.isConnected) return;
+      backCurrent.src = src;
+    });
+  }
+
+  // One generation per tap: the busy flag is set synchronously in the
+  // handler, so a double-tap cannot fire a second request.
+  async function runGeneration(): Promise<void> {
+    if (backBusy) return;
+    const description = backPrompt.value.trim();
+    if (!description) {
+      backError.textContent = "Describe your card back first.";
+      return;
+    }
+    backBusy = true;
+    backError.textContent = "";
+    renderBackSection();
+    const result = await tryGeneratePreview(description);
+    if (!root.isConnected) return;
+    backBusy = false;
+    if (result.ok) {
+      backPreviewUrl = result.url;
+    } else {
+      backError.textContent = result.error;
+    }
+    renderBackSection();
+  }
+
+  backPrompt.addEventListener("input", () => {
+    backError.textContent = "";
+    renderBackSection();
+  });
+  btnGenerate.addEventListener("click", () => void runGeneration());
+  btnRegen.addEventListener("click", () => void runGeneration());
+  btnDiscard.addEventListener("click", () => {
+    backPreviewUrl = null;
+    backError.textContent = "";
+    renderBackSection();
+  });
+  btnUse.addEventListener("click", () => {
+    if (!backPreviewUrl || backBusy) return;
+    const url = backPreviewUrl;
+    backBusy = true;
+    renderBackSection();
+    void saveCustomBackImage(url)
+      .then(() => setActiveBack("custom"))
+      .then(() => {
+        if (!root.isConnected) return;
+        backBusy = false;
+        backSaved = url;
+        backActive = "custom";
+        backPreviewUrl = null;
+        backPrompt.value = "";
+        refreshBackThumb();
+        renderBackSection();
+      })
+      .catch((err: unknown) => {
+        if (!root.isConnected) return;
+        backBusy = false;
+        backError.textContent = `Couldn't save that back: ${String(err)}`;
+        renderBackSection();
+      });
+  });
+  btnDeck.addEventListener("click", () => {
+    if (backBusy) return;
+    backBusy = true;
+    renderBackSection();
+    void setActiveBack("deck")
+      .then(() => {
+        if (!root.isConnected) return;
+        backBusy = false;
+        backActive = "deck";
+        refreshBackThumb();
+        renderBackSection();
+      })
+      .catch((err: unknown) => {
+        if (!root.isConnected) return;
+        backBusy = false;
+        backError.textContent = `Couldn't switch backs: ${String(err)}`;
+        renderBackSection();
+      });
+  });
+  btnCustom.addEventListener("click", () => {
+    if (backBusy || !backSaved) return;
+    backBusy = true;
+    renderBackSection();
+    void setActiveBack("custom")
+      .then(() => {
+        if (!root.isConnected) return;
+        backBusy = false;
+        backActive = "custom";
+        refreshBackThumb();
+        renderBackSection();
+      })
+      .catch((err: unknown) => {
+        if (!root.isConnected) return;
+        backBusy = false;
+        backError.textContent = `Couldn't switch backs: ${String(err)}`;
+        renderBackSection();
+      });
+  });
+  btnDelete.addEventListener("click", () => {
+    if (backBusy) return;
+    backBusy = true;
+    renderBackSection();
+    void deleteCustomBackImage()
+      .then(() => {
+        if (!root.isConnected) return;
+        backBusy = false;
+        backSaved = null;
+        backActive = "deck";
+        refreshBackThumb();
+        renderBackSection();
+      })
+      .catch((err: unknown) => {
+        if (!root.isConnected) return;
+        backBusy = false;
+        backError.textContent = `Couldn't delete that back: ${String(err)}`;
+        renderBackSection();
+      });
+  });
+
+  void Promise.all([getActiveBack(), getCustomBackImage()]).then(
+    ([active, saved]) => {
+      if (!root.isConnected) return;
+      backActive = active;
+      backSaved = saved;
+      refreshBackThumb();
+      renderBackSection();
+    },
+  );
+  renderBackSection();
 
   const resetButton = root.querySelector<HTMLButtonElement>("#btn-reset")!;
   let resetArmed = false;
