@@ -7,6 +7,7 @@
  * IN_CLOUD badge on the result.
  */
 import { InferenceMode, getGenerativeModel } from "firebase/ai";
+import { cleanGeneratedText } from "./clean-text";
 import { getFirebase } from "./firebase";
 import { getPrefs, type BirthData } from "./store";
 import { findLeaks } from "./summary";
@@ -14,7 +15,7 @@ import { findLeaks } from "./summary";
 export const FLASH_MODEL = "gemini-3.5-flash-lite";
 /**
  * Pro attempt for full chart readings, falling back to Flash openly
- * (billing, access, and not-found errors all match isBillingOrAccess).
+ * on ANY Pro failure — billing, fetch, timeout, or anything else.
  * Note: gemini-3.8-flash 500s on the v1beta AI Logic route as of Nov
  * 2026 despite being docs-current — do not switch to it untested.
  */
@@ -36,7 +37,9 @@ export class StrictModeError extends Error {
 
 /**
  * Human-readable cloud errors. Quota exhaustion becomes a plain
- * sentence with the reset wait; everything else passes through.
+ * sentence with the reset wait; timeouts and fetch/network failures
+ * become plain sentences too. Raw SDK URLs and "(AI/...)" strings
+ * never reach the UI; anything else passes through.
  */
 export function friendlyCloudError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
@@ -49,6 +52,16 @@ export function friendlyCloudError(err: unknown): string {
       `Free daily quota spent — resets in ${wait}. ` +
       "On-device features (interview, summary, reflection, palm, chart, calendar) keep working."
     );
+  }
+  if (err instanceof CloudTimeoutError || /\btimed?\s?out\b/i.test(msg)) {
+    return "The reading took too long and timed out — check your connection and try again.";
+  }
+  if (
+    /failed to fetch|fetch-error|error fetching from|firebasevertexai|generatecontent|\(AI\/|network|load failed|high demand|\[50[023]\]|https?:\/\//i.test(
+      msg,
+    )
+  ) {
+    return "Couldn't reach the reading service — check your connection and try again.";
   }
   return msg;
 }
@@ -79,7 +92,28 @@ export function assertNoLeaks(
   if (leaks.length > 0) throw new LeakyInputError(leaks);
 }
 
-async function generate(
+/** Raised when a generation attempt outlasts the client-side cap. */
+export class CloudTimeoutError extends Error {
+  constructor(ms: number) {
+    super(`Cloud generation timed out after ${Math.round(ms / 1000)}s`);
+    this.name = "CloudTimeoutError";
+  }
+}
+
+/**
+ * Client-side cap for EVERY generation attempt: the Firebase AI
+ * Logic web SDK takes no abort signal, so a lost race abandons the
+ * attempt and raises CloudTimeoutError. No view keeps a spinner
+ * past this cap.
+ */
+export const GENERATE_TIMEOUT_MS = 45_000;
+
+type FetchContent = (
+  modelId: string,
+  input: string,
+) => Promise<CloudReading>;
+
+async function sdkFetchContent(
   modelId: string,
   input: string,
 ): Promise<CloudReading> {
@@ -94,6 +128,43 @@ async function generate(
     inferenceSource: result.response.inferenceSource ?? "unknown",
     model: modelId,
   };
+}
+
+// Test hooks: fake the SDK boundary and shorten the cap. Null (the
+// default) runs the real SDK call with the real 45s cap.
+let fetchForTests: FetchContent | null = null;
+let timeoutForTests: number | null = null;
+
+/** @internal */
+export function __setCloudFetchForTests(fn: FetchContent | null): void {
+  fetchForTests = fn;
+}
+
+/** @internal */
+export function __setCloudTimeoutForTests(ms: number | null): void {
+  timeoutForTests = ms;
+}
+
+async function generate(
+  modelId: string,
+  input: string,
+): Promise<CloudReading> {
+  const fetch = fetchForTests ?? sdkFetchContent;
+  const ms = timeoutForTests ?? GENERATE_TIMEOUT_MS;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const reading = await Promise.race([
+      fetch(modelId, input),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new CloudTimeoutError(ms)), ms);
+      }),
+    ]);
+    // Single choke point: every cloud surface is cleaned at the
+    // source, including text later spoken by TTS from this result.
+    return { ...reading, text: cleanGeneratedText(reading.text) };
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 export interface CloudOptions {
@@ -115,16 +186,14 @@ export async function cloudGenerate(
   return generate(opts.model ?? FLASH_MODEL, input);
 }
 
-function isBillingOrAccess(err: unknown): boolean {
-  return /billing|blaze|permission|forbidden|403|not.?found|404/i.test(
-    String(err),
-  );
-}
-
 /**
  * Full chart reading: Pro when the project allows it, Flash otherwise.
  * Pro needs Blaze billing; Spark projects fall back openly and the UI
- * says which model wrote the reading.
+ * says which model wrote the reading. ANY Pro failure falls back —
+ * billing/access, fetch/network, timeout, or anything else the SDK
+ * throws — because Flash is the known-good path. If the Flash attempt
+ * also fails, ITS error surfaces. The leak screen runs first and is
+ * unaffected.
  */
 export async function cloudGeneratePro(
   input: string,
@@ -134,8 +203,7 @@ export async function cloudGeneratePro(
   try {
     const reading = await generate(PRO_MODEL, input);
     return { ...reading, fellBack: false };
-  } catch (err) {
-    if (!isBillingOrAccess(err)) throw err;
+  } catch {
     const reading = await generate(FLASH_MODEL, input);
     return { ...reading, fellBack: true };
   }

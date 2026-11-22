@@ -11,6 +11,7 @@ import {
 } from "./deck";
 import { tarotMeaning } from "./data/tarot-meanings";
 import { assertCloudAllowed, cloudGenerate, friendlyCloudError } from "./cloud";
+import { cleanGeneratedText } from "./clean-text";
 import { backSrc } from "./card-back";
 import {
   backArt,
@@ -339,7 +340,7 @@ export function mountTarotView(root: HTMLElement): void {
       });
       tarotBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
       tarotModel.textContent = reading.model;
-      tarotText.textContent = reading.text;
+      tarotText.textContent = cleanGeneratedText(reading.text);
       await saveReading({
         type: "tarot",
         title: `Tarot ${todayISO()}: ${cards.map((c) => cardDisplayName(c)).join(" · ")}`,
@@ -376,7 +377,7 @@ export function mountTarotView(root: HTMLElement): void {
       body.className = "diary-body";
       body.hidden = true;
       const full = document.createElement("p");
-      full.textContent = r.text;
+      full.textContent = cleanGeneratedText(r.text);
       body.append(full);
       head.addEventListener("click", () => {
         body.hidden = !body.hidden;

@@ -10,6 +10,7 @@ import {
   moonGlyph,
   type DaySky,
 } from "./calendar";
+import { cleanGeneratedText } from "./clean-text";
 import { isFirebaseConfigured } from "./firebase";
 import { runeForDate } from "./data/runes";
 import { listRecentReadings, type Reading } from "./readings";
@@ -185,7 +186,7 @@ export function mountCalendarView(root: HTMLElement): void {
         head.textContent = `${r.type} — ${r.title}`;
         const full = document.createElement("p");
         full.hidden = true;
-        full.textContent = r.text;
+        full.textContent = cleanGeneratedText(r.text);
         head.addEventListener("click", () => {
           full.hidden = !full.hidden;
         });

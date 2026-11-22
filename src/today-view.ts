@@ -3,6 +3,7 @@
  * summary + computed transits), moon phase, transit note, history.
  */
 import { assertCloudAllowed, cloudGenerate, friendlyCloudError } from "./cloud";
+import { cleanGeneratedText } from "./clean-text";
 import {
   isRoughReading,
   recommendRemedy,
@@ -87,7 +88,7 @@ export function mountTodayView(root: HTMLElement): void {
     title.textContent = `Horoscope · ${readingDate(r)}`;
     badge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
     modelNote.textContent = r.model;
-    text.textContent = r.text;
+    text.textContent = cleanGeneratedText(r.text);
     // Rune-pouch tie-in: today's cast rides under the reading.
     const stored = getDayDraw(readingDate(r));
     drawLine.textContent = stored ? `Today's cast — ${drawNote(stored)}` : "";
@@ -115,12 +116,12 @@ export function mountTodayView(root: HTMLElement): void {
       const head = document.createElement("button");
       head.type = "button";
       head.className = "diary-head";
-      head.textContent = `${readingDate(r)} — ${r.text.slice(0, 80)}…`;
+      head.textContent = `${readingDate(r)} — ${cleanGeneratedText(r.text).slice(0, 80)}…`;
       const body = document.createElement("div");
       body.className = "diary-body";
       body.hidden = true;
       const full = document.createElement("p");
-      full.textContent = r.text;
+      full.textContent = cleanGeneratedText(r.text);
       const view = document.createElement("button");
       view.type = "button";
       view.className = "ghost";

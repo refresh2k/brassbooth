@@ -5,6 +5,7 @@ import {
   cloudGeneratePro,
   friendlyCloudError,
 } from "./cloud";
+import { cleanGeneratedText } from "./clean-text";
 
 import {
   computeChart,
@@ -378,7 +379,7 @@ export function mountChartView(root: HTMLElement): void {
       }
       badge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
       modelNote.textContent = r.model;
-      interpText.textContent = r.text;
+      interpText.textContent = cleanGeneratedText(r.text);
     }
 
     function showCloudLink(): void {
@@ -476,7 +477,7 @@ export function mountChartView(root: HTMLElement): void {
     fullBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
     fullModel.textContent =
       r.model + (fellBack ? " (Pro needs Blaze billing — Flash wrote this)" : "");
-    fullText.textContent = r.text;
+    fullText.textContent = cleanGeneratedText(r.text);
   }
 
   async function runFull(sel: NatalChart): Promise<void> {

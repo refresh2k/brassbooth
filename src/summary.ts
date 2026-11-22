@@ -3,6 +3,7 @@
  * The summary is the ONLY thing that ever leaves the device — the scanner
  * guards it against identifying fragments before approval.
  */
+import { NO_STAGE_DIRECTIONS } from "./clean-text";
 import type { BirthData, DiaryEntry } from "./store";
 
 /**
@@ -24,7 +25,8 @@ export const SUMMARY_PROMPT =
   "receive them. If the answers are too brief to profile deeply, write " +
   "gentle general bullets (e.g. a guarded mood, keeping things light) " +
   "rather than inventing specifics. Use plain English with no " +
-  "mechanical sound effects.";
+  "mechanical sound effects. Write only the summary bullets — no " +
+  "stage directions, no sound effects, no asterisk or bracketed asides.";
 
 const MAX_INPUT_CHARS = 2000;
 
@@ -50,7 +52,9 @@ export function reflectionPrompt(summary: string): string {
     "You are the Brassmaster. Based on this approved profile summary, " +
     "write an encouraging 2-sentence reflection for today with a wink of " +
     "booth-showman charm. Use plain English with no mechanical sound " +
-    "effects. No questions, no advice list.\n" +
+    "effects. " +
+    NO_STAGE_DIRECTIONS +
+    "No questions, no advice list.\n" +
     `Summary:\n${summary}`
   );
 }

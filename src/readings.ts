@@ -14,6 +14,7 @@ import {
   serverTimestamp,
   addDoc,
 } from "firebase/firestore";
+import { cleanGeneratedText } from "./clean-text";
 import type { Card } from "./deck";
 import { getFirebase } from "./firebase";
 
@@ -91,7 +92,9 @@ function toReading(doc: { id: string; data: () => unknown }): Reading {
     id: doc.id,
     type: d.type as ReadingType,
     title: String(d.title ?? ""),
-    text: String(d.text ?? ""),
+    // Readings saved before the stage-direction fix already contain
+    // the junk — clean on read so every display shows clean text.
+    text: cleanGeneratedText(String(d.text ?? "")),
     model: String(d.model ?? ""),
     inferenceSource: String(d.inferenceSource ?? ""),
     meta: (d.meta as Record<string, string>) ?? {},
