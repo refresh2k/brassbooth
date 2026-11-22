@@ -251,16 +251,19 @@ describe("wheel house spokes (Sara's chart)", () => {
     expect(matched.size).toBe(chart.aspects.length);
   });
 
-  it("renders the aspect web readable: dim chords at 0.6+/1.25+, hot at 0.95/1.6", async () => {
+  it("whispers the unselected web: dim chords at 0.15/1.25, hot at 0.95/1.6", async () => {
     const { lines } = await renderSara("sun", null);
     const chords = lines.filter((l) => l.opacity !== null);
     expect(chords.length).toBeGreaterThan(0);
-    for (const l of chords) {
-      expect(l.opacity!).toBeGreaterThanOrEqual(0.6);
-      expect(l.width).toBeGreaterThanOrEqual(1.25);
-    }
     const hot = chords.filter((l) => l.opacity === 0.95);
+    const dim = chords.filter((l) => l.opacity === 0.15);
     expect(hot.length).toBeGreaterThan(0);
+    expect(dim.length).toBeGreaterThan(0);
+    expect(hot.length + dim.length).toBe(chords.length);
+    for (const l of dim) {
+      expect(l.width).toBe(1.25);
+      expect(l.stroke).toBe("#c9a227");
+    }
     for (const l of hot) {
       expect(l.width).toBe(1.6);
       expect(l.stroke).toBe("#e6c87a");

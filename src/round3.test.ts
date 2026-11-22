@@ -201,7 +201,7 @@ describe("Sara round 3: wheel aspect lines (James's Minot chart)", () => {
 
   it("keeps every line visible; highlights the selection", async () => {
     const { lines } = await renderMinot("sun", null);
-    for (const l of lines) expect(l.opacity).toBeGreaterThanOrEqual(0.4);
+    for (const l of lines) expect(l.opacity).toBeGreaterThanOrEqual(0.15);
     const hot = lines.filter((l) => l.opacity === 0.95);
     // Sun touches 2 of the 9 Minot aspects.
     expect(hot.length).toBe(2);

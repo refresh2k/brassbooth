@@ -351,10 +351,9 @@ export function renderWheel(
   // Aspect lines: every aspect draws exactly one chord between its
   // two planets' longitudes on the aspect circle — conjunctions
   // included (their endpoints sit up to 8° apart, so the short chord
-  // reads fine). Non-highlighted lines stay readable at 0.6: a
-  // selection is always active, so dimming them to near-invisible
-  // hid most of the web and left each highlighted fan looking like
-  // one line drawn several times.
+  // reads fine). Non-highlighted lines sit at a 0.15 whisper: the
+  // connectors belong to the selected planet (hot at 0.95), and at
+  // 0.6 the whole web read as solid clutter on a phone.
   const touchesSelected = (a: PlanetId, b: PlanetId): boolean =>
     (selected !== null && (a === selected || b === selected)) ||
     housePlanets.has(a) ||
@@ -367,7 +366,7 @@ export function renderWheel(
     const hot = touchesSelected(hit.a.id, hit.b.id);
     svg.append(
       line(x1, y1, x2, y2, hot ? GOLD_LIGHT : GOLD, hot ? 1.6 : 1.25, {
-        opacity: hot ? "0.95" : "0.6",
+        opacity: hot ? "0.95" : "0.15",
         ...(HARD_ASPECTS.includes(hit.aspect.kind)
           ? { "stroke-dasharray": "4 3" }
           : {}),
