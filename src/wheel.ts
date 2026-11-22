@@ -27,13 +27,21 @@ const R_TICK_OUT = 148;
 const R_ASPECT = 100;
 const R_INNER = 34;
 
-/** Wheel geometry for tests: center + aspect-web radius. */
-export const WHEEL_GEOMETRY = { cx: CX, cy: CY, rAspect: R_ASPECT };
+/** Wheel geometry for tests: center, aspect-web radius, spoke span. */
+export const WHEEL_GEOMETRY = {
+  cx: CX,
+  cy: CY,
+  rAspect: R_ASPECT,
+  rInner: R_INNER,
+  rBandIn: R_BAND_IN,
+};
 
 const GOLD = "#c9a227";
 const GOLD_LIGHT = "#e6c87a";
 const GOLD_FAINT = "rgba(201, 162, 39, 0.35)";
 const GOLD_DIM = "rgba(201, 162, 39, 0.16)";
+/** House spokes: stronger than the faint band dividers, softer than glyphs. */
+const GOLD_SPOKE = "rgba(201, 162, 39, 0.55)";
 
 // Larger tap targets on phone viewports; desktop unchanged.
 const ROOMY_TOUCH =
@@ -230,11 +238,39 @@ export function renderWheel(
   }
   svg.append(orbit);
 
-  // Sign dividers, degree ticks, sign glyphs, house numbers.
+  // Selected house h fills sign (ascSignIndex + h - 1) % 12, so its
+  // two boundary spokes sit at that sign's edges.
+  const selectedSign =
+    selectedHouse === null
+      ? -1
+      : (chart.ascSignIndex + selectedHouse - 1) % 12;
+
+  // Sign dividers, house spokes, degree ticks, sign glyphs, house numbers.
   for (let s = 0; s < 12; s++) {
     const [x1, y1] = point(s * 30, asc, R_BAND_OUT);
     const [x2, y2] = point(s * 30, asc, R_BAND_IN);
     svg.append(line(x1, y1, x2, y2, GOLD_FAINT, 1));
+    // House spoke: Whole Sign boundaries are the sign boundaries, so
+    // each spoke shares its divider's angle and runs from the inner
+    // circle out to the band, dividing the interior into 12 houses.
+    // Spokes carry no opacity attribute — only aspect chords do — so
+    // the round-3 one-chord-per-aspect invariant keeps holding.
+    const spokeHot =
+      selectedSign >= 0 &&
+      (s === selectedSign || s === (selectedSign + 1) % 12);
+    const [sx1, sy1] = point(s * 30, asc, R_INNER);
+    const [sx2, sy2] = point(s * 30, asc, R_BAND_IN);
+    svg.append(
+      line(
+        sx1,
+        sy1,
+        sx2,
+        sy2,
+        spokeHot ? GOLD_LIGHT : GOLD_SPOKE,
+        spokeHot ? 1.6 : 1.2,
+        { class: `house-spoke${spokeHot ? " selected" : ""}` },
+      ),
+    );
     for (let d = 5; d < 30; d += 5) {
       const [tx1, ty1] = point(s * 30 + d, asc, R_BAND_IN + 5);
       const [tx2, ty2] = point(s * 30 + d, asc, R_BAND_IN);
@@ -315,7 +351,7 @@ export function renderWheel(
   // Aspect lines: every aspect draws exactly one chord between its
   // two planets' longitudes on the aspect circle — conjunctions
   // included (their endpoints sit up to 8° apart, so the short chord
-  // reads fine). Non-highlighted lines stay visible at 0.4: a
+  // reads fine). Non-highlighted lines stay readable at 0.6: a
   // selection is always active, so dimming them to near-invisible
   // hid most of the web and left each highlighted fan looking like
   // one line drawn several times.
@@ -330,8 +366,8 @@ export function renderWheel(
     const [x2, y2] = point(b.longitude, asc, R_ASPECT);
     const hot = touchesSelected(hit.a.id, hit.b.id);
     svg.append(
-      line(x1, y1, x2, y2, hot ? GOLD_LIGHT : GOLD, hot ? 1.6 : 1, {
-        opacity: hot ? "0.95" : "0.4",
+      line(x1, y1, x2, y2, hot ? GOLD_LIGHT : GOLD, hot ? 1.6 : 1.25, {
+        opacity: hot ? "0.95" : "0.6",
         ...(HARD_ASPECTS.includes(hit.aspect.kind)
           ? { "stroke-dasharray": "4 3" }
           : {}),
