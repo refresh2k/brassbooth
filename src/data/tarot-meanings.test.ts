@@ -21,8 +21,14 @@ describe("tarot one-line meanings", () => {
 
   it("tarotMeaning falls back to the card name", () => {
     expect(tarotMeaning(DECK[0])).toBe(TAROT_MEANINGS[DECK[0].id]);
-    expect(tarotMeaning({ id: "nope", name: "Mystery", arcana: "major", file: "" })).toBe(
-      "Mystery",
-    );
+    expect(
+      tarotMeaning({
+        id: "nope",
+        name: "Mystery",
+        arcana: "major",
+        file: "",
+        reversed: false,
+      }),
+    ).toBe("Mystery");
   });
 });

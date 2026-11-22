@@ -14,6 +14,7 @@ import {
   serverTimestamp,
   addDoc,
 } from "firebase/firestore";
+import type { Card } from "./deck";
 import { getFirebase } from "./firebase";
 
 export type ReadingType =
@@ -36,6 +37,14 @@ export interface Reading {
 }
 
 const DEVICE_KEY = "local-sky-device";
+
+/**
+ * Encode drawn cards for a saved reading's meta: reversed cards
+ * carry the ":reversed" flag, upright cards carry nothing. Pure.
+ */
+export function tarotCardsMeta(cards: Card[]): string {
+  return cards.map((c) => (c.reversed ? `${c.id}:reversed` : c.id)).join(",");
+}
 
 export function getDeviceId(): string {
   let id = localStorage.getItem(DEVICE_KEY);

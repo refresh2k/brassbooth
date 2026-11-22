@@ -1493,6 +1493,31 @@ button.chip {
   transform: rotateY(180deg);
 }
 
+/* Reversed cards render upside down: the flip's Y-turn stays,
+ * with a 180-degree in-plane turn on top of it. */
+.card-front-img.reversed {
+  transform: rotateY(180deg) rotate(180deg);
+}
+
+/* "Reversed" tag under a reversed card in the spread. Upright
+ * cards get no tag element at all. */
+.reversed-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sky-gold);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin: 6px 0 0;
+}
+
+.reversed-tag.hidden {
+  visibility: hidden;
+}
+
 .card-name {
   font-size: 14px;
   font-weight: 600;
@@ -1611,6 +1636,18 @@ button.chip {
   color: var(--sky-gold);
   margin: 0;
   text-shadow: 0 0 18px rgba(201, 162, 39, 0.5);
+}
+
+/* The big-card overlay honors reversal too: upside-down art
+ * plus the tag. */
+.card-focus img.reversed {
+  transform: rotate(180deg);
+}
+
+.card-focus .reversed-tag {
+  font-family: inherit;
+  font-size: 12px;
+  text-shadow: none;
 }
 
 @keyframes card-focus-in {

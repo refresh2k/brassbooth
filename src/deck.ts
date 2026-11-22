@@ -10,6 +10,8 @@ export interface Card {
   arcana: "major" | "minor";
   /** Public path to the placeholder art. */
   file: string;
+  /** True when the card came out upside down (shadow side). */
+  reversed: boolean;
 }
 
 const MAJORS: [string, string][] = [
@@ -64,6 +66,7 @@ function buildDeck(): Card[] {
     name,
     arcana: "major" as const,
     file: `/assets/cards-720/${file}`,
+    reversed: false,
   }));
   for (const [prefix, suit] of SUITS) {
     for (let n = 1; n <= 14; n++) {
@@ -74,6 +77,7 @@ function buildDeck(): Card[] {
         name: `${rank} of ${suit}`,
         arcana: "minor",
         file: `/assets/cards-720/${file}`,
+        reversed: false,
       });
     }
   }
@@ -102,7 +106,12 @@ function mulberry32(state: number): () => number {
   };
 }
 
-/** Deterministic draw: same seed → same cards. */
+/**
+ * Deterministic draw: same seed → same cards AND same reversal
+ * states. Each drawn card independently lands reversed 50% of
+ * the time, rolled after selection so the card sequence for a
+ * seed is unchanged. Fresh objects every call — DECK stays upright.
+ */
 export function drawCards(seed: string, count = 3): Card[] {
   const rand = mulberry32(hashSeed(seed));
   const pool = [...DECK];
@@ -111,7 +120,15 @@ export function drawCards(seed: string, count = 3): Card[] {
     const i = Math.floor(rand() * pool.length);
     drawn.push(pool.splice(i, 1)[0]);
   }
-  return drawn;
+  return drawn.map((c) => ({ ...c, reversed: rand() < 0.5 }));
+}
+
+/**
+ * Reading label for a card: reversed cards carry their marker so
+ * generated text treats them as the shadow side. Pure.
+ */
+export function cardDisplayName(card: Card): string {
+  return card.reversed ? `${card.name} (reversed)` : card.name;
 }
 
 /** Unseeded draw for explicit "shuffle & redraw". */

@@ -5,7 +5,12 @@
  * aloud on landing — never shown, never blocking, dropped if the
  * user moves on before it lands.
  */
-import { drawRandom, SPREAD_POSITIONS, type Card } from "./deck";
+import {
+  cardDisplayName,
+  drawRandom,
+  SPREAD_POSITIONS,
+  type Card,
+} from "./deck";
 import { backArt, getDeck, resolveArt } from "./decks";
 import { tarotMeaning } from "./data/tarot-meanings";
 import { isFirebaseConfigured } from "./firebase";
@@ -432,12 +437,17 @@ export function mountInterviewView(
         backImg.src = backArt(deck);
         backImg.alt = "";
         const front = document.createElement("img");
-        front.className = "card-face card-front-img";
+        front.className =
+          "card-face card-front-img" + (card.reversed ? " reversed" : "");
         front.src = resolveArt(card, deck);
         front.alt = card.name;
         const meaning = document.createElement("p");
         meaning.className = "card-meaning hidden";
         meaning.textContent = tarotMeaning(card);
+        // Reversed cards get a visible tag; upright cards get none.
+        const tag = document.createElement("p");
+        tag.className = "reversed-tag hidden";
+        tag.textContent = "Reversed";
         inner.append(backImg, front);
         flip.append(inner);
         flip.addEventListener("click", () => {
@@ -453,10 +463,12 @@ export function mountInterviewView(
             `Enlarge ${SPREAD_POSITIONS[i]} card: ${card.name}`,
           );
           meaning.classList.remove("hidden");
+          tag.classList.remove("hidden");
           showCardFocus(card);
           if (revealed.size === drawn.length) cont.classList.remove("hidden");
         });
         slot.append(label, flip, meaning);
+        if (card.reversed) slot.append(tag);
         spread.append(slot);
       });
       // Same big-flip reveal as the tarot page: the card shows large
@@ -468,10 +480,17 @@ export function mountInterviewView(
         overlay.className = "card-focus";
         const img = document.createElement("img");
         img.src = resolveArt(card, deck);
+        if (card.reversed) img.classList.add("reversed");
         img.alt = card.name;
         const caption = document.createElement("p");
         caption.textContent = card.name;
         overlay.append(img, caption);
+        if (card.reversed) {
+          const tag = document.createElement("p");
+          tag.className = "reversed-tag";
+          tag.textContent = "Reversed";
+          overlay.append(tag);
+        }
         overlay.addEventListener("click", () => overlay.remove());
         root.append(overlay);
         window.setTimeout(() => overlay.remove(), 2600);
@@ -778,7 +797,7 @@ export function mountInterviewView(
       await record("question", step.prompt, undefined, "tarot");
       await record(
         "answer",
-        drawn.map((c) => c.name).join(" · "),
+        drawn.map((c) => cardDisplayName(c)).join(" · "),
         undefined,
         "tarot",
       );

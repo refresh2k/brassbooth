@@ -92,7 +92,107 @@ export const TAROT_MEANINGS: Record<string, string> = {
   "pentacles-14": "Prosperity through patient mastery.",
 };
 
-/** One-line meaning for a card; falls back to the name. Pure. */
+/**
+ * Shadow-side one-liners for reversed cards, same keys as
+ * TAROT_MEANINGS. A reversed card is read as its shadow side,
+ * never as the upright line.
+ */
+export const TAROT_MEANINGS_REVERSED: Record<string, string> = {
+  // Major arcana.
+  "major-0": "A reckless leap — look before you jump.",
+  "major-1": "Scattered tools — focus your power.",
+  "major-2": "You are ignoring your inner voice.",
+  "major-3": "Smothering care — give it space.",
+  "major-4": "Rigid control is strangling progress.",
+  "major-5": "Empty rules — find your own way.",
+  "major-6": "A bond out of balance — realign.",
+  "major-7": "Pulled apart — rein in the horses.",
+  "major-8": "Raw force will backfire — soften.",
+  "major-9": "Isolation has become hiding.",
+  "major-10": "Bad luck streak — hold on tight.",
+  "major-11": "An unfair outcome needs challenging.",
+  "major-12": "Stalling too long — act now.",
+  "major-13": "Clinging to what must end.",
+  "major-14": "Out of balance — slow down.",
+  "major-15": "Breaking free — keep pulling away.",
+  "major-16": "Resisting change that must come.",
+  "major-17": "Hope dimmed — rest and refill.",
+  "major-18": "Fears melting — the truth surfaces.",
+  "major-19": "Clouded joy — gloom will pass.",
+  "major-20": "Self-doubt drowns the call.",
+  "major-21": "Loose ends block the finish.",
+  // Wands.
+  "wands-1": "A false start — wait for the spark.",
+  "wands-2": "Fear of the unknown stalls you.",
+  "wands-3": "Delays — your ships are late.",
+  "wands-4": "Shaky ground under the party.",
+  "wands-5": "Petty squabbles waste energy.",
+  "wands-6": "Hollow praise — earn the real win.",
+  "wands-7": "Overwhelmed — pick your battles.",
+  "wands-8": "Mixed signals — slow the rush.",
+  "wands-9": "Burnout — rest before you break.",
+  "wands-10": "Dropping heavy burdens at last.",
+  "wands-11": "Restless energy, no direction.",
+  "wands-12": "Reckless haste courts disaster.",
+  "wands-13": "Jealousy dims your warmth.",
+  "wands-14": "A bully, not a leader — step back.",
+  // Cups.
+  "cups-1": "Blocked feelings need release.",
+  "cups-2": "A bond strained — talk it out.",
+  "cups-3": "Gossip poisons the circle.",
+  "cups-4": "Missed chances pile up.",
+  "cups-5": "Stuck in grief — look up.",
+  "cups-6": "Lost in the past — come back.",
+  "cups-7": "Fantasies fade — face reality.",
+  "cups-8": "Afraid to leave — staying stuck.",
+  "cups-9": "Wishes ring hollow — want less.",
+  "cups-10": "Family friction needs mending.",
+  "cups-11": "Moody messages — read twice.",
+  "cups-12": "A charmer with empty promises.",
+  "cups-13": "Drained dry — refill your cup.",
+  "cups-14": "Feelings rule you — steady yourself.",
+  // Swords.
+  "swords-1": "Confusion clouds the truth.",
+  "swords-2": "Forced choice — pick a side.",
+  "swords-3": "Old wounds reopen — heal deeper.",
+  "swords-4": "Restless — real rest still waits.",
+  "swords-5": "Hollow victory — count the cost.",
+  "swords-6": "Rough passage — baggage slows you.",
+  "swords-7": "Sneaking exposed — come clean.",
+  "swords-8": "The cage opens — walk out.",
+  "swords-9": "Sleepless nights linger on.",
+  "swords-10": "The worst passes — rise slowly.",
+  "swords-11": "Snooping and spiteful gossip.",
+  "swords-12": "Hasty words cut the wrong way.",
+  "swords-13": "Cold words wound — soften them.",
+  "swords-14": "Biased judgment — check yourself.",
+  // Pentacles.
+  "pentacles-1": "A missed chance — regroup.",
+  "pentacles-2": "Dropping balls — simplify.",
+  "pentacles-3": "Sloppy work earns no praise.",
+  "pentacles-4": "Clutching too tight — let go.",
+  "pentacles-5": "Relief comes — accept the help.",
+  "pentacles-6": "Strings attached — give freely.",
+  "pentacles-7": "Impatience spoils the harvest.",
+  "pentacles-8": "Drudgery without progress.",
+  "pentacles-9": "Gains at risk — guard them.",
+  "pentacles-10": "Family money causes friction.",
+  "pentacles-11": "Cutting corners — study harder.",
+  "pentacles-12": "Stuck in a rut — change pace.",
+  "pentacles-13": "Neglected home, work, or health.",
+  "pentacles-14": "Greed poisons true prosperity.",
+};
+
+/**
+ * One-line meaning for a card: the shadow-side line when
+ * reversed, the upright line otherwise. Falls back to the
+ * name. Pure.
+ */
 export function tarotMeaning(card: Card): string {
+  if (card.reversed) {
+    return (
+      TAROT_MEANINGS_REVERSED[card.id] ?? TAROT_MEANINGS[card.id] ?? card.name
+    );
+  }
   return TAROT_MEANINGS[card.id] ?? card.name;
 }

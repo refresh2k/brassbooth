@@ -2,7 +2,13 @@
  * Step 4 Tarot screen: seeded 3-card draw (past/present/future),
  * tap-to-reveal, one cloud interpretation (per-card + overall).
  */
-import { drawCards, drawRandom, SPREAD_POSITIONS, type Card } from "./deck";
+import {
+  cardDisplayName,
+  drawCards,
+  drawRandom,
+  SPREAD_POSITIONS,
+  type Card,
+} from "./deck";
 import { tarotMeaning } from "./data/tarot-meanings";
 import { assertCloudAllowed, cloudGenerate, friendlyCloudError } from "./cloud";
 import {
@@ -14,7 +20,13 @@ import {
   type DeckId,
 } from "./decks";
 import { isFirebaseConfigured } from "./firebase";
-import { getDeviceId, listReadings, saveReading, type Reading } from "./readings";
+import {
+  getDeviceId,
+  listReadings,
+  saveReading,
+  tarotCardsMeta,
+  type Reading,
+} from "./readings";
 import { getBirthData, getPrefs, getSummary } from "./store";
 import { voiceFor } from "./voice";
 
@@ -29,7 +41,7 @@ export function buildTarotInput(
   voice: string,
 ): string {
   const spread = cards
-    .map((c, i) => `- ${SPREAD_POSITIONS[i]}: ${c.name}`)
+    .map((c, i) => `- ${SPREAD_POSITIONS[i]}: ${cardDisplayName(c)}`)
     .join("\n");
   return (
     voice +
@@ -37,6 +49,9 @@ export function buildTarotInput(
     "paragraphs followed by one overall synthesis paragraph (200-300 " +
     "words total, second person, no AI disclaimers).\n\n" +
     `Cards:\n${spread}\n\n` +
+    "A card marked (reversed) shows its shadow side: blocked, delayed, " +
+    "or turned inward. Read every reversed card as reversed, never as " +
+    "upright; read unmarked cards as upright.\n\n" +
     (summary ? `Seeker's approved profile:\n${summary}\n` : "") +
     "\n"
   );
@@ -175,7 +190,8 @@ export function mountTarotView(root: HTMLElement): void {
       backImg.src = backArt(deck);
       backImg.alt = "";
       const front = document.createElement("img");
-      front.className = "card-face card-front-img";
+      front.className =
+        "card-face card-front-img" + (card.reversed ? " reversed" : "");
       front.src = resolveArt(card, deck);
       front.alt = card.name;
       // The name stays on the card art; the caption carries the
@@ -183,6 +199,10 @@ export function mountTarotView(root: HTMLElement): void {
       const meaning = document.createElement("p");
       meaning.className = "card-meaning" + (revealed.has(i) ? "" : " hidden");
       meaning.textContent = tarotMeaning(card);
+      // Reversed cards get a visible tag; upright cards get none.
+      const tag = document.createElement("p");
+      tag.className = "reversed-tag" + (revealed.has(i) ? "" : " hidden");
+      tag.textContent = "Reversed";
       inner.append(backImg, front);
       flip.append(inner);
       flip.addEventListener("click", () => {
@@ -198,6 +218,7 @@ export function mountTarotView(root: HTMLElement): void {
           `Enlarge ${SPREAD_POSITIONS[i]} card: ${card.name}`,
         );
         meaning.classList.remove("hidden");
+        tag.classList.remove("hidden");
         showCardFocus(card);
         if (revealed.size === cards.length) {
           // Fresh prefs at decision time: cloud on → the reading
@@ -215,6 +236,7 @@ export function mountTarotView(root: HTMLElement): void {
         }
       });
       slot.append(label, flip, meaning);
+      if (card.reversed) slot.append(tag);
       spread.append(slot);
     });
     spread.classList.remove("hidden");
@@ -230,10 +252,17 @@ export function mountTarotView(root: HTMLElement): void {
     overlay.className = "card-focus";
     const img = document.createElement("img");
     img.src = resolveArt(card, deck);
+    if (card.reversed) img.classList.add("reversed");
     img.alt = card.name;
     const caption = document.createElement("p");
     caption.textContent = card.name;
     overlay.append(img, caption);
+    if (card.reversed) {
+      const tag = document.createElement("p");
+      tag.className = "reversed-tag";
+      tag.textContent = "Reversed";
+      overlay.append(tag);
+    }
     overlay.addEventListener("click", () => overlay.remove());
     root.append(overlay);
     window.setTimeout(() => overlay.remove(), 2600);
@@ -306,12 +335,12 @@ export function mountTarotView(root: HTMLElement): void {
       tarotText.textContent = reading.text;
       await saveReading({
         type: "tarot",
-        title: `Tarot ${todayISO()}: ${cards.map((c) => c.name).join(" · ")}`,
+        title: `Tarot ${todayISO()}: ${cards.map((c) => cardDisplayName(c)).join(" · ")}`,
         text: reading.text,
         model: reading.model,
         inferenceSource: reading.inferenceSource,
         meta: {
-          cards: cards.map((c) => c.id).join(","),
+          cards: tarotCardsMeta(cards),
           date: todayISO(),
         },
       });
