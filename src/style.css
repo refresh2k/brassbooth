@@ -2620,11 +2620,6 @@ body::after {
     0 0 20px rgba(60, 44, 6, 0.4);
 }
 
-/* Oracle picker: two choices side by side. */
-.oracle-row {
-  grid-template-columns: repeat(2, 1fr);
-}
-
 /* Crystal ball: the cut-out photo (ball + brass stand) aligned so
  * the photographic ball lands exactly on the orb circle, with the
  * mist reveal animation swirling over it, inside the ring. The mist
@@ -2738,6 +2733,76 @@ body::after {
 
 .crystal-spelled {
   font-size: 24px;
+}
+
+/* Picker dropdowns (oracle, booth style): the current choice's
+ * blurb sits under the select, like the old card blurbs. */
+.picker-blurb {
+  font-size: 13px;
+  color: var(--engrave-soft);
+  margin: 8px 0 0;
+  min-height: 1.4em;
+}
+
+/* Ask the Brassmaster: neither board nor orb. A nameplate — a
+ * brass-ringed medallion in pure CSS over his name in display
+ * type — above a speech panel where the answer types itself in
+ * full sentences. */
+.brassmaster-nameplate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 4px 0 8px;
+}
+
+.brassmaster-medallion {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 36%, #3a2d12 0%, #171002 58%, #05030a 100%);
+  border: 3px solid #e6c87a;
+  outline: 1px solid rgba(46, 35, 6, 0.9);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.8),
+    0 0 14px rgba(255, 220, 130, 0.55);
+}
+
+.brassmaster-name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #1c1404;
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.6);
+}
+
+.brassmaster-speech {
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.55;
+  text-align: left;
+  min-height: 3.2em;
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  animation: brassmaster-fade 0.6s ease;
+}
+
+@keyframes brassmaster-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brassmaster-speech {
+    animation: none;
+  }
 }
 
 /* Stargate dial. */

@@ -1,10 +1,12 @@
 /**
  * Oracle tab: the on-device model answers first, cloud falls back.
  * The oracle picker (persisted, like the deck picker) chooses the
- * presentation — the Ouija board (default, unchanged spelling) or
- * the crystal ball (same answer logic, revealed in the mist). Only
+ * presentation — the Ouija board (default, unchanged spelling), the
+ * crystal ball (same answer logic, revealed in the mist), or Ask
+ * the Brassmaster (he answers directly, in full sentences). Only
  * the question travels — no birth data, no summary.
  */
+import { cleanGeneratedText } from "./clean-text";
 import { assertNoLeaks, FLASH_MODEL, friendlyCloudError } from "./cloud";
 
 import { isFirebaseConfigured } from "./firebase";
@@ -34,6 +36,25 @@ export function buildOuijaInput(question: string, roast: boolean): string {
   );
 }
 
+/**
+ * Brassmaster input: the question plus an instruction that he
+ * answers directly in his own voice — a few full sentences of
+ * spoken lines only, no stage directions and no asterisk
+ * narration. The roast preference rides in the voice, exactly as
+ * it does for the board.
+ */
+export function buildBrassmasterInput(question: string, roast: boolean): string {
+  return (
+    voiceFor(roast) +
+    "Answer this question directly in your own voice, as the " +
+    "Brassmaster speaking face to face with the asker: a few full " +
+    "sentences of spoken lines only — no stage directions and no " +
+    "asterisk narration, no board spelling, no orb. The answer must " +
+    "directly answer the question — no random nouns, no non-sequiturs.\n" +
+    `Question:\n"${question}"\n`
+  );
+}
+
 export function spellable(text: string): string {
   const clean = text
     .toUpperCase()
@@ -55,22 +76,41 @@ export function spellable(text: string): string {
 export function mountOuijaView(root: HTMLElement): void {
   const oracle: OracleId = getOracle();
   const isCrystal = oracle === "crystal";
+  const isBrassmaster = oracle === "brassmaster";
 
-  root.innerHTML = `
-  <header class="masthead slim">
-    <p class="eyebrow">${isCrystal ? "The mist knows · the Brassmaster reveals" : "The board knows · the Brassmaster spells"}</p>
-    <h1>Oracle</h1>
-    <p class="lede">Ask one question. The on-device model answers in a
-    single short phrase — then ${
+  const eyebrow = isBrassmaster
+    ? "Face to face · the Brassmaster himself"
+    : isCrystal
+      ? "The mist knows · the Brassmaster reveals"
+      : "The board knows · the Brassmaster spells";
+  const ledeTail = isBrassmaster
+    ? "The Brassmaster answers himself, in his own voice — a few full sentences, face to face."
+    : `The on-device model answers in a single short phrase — then ${
       isCrystal
         ? "the mists part and the crystal ball shows it."
         : "the planchette moves itself to spell it."
-    }</p>
+    }`;
+  const askLabel = isBrassmaster
+    ? "Ask the Brassmaster"
+    : isCrystal
+      ? "Ask the crystal"
+      : "Ask the board";
+
+  root.innerHTML = `
+  <header class="masthead slim">
+    <p class="eyebrow">${eyebrow}</p>
+    <h1>Oracle</h1>
+    <p class="lede">Ask one question. ${ledeTail}</p>
   </header>
 
   <section class="panel" aria-label="Oracle">
     <h2>Choose your oracle</h2>
-    <div class="deck-row oracle-row" id="oracle-row"></div>
+    <div class="form-grid">
+      <label class="span">Oracle
+        <select id="oracle-select" aria-label="Choose your oracle"></select>
+      </label>
+    </div>
+    <p class="picker-blurb" id="oracle-blurb"></p>
   </section>
 
   <section class="panel" aria-label="Ask">
@@ -80,15 +120,26 @@ export function mountOuijaView(root: HTMLElement): void {
           placeholder="Should I take the new job?" />
       </label>
       <div class="row span">
-        <button type="submit" class="gold">Ask the ${isCrystal ? "crystal" : "board"}</button>
+        <button type="submit" class="gold">${askLabel}</button>
       </div>
       <p class="form-error span" id="ouija-error" role="alert"></p>
     </form>
   </section>
 
   ${
-    isCrystal
+    isBrassmaster
       ? `
+  <section class="panel brassmaster-panel" aria-label="The Brassmaster">
+    <div class="brassmaster-nameplate" aria-hidden="true">
+      <span class="brassmaster-medallion"></span>
+      <span class="brassmaster-name">The Brassmaster</span>
+    </div>
+    <p class="brassmaster-speech" id="spelled" aria-live="polite"></p>
+    <p class="source-line"><span id="ouija-badge"></span> <span class="model-note" id="ouija-model"></span></p>
+  </section>
+  `
+      : isCrystal
+        ? `
   <section class="panel" aria-label="Crystal ball">
     <div class="crystal-wrap" id="crystal-wrap">
       <div class="crystal-stage">
@@ -122,22 +173,28 @@ export function mountOuijaView(root: HTMLElement): void {
   }
   `;
 
-  // Oracle picker: same persisted pattern as the deck picker.
-  const oracleRow = root.querySelector("#oracle-row")!;
+  // Oracle picker: a dropdown listing every oracle, same
+  // persisted pattern as the deck picker. The current oracle's
+  // blurb shows under the select; changing it persists and
+  // remounts, exactly as the card buttons did.
+  const oracleSelect =
+    root.querySelector<HTMLSelectElement>("#oracle-select")!;
+  const oracleBlurb = root.querySelector("#oracle-blurb")!;
   for (const o of ORACLES) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "deck-card" + (oracle === o.id ? " current" : "");
-    btn.innerHTML = `<span class="deck-name"></span><span class="deck-blurb"></span>`;
-    btn.querySelector(".deck-name")!.textContent = o.name;
-    btn.querySelector(".deck-blurb")!.textContent = o.blurb;
-    btn.addEventListener("click", () => {
-      if (getOracle() === o.id) return;
-      setOracle(o.id);
-      mountOuijaView(root);
-    });
-    oracleRow.append(btn);
+    const opt = document.createElement("option");
+    opt.value = o.id;
+    opt.textContent = o.name;
+    oracleSelect.append(opt);
   }
+  oracleSelect.value = oracle;
+  oracleBlurb.textContent =
+    ORACLES.find((o) => o.id === oracle)?.blurb ?? "";
+  oracleSelect.addEventListener("change", () => {
+    const id = oracleSelect.value as OracleId;
+    if (getOracle() === id) return;
+    setOracle(id);
+    mountOuijaView(root);
+  });
 
   const form = root.querySelector<HTMLFormElement>("#ouija-form")!;
   const input = root.querySelector<HTMLInputElement>("#o-question")!;
@@ -150,7 +207,7 @@ export function mountOuijaView(root: HTMLElement): void {
   const planchette = root.querySelector<HTMLElement>("#planchette");
   const orb = root.querySelector("#orb");
   const cells = new Map<string, HTMLElement>();
-  if (!isCrystal && board) {
+  if (!isCrystal && !isBrassmaster && board) {
     const fillRow = (id: string, chars: string[]): void => {
       const row = root.querySelector(`#${id}`)!;
       for (const ch of chars) {
@@ -256,14 +313,38 @@ export function mountOuijaView(root: HTMLElement): void {
     orb!.classList.remove("scrying");
   }
 
+  // Brassmaster reveal: neither board nor orb. The answer
+  // types itself into the speech panel at a readable pace;
+  // reduced motion lands the whole answer at once.
+  async function revealSpeech(answer: string, token: number): Promise<void> {
+    spelled.scrollIntoView({
+      behavior: reducedMotion ? "auto" : "smooth",
+      block: "center",
+    });
+    spelled.textContent = "";
+    if (reducedMotion) {
+      if (token === runToken) spelled.textContent = answer;
+      return;
+    }
+    await sleep(600);
+    if (token !== runToken) return;
+    for (const ch of answer) {
+      if (token !== runToken) return;
+      spelled.textContent += ch;
+      await sleep(18);
+    }
+  }
+
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     if (busy) return;
     const question = input.value.trim();
     if (!question) {
-      errBox.textContent = isCrystal
-        ? "Ask the crystal something first."
-        : "Ask the board something first.";
+      errBox.textContent = isBrassmaster
+        ? "Ask the Brassmaster something first."
+        : isCrystal
+          ? "Ask the crystal something first."
+          : "Ask the board something first.";
       return;
     }
     if (!isFirebaseConfigured()) {
@@ -275,23 +356,36 @@ export function mountOuijaView(root: HTMLElement): void {
     errBox.textContent = "";
     ouijaBadge.innerHTML = "";
     ouijaModel.textContent = "";
-    spelled.textContent = isCrystal ? "Gazing into the mist…" : "Reaching spirits…";
+    spelled.textContent = isBrassmaster
+      ? "The Brassmaster clears his throat…"
+      : isCrystal
+        ? "Gazing into the mist…"
+        : "Reaching spirits…";
     void (async () => {
       try {
         const [birth, prefs] = await Promise.all([getBirthData(), getPrefs()]);
-        const input = buildOuijaInput(question, prefs.roast);
+        const input = isBrassmaster
+          ? buildBrassmasterInput(question, prefs.roast)
+          : buildOuijaInput(question, prefs.roast);
         assertNoLeaks(question, birth);
         const reply = prefs.localOnly
           ? await askNanoStrict(input)
           : await askNano(input, false);
         const onDevice = reply.inferenceSource === "on_device";
-        const answer = spellable(reply.text);
-        if (!answer) throw new Error(isCrystal
-          ? "The mists stayed dark — ask again."
-          : "The board stayed silent — ask again.");
+        // The Brassmaster speaks full sentences: never board-shaped,
+        // but cleaned through the shared stage-directions cleaner
+        // like every other generated text.
+        const answer = isBrassmaster
+          ? cleanGeneratedText(reply.text)
+          : spellable(reply.text);
+        if (!answer) throw new Error(isBrassmaster
+          ? "The Brassmaster stayed silent — ask again."
+          : isCrystal
+            ? "The mists stayed dark — ask again."
+            : "The board stayed silent — ask again.");
         await saveReading({
           type: "ouija",
-          title: `Ouija: ${question.slice(0, 80)}`,
+          title: `${isBrassmaster ? "Brassmaster" : "Ouija"}: ${question.slice(0, 80)}`,
           text: `${question}\n→ ${answer}`,
           model: onDevice ? "on-device" : FLASH_MODEL,
           inferenceSource: reply.inferenceSource,
@@ -302,7 +396,8 @@ export function mountOuijaView(root: HTMLElement): void {
           ? `<span class="badge badge--on-device sm">ON_DEVICE</span>`
           : `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
         ouijaModel.textContent = onDevice ? "on-device" : FLASH_MODEL;
-        if (isCrystal) await revealInOrb(answer, token);
+        if (isBrassmaster) await revealSpeech(answer, token);
+        else if (isCrystal) await revealInOrb(answer, token);
         else await spell(answer, token);
       } catch (err) {
         if (token === runToken) {

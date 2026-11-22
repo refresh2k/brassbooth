@@ -1,11 +1,12 @@
 /**
- * Oracle picker: the Oracle tab answers through one of two
+ * Oracle picker: the Oracle tab answers through one of three
  * presentations. Ouija board (default) keeps the current spelling
- * behavior; the crystal ball reveals the same answer in an orb.
+ * behavior; the crystal ball reveals the same answer in an orb;
+ * Ask the Brassmaster answers directly in his own voice.
  * The choice persists on this device, like the deck picker.
  */
 
-export type OracleId = "ouija" | "crystal";
+export type OracleId = "ouija" | "crystal" | "brassmaster";
 
 export interface OracleMeta {
   id: OracleId;
@@ -24,6 +25,11 @@ export const ORACLES: OracleMeta[] = [
     name: "Crystal ball",
     blurb: "The answer forms in the mist.",
   },
+  {
+    id: "brassmaster",
+    name: "Ask the Brassmaster",
+    blurb: "He answers you himself, face to face.",
+  },
 ];
 
 const ORACLE_KEY = "brass-booth-oracle";
@@ -31,7 +37,7 @@ const ORACLE_KEY = "brass-booth-oracle";
 export function getOracle(): OracleId {
   try {
     const v = localStorage.getItem(ORACLE_KEY);
-    if (v === "ouija" || v === "crystal") {
+    if (v === "ouija" || v === "crystal" || v === "brassmaster") {
       return v;
     }
   } catch {

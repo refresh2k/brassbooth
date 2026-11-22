@@ -1,0 +1,195 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { cleanGeneratedText } from "./clean-text";
+import { buildBrassmasterInput } from "./ouija-view";
+import { NORMAL_VOICE, ROAST_VOICE } from "./voice";
+
+function src(name: string): string {
+  return readFileSync(fileURLToPath(new URL(`./${name}`, import.meta.url)), "utf8");
+}
+
+const OUIJA_VIEW = src("ouija-view.ts");
+const SETTINGS_VIEW = src("settings-view.ts");
+const STYLE = src("style.css");
+const LAYER = src("styles/grimoire-layer.css");
+const TAROT_VIEW = src("tarot-view.ts");
+
+describe("oracle selector dropdown", () => {
+  it("is a styled select, not a row of card buttons", () => {
+    expect(OUIJA_VIEW).toContain('<select id="oracle-select"');
+    expect(OUIJA_VIEW).not.toContain("oracle-row");
+    expect(OUIJA_VIEW).not.toContain("deck-card");
+  });
+
+  it("lists every oracle in ORACLES by name", () => {
+    const picker = OUIJA_VIEW.slice(OUIJA_VIEW.indexOf("oracle-select"));
+    expect(picker).toContain("for (const o of ORACLES)");
+    expect(picker).toContain('document.createElement("option")');
+    expect(picker).toContain("opt.textContent = o.name");
+  });
+
+  it("shows the current oracle's blurb under the select", () => {
+    expect(OUIJA_VIEW).toContain('id="oracle-blurb"');
+    expect(OUIJA_VIEW).toContain("ORACLES.find((o) => o.id === oracle)?.blurb");
+    expect(STYLE).toContain(".picker-blurb");
+  });
+
+  it("persists the choice and remounts on change", () => {
+    const handler = OUIJA_VIEW.slice(
+      OUIJA_VIEW.indexOf('querySelector<HTMLSelectElement>("#oracle-select")'),
+      OUIJA_VIEW.indexOf('querySelector<HTMLFormElement>("#ouija-form")'),
+    );
+    expect(handler).toContain('addEventListener("change"');
+    expect(handler).toContain("setOracle(id)");
+    expect(handler).toContain("mountOuijaView(root)");
+  });
+});
+
+describe("booth style selector dropdown", () => {
+  it("is a styled select, not a row of card buttons", () => {
+    expect(SETTINGS_VIEW).toContain('<select id="theme-select"');
+    expect(SETTINGS_VIEW).not.toContain("theme-row");
+  });
+
+  it("lists every theme in THEMES by name", () => {
+    const picker = SETTINGS_VIEW.slice(SETTINGS_VIEW.indexOf("theme-select"));
+    expect(picker).toContain("for (const t of THEMES)");
+    expect(picker).toContain('document.createElement("option")');
+    expect(picker).toContain("opt.textContent = t.name");
+  });
+
+  it("shows the current theme's blurb under the select", () => {
+    expect(SETTINGS_VIEW).toContain('id="theme-blurb"');
+    expect(SETTINGS_VIEW).toContain("THEMES.find((t) => t.id === theme)?.blurb");
+  });
+
+  it("applies the style live on change, no remount", () => {
+    const handler = SETTINGS_VIEW.slice(
+      SETTINGS_VIEW.indexOf('querySelector<HTMLSelectElement>("#theme-select")'),
+    );
+    expect(handler).toContain('addEventListener("change"');
+    expect(handler).toContain("setTheme(theme)");
+    expect(handler).toContain("applyTheme(theme)");
+    // Live apply: the change handler re-renders nothing.
+    expect(SETTINGS_VIEW).not.toContain("renderThemePicker");
+    expect(SETTINGS_VIEW).not.toContain("mountSettingsView(root");
+  });
+
+  it("keeps the Booth style heading and paragraph", () => {
+    expect(SETTINGS_VIEW).toContain("Booth style");
+    expect(SETTINGS_VIEW).toContain("Three whole-page styles, same layout.");
+  });
+});
+
+describe("deck picker untouched", () => {
+  it("still uses its own collapsible deck menu", () => {
+    expect(TAROT_VIEW).toContain("deck-toggle");
+    expect(TAROT_VIEW).toContain("deck-menu");
+    expect(TAROT_VIEW).not.toContain("<select");
+  });
+});
+
+describe("Brassmaster input builder", () => {
+  it("includes the question", () => {
+    const input = buildBrassmasterInput("Should I take the new job?", false);
+    expect(input).toContain("Should I take the new job?");
+  });
+
+  it("answers directly in his own voice, in full sentences", () => {
+    const input = buildBrassmasterInput("Will it rain?", false);
+    expect(input).toContain("directly in your own voice");
+    expect(input).toContain("a few full sentences");
+    expect(input).toContain("spoken lines only");
+  });
+
+  it("carries the no-stage-directions instruction", () => {
+    const input = buildBrassmasterInput("Will it rain?", false);
+    expect(input).toContain("no stage directions");
+    expect(input).toContain("asterisk");
+  });
+
+  it("applies the roast preference exactly like the board", () => {
+    const normal = buildBrassmasterInput("Will it rain?", false);
+    const roast = buildBrassmasterInput("Will it rain?", true);
+    expect(normal.startsWith(NORMAL_VOICE)).toBe(true);
+    expect(roast.startsWith(ROAST_VOICE)).toBe(true);
+    expect(normal).not.toBe(roast);
+  });
+});
+
+describe("Brassmaster mode", () => {
+  it("renders a nameplate and speech panel, no board or orb", () => {
+    expect(OUIJA_VIEW).toContain("brassmaster-nameplate");
+    expect(OUIJA_VIEW).toContain("brassmaster-medallion");
+    expect(OUIJA_VIEW).toContain("The Brassmaster");
+    expect(OUIJA_VIEW).toContain("brassmaster-speech");
+    expect(STYLE).toContain(".brassmaster-nameplate");
+    expect(STYLE).toContain(".brassmaster-medallion");
+    expect(STYLE).toContain(".brassmaster-speech");
+    expect(STYLE).toContain(".brassmaster-name");
+  });
+
+  it("matches the nameplate name to panel headings on the dark plate", () => {
+    const name = LAYER.slice(LAYER.indexOf(".brassmaster-name {"));
+    expect(name.slice(0, 220)).toContain("var(--ink-brass-bright)");
+  });
+
+  it("uses no new image assets for the medallion", () => {
+    const medal = STYLE.slice(STYLE.indexOf(".brassmaster-medallion {"));
+    const medalBlock = medal.slice(0, medal.indexOf("}"));
+    expect(medalBlock).toContain("radial-gradient");
+    expect(medalBlock).not.toContain("url(");
+  });
+
+  it("respects reduced motion in the reveal", () => {
+    expect(OUIJA_VIEW).toContain("revealSpeech");
+    expect(STYLE).toContain("@media (prefers-reduced-motion: reduce)");
+    const speech = OUIJA_VIEW.slice(OUIJA_VIEW.indexOf("async function revealSpeech"));
+    expect(speech.slice(0, 900)).toContain("reducedMotion");
+  });
+
+  it("cleans the reply through the shared cleaner, never spellable()", () => {
+    expect(OUIJA_VIEW).toContain(
+      'import { cleanGeneratedText } from "./clean-text"',
+    );
+    const answer = OUIJA_VIEW.slice(OUIJA_VIEW.indexOf("const answer = isBrassmaster"));
+    expect(answer.slice(0, 200)).toContain("cleanGeneratedText(reply.text)");
+    expect(answer.slice(0, 200)).toContain("spellable(reply.text)");
+  });
+
+  it("displays and saves a stage-direction aside cleaned", () => {
+    const raw = "*he strokes his brass beard* Take the job, friend.";
+    const cleaned = cleanGeneratedText(raw);
+    expect(cleaned).toBe("Take the job, friend.");
+    // Saved text is question + cleaned answer, like the other modes.
+    expect(OUIJA_VIEW).toContain("text: `${question}\\n→ ${answer}`");
+  });
+
+  it("saves under a Brassmaster title", () => {
+    expect(OUIJA_VIEW).toContain('"Brassmaster"');
+    expect(OUIJA_VIEW).toContain("Brassmaster");
+  });
+
+  it("speaks in his register on empty and silent turns", () => {
+    expect(OUIJA_VIEW).toContain("Ask the Brassmaster something first.");
+    expect(OUIJA_VIEW).toContain("The Brassmaster stayed silent — ask again.");
+  });
+
+  it("names the mode in the form and headings", () => {
+    expect(OUIJA_VIEW).toContain("Ask the Brassmaster");
+    expect(OUIJA_VIEW).toContain("Face to face");
+  });
+
+  it("uses the strict ask path under strict mode", () => {
+    const submit = OUIJA_VIEW.slice(OUIJA_VIEW.indexOf('addEventListener("submit"'));
+    const builder = submit.indexOf("buildBrassmasterInput(question, prefs.roast)");
+    const strict = submit.indexOf("await askNanoStrict(input)");
+    const fallback = submit.indexOf("await askNano(input, false)");
+    expect(builder).toBeGreaterThan(-1);
+    // One shared ask gate serves all three modes: the Brassmaster
+    // input feeds the same strict/fallback branch as the board.
+    expect(strict).toBeGreaterThan(builder);
+    expect(fallback).toBeGreaterThan(builder);
+  });
+});

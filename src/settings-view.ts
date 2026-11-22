@@ -82,7 +82,12 @@ export function mountSettingsView(
     <p>Three whole-page styles, same layout. Brassworks is the
     grimoire booth; Witchy is deep forest green and gold; Classic is
     parchment, deep reds, and classic gold.</p>
-    <div class="deck-row theme-row" id="theme-row"></div>
+    <div class="form-grid">
+      <label class="span">Style
+        <select id="theme-select" aria-label="Booth style"></select>
+      </label>
+    </div>
+    <p class="picker-blurb" id="theme-blurb"></p>
   </section>
 
   <section class="panel" aria-labelledby="h-cardback">
@@ -179,31 +184,32 @@ export function mountSettingsView(
 
   mountVoiceToggle(root.querySelector("#voice-mount")!);
 
-  // Booth style picker: same persisted pattern as the deck picker.
-  // The style applies live; no re-mount, no state lost.
+  // Booth style picker: a dropdown listing every theme, same
+  // persisted pattern as the deck picker. The current theme's
+  // blurb shows under the select. The style applies live; no
+  // re-mount, no state lost.
   let theme: ThemeId = getTheme();
-  function renderThemePicker(): void {
-    const themeRow = root.querySelector("#theme-row")!;
-    themeRow.replaceChildren();
-    for (const t of THEMES) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "deck-card" + (theme === t.id ? " current" : "");
-      btn.setAttribute("aria-pressed", theme === t.id ? "true" : "false");
-      btn.innerHTML = `<span class="deck-name"></span><span class="deck-blurb"></span>`;
-      btn.querySelector(".deck-name")!.textContent = t.name;
-      btn.querySelector(".deck-blurb")!.textContent = t.blurb;
-      btn.addEventListener("click", () => {
-        if (theme === t.id) return;
-        theme = t.id;
-        setTheme(theme);
-        applyTheme(theme);
-        renderThemePicker();
-      });
-      themeRow.append(btn);
-    }
+  const themeSelect =
+    root.querySelector<HTMLSelectElement>("#theme-select")!;
+  const themeBlurb = root.querySelector("#theme-blurb")!;
+  for (const t of THEMES) {
+    const opt = document.createElement("option");
+    opt.value = t.id;
+    opt.textContent = t.name;
+    themeSelect.append(opt);
   }
-  renderThemePicker();
+  themeSelect.value = theme;
+  themeBlurb.textContent =
+    THEMES.find((t) => t.id === theme)?.blurb ?? "";
+  themeSelect.addEventListener("change", () => {
+    const id = themeSelect.value as ThemeId;
+    if (theme === id) return;
+    theme = id;
+    setTheme(theme);
+    applyTheme(theme);
+    themeBlurb.textContent =
+      THEMES.find((t) => t.id === theme)?.blurb ?? "";
+  });
 
   // Cloud mode is Strict inverted: checked means localOnly is false.
   const cloudToggle = root.querySelector<HTMLInputElement>("#cloud-mode")!;

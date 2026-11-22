@@ -25,12 +25,22 @@ afterEach(() => {
 });
 
 describe("oracle picker", () => {
-  it("lists the two oracles, Ouija first", () => {
-    expect(ORACLES.map((o) => o.id)).toEqual(["ouija", "crystal"]);
+  it("lists the three oracles, Ouija first", () => {
+    expect(ORACLES.map((o) => o.id)).toEqual([
+      "ouija",
+      "crystal",
+      "brassmaster",
+    ]);
     expect(ORACLES.map((o) => o.name)).toEqual([
       "Ouija board",
       "Crystal ball",
+      "Ask the Brassmaster",
     ]);
+  });
+
+  it("gives every oracle a unique id", () => {
+    const ids = ORACLES.map((o) => o.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it("defaults to the Ouija board", () => {
@@ -48,5 +58,11 @@ describe("oracle picker", () => {
     expect(getOracle()).toBe("crystal");
     setOracle("ouija");
     expect(getOracle()).toBe("ouija");
+  });
+
+  it("round-trips the Brassmaster choice", () => {
+    stubStorage();
+    setOracle("brassmaster");
+    expect(getOracle()).toBe("brassmaster");
   });
 });
