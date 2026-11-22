@@ -1210,9 +1210,17 @@ button.chip {
   gap: 20px;
 }
 
+/* Grid items default to min-width: auto (min-content), which let the
+ * badge pill / button row force both panels past the phone viewport.
+ * Clamp them so the stacked single column always fits. */
+.diff-side {
+  min-width: 0;
+}
+
 .diff-side h2 {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -2148,24 +2156,26 @@ body::after {
 
 .cal-dots {
   display: flex;
+  align-items: center;
   gap: 4px;
-  height: 6px;
+  min-height: 12px;
 }
 
-.cal-dots .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+/* Saved-day markers: angular glyphs, never round, so they can't be
+ * mistaken for the moon phase above them. */
+.cal-dots .mark {
+  font-size: 10px;
+  line-height: 1;
 }
 
-.cal-dots .dot.readings {
-  background: var(--sky-gold);
-  box-shadow: 0 0 6px rgba(201, 162, 39, 0.8);
+.cal-dots .mark.readings {
+  color: var(--sky-gold);
+  text-shadow: 0 0 6px rgba(201, 162, 39, 0.8);
 }
 
-.cal-dots .dot.diary {
-  background: var(--sky-gold-light);
-  box-shadow: 0 0 6px rgba(230, 200, 122, 0.8);
+.cal-dots .mark.diary {
+  color: #b83b5e;
+  text-shadow: 0 0 6px rgba(184, 59, 94, 0.8);
 }
 
 .suggestion {
@@ -2615,9 +2625,16 @@ body::after {
   grid-template-columns: repeat(2, 1fr);
 }
 
-/* Crystal ball: the real photo in a round frame, with the mist
- * reveal animation overlaid on top. The mist swirls while
- * scrying and parts when the answer forms below. */
+/* Crystal ball: the cut-out photo (ball + brass stand) aligned so
+ * the photographic ball lands exactly on the orb circle, with the
+ * mist reveal animation swirling over it, inside the ring. The mist
+ * swirls while scrying and parts when the answer forms below.
+ *
+ * Alignment math from the measured ball geometry in the 744x968
+ * cutout (center x 49.9% of width, y 38.9% of height, diameter
+ * 94.8% of image width): the photo is scaled to 100/94.8 = 105.49%
+ * of the orb diameter and offset so the ball center sits on the orb
+ * center. The stand extends below the orb onto the panel. */
 .crystal-wrap {
   display: flex;
   flex-direction: column;
@@ -2625,15 +2642,25 @@ body::after {
   padding: 12px 0 4px;
 }
 
-.crystal-orb {
+.crystal-stage {
   position: relative;
   width: min(64vw, 260px);
+  /* Fixed 1:1.42 box: the orb fills the top square, the stand the
+   * rest. aspect-ratio (not padding) keeps every percentage below
+   * resolving against a known multiple of the orb diameter. */
+  aspect-ratio: 1 / 1.42;
+  margin: 0 auto;
+}
+
+.crystal-orb {
+  position: relative;
+  width: 100%;
   aspect-ratio: 1;
   border-radius: 50%;
   overflow: hidden;
   background:
-    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 26%),
-    radial-gradient(circle at 50% 55%, #2b3a5e 0%, #131a30 52%, #05070f 100%);
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 26%),
+    radial-gradient(circle at 50% 55%, rgba(43, 58, 94, 0.42) 0%, rgba(19, 26, 48, 0.58) 52%, rgba(5, 7, 15, 0.78) 100%);
   border: 2px solid rgba(229, 195, 123, 0.65);
   box-shadow:
     0 0 34px rgba(120, 150, 220, 0.35),
@@ -2643,11 +2670,14 @@ body::after {
 
 .crystal-photo {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 40%;
+  /* Ball center lands on the orb center: -3.388% of the orb diameter
+   * expressed against the 1.42-diameter stage height. */
+  top: -2.39%;
+  left: -2.64%;
+  width: 105.49%;
+  height: auto;
+  display: block;
+  pointer-events: none;
 }
 
 .crystal-mist {
@@ -2656,9 +2686,9 @@ body::after {
   inset: -12%;
   border-radius: 50%;
   background:
-    radial-gradient(ellipse 46% 30% at 34% 40%, rgba(220, 232, 255, 0.5) 0%, rgba(220, 232, 255, 0) 70%),
-    radial-gradient(ellipse 40% 28% at 66% 58%, rgba(200, 214, 248, 0.42) 0%, rgba(200, 214, 248, 0) 70%),
-    radial-gradient(ellipse 52% 34% at 52% 74%, rgba(180, 198, 240, 0.36) 0%, rgba(180, 198, 240, 0) 70%);
+    radial-gradient(ellipse 46% 30% at 34% 40%, rgba(178, 132, 255, 0.5) 0%, rgba(178, 132, 255, 0) 70%),
+    radial-gradient(ellipse 40% 28% at 66% 58%, rgba(110, 231, 160, 0.42) 0%, rgba(110, 231, 160, 0) 70%),
+    radial-gradient(ellipse 52% 34% at 52% 74%, rgba(94, 210, 214, 0.36) 0%, rgba(94, 210, 214, 0) 70%);
   filter: blur(6px);
   opacity: 0.85;
   animation: crystal-swirl 11s linear infinite;
@@ -2688,9 +2718,14 @@ body::after {
 }
 
 .crystal-base {
-  width: min(40vw, 150px);
-  height: 18px;
-  margin-top: -6px;
+  position: absolute;
+  /* Ground shadow straddling the stand feet (~132% of the orb
+   * diameter down), against the 1.42-diameter stage height. */
+  top: 87.9%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72%;
+  aspect-ratio: 5;
   border-radius: 50%;
   background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 70%);
 }
@@ -2970,37 +3005,24 @@ body::after {
   display: none;
 }
 
-/* Palm photo. */
+/* Palm photo: the label itself is the gold pill button; the raw
+ * file input is visually hidden but stays focusable so keyboard
+ * and assistive tech still reach it. */
 .file-pick {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--engrave-soft);
-  margin-bottom: 16px;
-}
-
-.file-pick input[type="file"] {
-  font-family: var(--font-body);
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--engrave);
-}
-
-.file-pick input[type="file"]::file-selector-button {
+  position: relative;
+  display: inline-block;
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #1c1404;
   text-shadow: 0 1px 0 rgba(255, 248, 220, 0.6);
   background: linear-gradient(180deg, #f0d488 0%, #d9b545 38%, #b08d1e 75%, #977818 100%);
   border: 1px solid #2e2306;
   border-radius: 999px;
-  padding: 10px 22px;
-  margin-right: 12px;
+  padding: 12px 26px;
+  margin-bottom: 16px;
   cursor: pointer;
   box-shadow:
     inset 0 1px 0 rgba(255, 252, 240, 0.75),
@@ -3008,8 +3030,24 @@ body::after {
     0 4px 14px rgba(0, 0, 0, 0.45);
 }
 
-.file-pick input[type="file"]::file-selector-button:hover {
+.file-pick:hover {
   background: linear-gradient(180deg, #ffe9ad 0%, #e6c87a 38%, #c9a227 75%, #a8861f 100%);
+}
+
+.file-pick input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-pick:focus-within {
+  outline: 2px solid var(--engrave);
+  outline-offset: 3px;
 }
 
 .palm-preview {
@@ -3168,8 +3206,9 @@ body::after {
     padding: 14px 12px;
   }
 
-  .file-pick input[type="file"] {
-    font-size: 16px;
+  .file-pick {
+    font-size: 15px;
+    padding: 13px 20px;
   }
 
   .cal-masthead .lede {
@@ -3204,9 +3243,8 @@ body::after {
     font-size: 16px;
   }
 
-  .file-pick input[type="file"]::file-selector-button {
-    font-size: 15px;
-    padding: 13px 18px;
+  .file-pick:focus-within {
+    outline-offset: 2px;
   }
 
   .cal-nav button {
@@ -3459,6 +3497,121 @@ body::after {
   padding: 20px 0;
 }
 
+/* Cabinet dropdowns: two groups (Crystals, Herbs) of name-only rows;
+ * tapping a name expands its full detail in place. */
+.ch-group {
+  margin-top: 12px;
+}
+
+.ch-group-toggle {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #1c1404;
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.5);
+  background: rgba(36, 26, 5, 0.12);
+  border: 1px solid rgba(46, 35, 6, 0.6);
+  border-radius: 10px;
+  padding: 12px 16px;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 242, 200, 0.4);
+}
+
+.ch-group-toggle::after {
+  content: "▾";
+  font-size: 14px;
+  color: var(--engrave-soft);
+  margin-left: 4px;
+}
+
+.ch-group-toggle[aria-expanded="false"]::after {
+  content: "▸";
+}
+
+.ch-group-toggle:focus-visible {
+  outline: 2px solid var(--engrave);
+  outline-offset: 2px;
+}
+
+.ch-group-count {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--engrave-soft);
+  border: 1px solid rgba(46, 35, 6, 0.5);
+  border-radius: 999px;
+  padding: 1px 10px;
+  margin-left: auto;
+}
+
+.ch-names {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.ch-item {
+  border-bottom: 1px solid rgba(61, 47, 8, 0.4);
+}
+
+.ch-item:last-child {
+  border-bottom: none;
+}
+
+.ch-name {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--engrave);
+  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.5);
+  padding: 12px 4px;
+}
+
+.ch-name::after {
+  content: "▸";
+  font-size: 13px;
+  color: var(--engrave-soft);
+  flex: 0 0 auto;
+}
+
+.ch-name[aria-expanded="true"]::after {
+  content: "▾";
+}
+
+.ch-name:hover {
+  color: #000;
+}
+
+.ch-name:focus-visible {
+  outline: 2px solid var(--engrave);
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+
+.ch-detail {
+  padding: 0 0 12px;
+}
+
+.ch-detail .remedy-card {
+  margin: 0;
+}
+
 /* Rune pouch page: the real pouch photo, responsive. */
 .rune-panel {
   text-align: center;
@@ -3477,9 +3630,7 @@ body::after {
   height: auto;
   display: block;
   margin: 0 auto;
-  border-radius: 14px;
-  border: 2px solid rgba(229, 195, 123, 0.65);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
 }
 
 .pouch-hint {

@@ -1,5 +1,5 @@
 /**
- * Rune pouch page: the real leather-pouch photo (/rune-pouch.jpg).
+ * Rune pouch page: the cut-out leather-pouch photo (/rune-pouch.png).
  * Click the pouch → shuffle animation → one Elder Futhark rune
  * plus one crystal from the shared crystals dataset. The day's
  * draw is stored and the daily reading references it.
@@ -52,7 +52,7 @@ export function mountRunesView(root: HTMLElement): void {
 
   <section class="panel rune-panel" aria-label="Pouch">
     <button type="button" class="rune-pouch" id="pouch" aria-label="Shake the pouch and draw">
-      <img class="pouch-photo" src="/rune-pouch.jpg" alt="Brown leather rune pouch" />
+      <img class="pouch-photo" src="/rune-pouch.png" alt="Brown leather rune pouch" />
       <span class="pouch-hint">Tap to shake &amp; draw</span>
     </button>
     <div id="rune-result" class="rune-result" aria-live="polite"></div>

@@ -91,12 +91,14 @@ export function mountOuijaView(root: HTMLElement): void {
       ? `
   <section class="panel" aria-label="Crystal ball">
     <div class="crystal-wrap" id="crystal-wrap">
-      <div class="crystal-orb" id="orb" aria-hidden="true">
-        <img class="crystal-photo" src="/crystal-ball.jpg" alt="" />
-        <div class="crystal-mist"></div>
-        <div class="crystal-shine"></div>
+      <div class="crystal-stage">
+        <img class="crystal-photo" src="/crystal-ball.png" alt="" aria-hidden="true" />
+        <div class="crystal-orb" id="orb" aria-hidden="true">
+          <div class="crystal-mist"></div>
+          <div class="crystal-shine"></div>
+        </div>
+        <div class="crystal-base" aria-hidden="true"></div>
       </div>
-      <div class="crystal-base" aria-hidden="true"></div>
     </div>
     <p class="spelled crystal-spelled" id="spelled" aria-live="polite"></p>
     <p class="source-line"><span id="ouija-badge"></span> <span class="model-note" id="ouija-model"></span></p>

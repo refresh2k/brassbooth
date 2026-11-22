@@ -42,7 +42,7 @@ describe("Sara round 2: ritual rendering", () => {
 
 describe("Sara round 2: real photos", () => {
   it("shows the pouch photo instead of the drawn pouch", () => {
-    expect(RUNES_VIEW).toContain("/rune-pouch.jpg");
+    expect(RUNES_VIEW).toContain("/rune-pouch.png");
     expect(RUNES_VIEW).toContain("pouch-photo");
     expect(RUNES_VIEW).not.toContain("<svg");
     expect(STYLE).toContain(".pouch-photo");
@@ -50,9 +50,9 @@ describe("Sara round 2: real photos", () => {
   });
 
   it("shows the crystal ball photo with the mist overlaid on top", () => {
-    expect(OUIJA_VIEW).toContain("/crystal-ball.jpg");
+    expect(OUIJA_VIEW).toContain("/crystal-ball.png");
     expect(OUIJA_VIEW).toContain("crystal-photo");
-    // Overlay order in the orb: photo first, mist + shine after it.
+    // Overlay order: photo first, mist + shine after it.
     const photo = OUIJA_VIEW.indexOf("crystal-photo");
     const mist = OUIJA_VIEW.indexOf("crystal-mist", photo);
     const shine = OUIJA_VIEW.indexOf("crystal-shine", photo);
@@ -60,6 +60,6 @@ describe("Sara round 2: real photos", () => {
     expect(mist).toBeGreaterThan(photo);
     expect(shine).toBeGreaterThan(photo);
     expect(STYLE).toContain(".crystal-photo");
-    expect(STYLE).toContain("object-fit: cover");
+    expect(STYLE).toContain(".crystal-stage");
   });
 });

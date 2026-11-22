@@ -14,12 +14,20 @@ import {
 } from "./store";
 
 export const MOODS = [
-  "Radiant",
-  "Steady",
-  "Tender",
-  "Restless",
-  "Low",
+  "Happy",
+  "Calm",
+  "Content",
+  "Excited",
+  "Grateful",
+  "Hopeful",
+  "Tired",
+  "Stressed",
   "Anxious",
+  "Sad",
+  "Lonely",
+  "Irritable",
+  "Bored",
+  "Angry",
 ];
 
 function todayISO(): string {
@@ -43,10 +51,10 @@ export function mountDiaryView(root: HTMLElement): void {
         <input id="d-date" type="date" required />
       </label>
       <label class="span">Mood
-        <select id="d-mood">
-          ${MOODS.map((m) => `<option value="${m}">${m}</option>`).join("")}
-        </select>
+        <input id="d-mood" type="text" maxlength="60" autocomplete="off"
+          placeholder="How does today feel?" />
       </label>
+      <div class="chips span" id="d-mood-chips" role="group" aria-label="Mood suggestions"></div>
       <label class="span">Words
         <textarea id="d-text" rows="5" placeholder="A few honest lines…"></textarea>
       </label>
@@ -66,7 +74,20 @@ export function mountDiaryView(root: HTMLElement): void {
 
   const form = root.querySelector<HTMLFormElement>("#diary-form")!;
   const dateInput = root.querySelector<HTMLInputElement>("#d-date")!;
-  const moodInput = root.querySelector<HTMLSelectElement>("#d-mood")!;
+  const moodInput = root.querySelector<HTMLInputElement>("#d-mood")!;
+  const moodChips = root.querySelector("#d-mood-chips")!;
+  for (const m of MOODS) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "ghost chip";
+    chip.textContent = m;
+    chip.addEventListener("click", () => {
+      moodInput.value = m;
+      moodInput.focus();
+      updatePick();
+    });
+    moodChips.append(chip);
+  }
   const textInput = root.querySelector<HTMLTextAreaElement>("#d-text")!;
   const savedNote = root.querySelector("#diary-saved")!;
   const list = root.querySelector("#diary-list")!;
@@ -89,7 +110,7 @@ export function mountDiaryView(root: HTMLElement): void {
   async function loadIntoComposer(dateISO: string): Promise<void> {
     const entry = await getDiaryEntry(dateISO);
     dateInput.value = dateISO;
-    moodInput.value = entry?.mood ?? MOODS[1];
+    moodInput.value = entry?.mood ?? "";
     textInput.value = entry?.text ?? "";
     savedNote.textContent = "";
     updatePick();
@@ -113,7 +134,10 @@ export function mountDiaryView(root: HTMLElement): void {
       head.className = "diary-head";
       const excerpt =
         e.text.length > 90 ? `${e.text.slice(0, 90)}…` : e.text;
-      head.textContent = `${e.dateISO} · ${e.mood} — ${excerpt}`;
+      head.textContent =
+        e.mood.trim() === ""
+          ? `${e.dateISO} — ${excerpt}`
+          : `${e.dateISO} · ${e.mood} — ${excerpt}`;
       const body = document.createElement("div");
       body.className = "diary-body";
       body.hidden = true;
@@ -140,7 +164,7 @@ export function mountDiaryView(root: HTMLElement): void {
     if (dateInput.value) void loadIntoComposer(dateInput.value);
   });
   textInput.addEventListener("input", updatePick);
-  moodInput.addEventListener("change", updatePick);
+  moodInput.addEventListener("input", updatePick);
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -153,7 +177,7 @@ export function mountDiaryView(root: HTMLElement): void {
     void saveDiaryEntry({
       dateISO,
       text,
-      mood: moodInput.value,
+      mood: moodInput.value.trim(),
       updatedAt: Date.now(),
     }).then(() => {
       savedNote.textContent = `Saved on this device · ${dateISO}`;

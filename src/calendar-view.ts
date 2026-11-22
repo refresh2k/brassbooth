@@ -114,14 +114,16 @@ export function mountCalendarView(root: HTMLElement): void {
         dots.className = "cal-dots";
         if ((readingsByDate.get(iso) ?? []).length > 0) {
           const d = document.createElement("span");
-          d.className = "dot readings";
+          d.className = "mark readings";
           d.title = "Reading saved";
+          d.textContent = "✦";
           dots.append(d);
         }
         if (diaryByDate.has(iso)) {
           const d = document.createElement("span");
-          d.className = "dot diary";
+          d.className = "mark diary";
           d.title = "Diary entry";
+          d.textContent = "◆";
           dots.append(d);
         }
         cell.append(dots);

@@ -508,24 +508,24 @@ button.ghost:focus-visible {
   border: 1px solid color-mix(in srgb, var(--metal-brass-mid) 60%, transparent);
 }
 
-.file-pick input[type="file"] {
-  color: var(--ink-parchment);
-  font-family: var(--font-grimoire-body);
-}
-
-.file-pick input[type="file"]::file-selector-button {
+.file-pick {
   font-family: var(--font-arcana-display);
   color: var(--bg-inset-dial);
   background: var(--grad-brushed-brass);
   border: 1px solid var(--ink-brass-bright);
-  text-shadow: none;
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--ink-brass-bright) 45%, transparent);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.4);
   transition: var(--transition-lever);
 }
 
-.file-pick input[type="file"]::file-selector-button:hover {
+.file-pick:hover {
   background: var(--grad-brushed-brass);
   filter: brightness(1.12);
+}
+
+.file-pick:focus-within {
+  outline: 2px solid var(--metal-brass-light);
+  outline-offset: 3px;
 }
 
 /* Status badges as dark outline pills for the dark plate. */
@@ -795,14 +795,14 @@ table.positions tr.sel td {
   text-shadow: 0 0 8px color-mix(in srgb, var(--metal-brass-light) 60%, transparent);
 }
 
-.cal-dots .dot.readings {
-  background: var(--metal-brass-light);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--metal-brass-light) 80%, transparent);
+.cal-dots .mark.readings {
+  color: var(--metal-brass-light);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--metal-brass-light) 80%, transparent);
 }
 
-.cal-dots .dot.diary {
-  background: var(--accent-verdigris);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--accent-verdigris) 80%, transparent);
+.cal-dots .mark.diary {
+  color: var(--ink-oxblood-glow);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--ink-oxblood-glow) 80%, transparent);
 }
 
 .suggestion {
@@ -1381,6 +1381,51 @@ table.positions tr.sel td {
 .ritual-breath,
 .ritual-mind {
   color: var(--ink-parchment);
+}
+
+/* Cabinet dropdowns on the dark plate. */
+.ch-group-toggle {
+  font-family: var(--font-arcana-display);
+  color: var(--ink-brass-bright);
+  text-shadow: none;
+  background: var(--bg-tarnished-plate);
+  border: var(--border-brass-hairline);
+  border-radius: 3px;
+  box-shadow: var(--shadow-heavy-cast);
+}
+
+.ch-group-toggle::after,
+.ch-group-count {
+  color: var(--ink-parchment-muted);
+}
+
+.ch-group-count {
+  border: 1px solid color-mix(in srgb, var(--metal-brass-mid) 60%, transparent);
+}
+
+.ch-group-toggle:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
+}
+
+.ch-item {
+  border-bottom: 1px solid color-mix(in srgb, var(--metal-brass-mid) 40%, transparent);
+}
+
+.ch-name {
+  color: var(--ink-parchment);
+  text-shadow: none;
+}
+
+.ch-name::after {
+  color: var(--ink-parchment-muted);
+}
+
+.ch-name:hover {
+  color: var(--ink-brass-bright);
+}
+
+.ch-name:focus-visible {
+  outline: 2px solid var(--metal-brass-light);
 }
 
 .booth-pick,
