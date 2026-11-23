@@ -159,6 +159,16 @@ export function mountDiaryView(root: HTMLElement): void {
   textInput.addEventListener("input", updatePick);
   moodInput.addEventListener("input", updatePick);
 
+  // The placeholder clears on focus (click included) and comes back
+  // on blur only when the field is empty.
+  const moodPlaceholder = moodInput.placeholder;
+  moodInput.addEventListener("focus", () => {
+    moodInput.placeholder = "";
+  });
+  moodInput.addEventListener("blur", () => {
+    if (moodInput.value === "") moodInput.placeholder = moodPlaceholder;
+  });
+
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const dateISO = dateInput.value || todayISO();

@@ -44,6 +44,14 @@ describe("Diary mood combobox", () => {
     expect(DIARY_VIEW).toContain("option.value = m");
   });
 
+  it("clears the placeholder on focus and restores it on blur only when empty", () => {
+    expect(DIARY_VIEW).toContain('moodInput.addEventListener("focus"');
+    expect(DIARY_VIEW).toContain('moodInput.placeholder = ""');
+    expect(DIARY_VIEW).toContain('moodInput.addEventListener("blur"');
+    expect(DIARY_VIEW).toContain('if (moodInput.value === "")');
+    expect(DIARY_VIEW).toContain("moodInput.placeholder = moodPlaceholder");
+  });
+
   it("saves the trimmed input value and keeps the remedy tie-in", () => {
     expect(DIARY_VIEW).toContain("mood: moodInput.value.trim()");
     expect(DIARY_VIEW).toContain("recommendRemedy(`${moodInput.value} ${words}`)");
