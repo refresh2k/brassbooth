@@ -23,6 +23,7 @@ import {
 import { mountStarfield } from "./starfield";
 import { mountGrimoireEnhancer } from "./grimoire";
 import { applyTheme, getTheme } from "./theme";
+import { preloadAfterFirstRender } from "./preload";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 
@@ -243,3 +244,6 @@ async function boot(): Promise<void> {
 }
 
 void boot();
+
+// Image cache warm-up: starts after first paint, never blocks it.
+preloadAfterFirstRender();

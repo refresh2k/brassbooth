@@ -857,49 +857,12 @@ table.positions tr.sel td {
   text-shadow: 0 0 18px color-mix(in srgb, var(--metal-brass-light) 50%, transparent);
 }
 
-/* Deck picker ingots: brushed brass, engraved dark lettering. */
-.deck-card {
-  color: var(--bg-inset-dial);
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--ink-brass-bright) 45%, transparent);
-  background: var(--grad-brushed-brass);
-  border: 1px solid var(--metal-brass-dark);
-  border-radius: 3px;
-  box-shadow: var(--shadow-heavy-cast);
-}
-
-.deck-card:hover:not(:disabled) {
-  filter: brightness(1.1);
-  box-shadow: var(--shadow-heavy-cast), 0 0 18px color-mix(in srgb, var(--metal-brass-light) 45%, transparent);
-}
-
-.deck-card:focus-visible {
-  outline: 2px solid var(--metal-brass-light);
-}
-
-.deck-card.current {
-  border-color: var(--ink-brass-bright);
-  background: var(--grad-brushed-brass);
-  filter: brightness(1.14);
-  box-shadow: var(--shadow-heavy-cast), 0 0 22px color-mix(in srgb, var(--metal-brass-light) 65%, transparent);
-}
-
-.deck-name {
-  font-family: var(--font-arcana-display);
-  color: var(--bg-inset-dial);
-}
-
-.deck-blurb,
-.deck-count {
-  color: var(--bg-inset-dial);
-  opacity: 0.8;
-}
-
-/* One family look for every dropdown: the deck trigger, the oracle
+/* One family look for every dropdown: the deck select, the oracle
  * select, the booth style select, the cabinet select, and the diary
  * mood combobox share this brass-ingot closed treatment —
  * pill-rounded like the gold buttons. The selects keep their native
  * popups (OS-rendered); only the closed control joins. */
-.deck-toggle,
+#deck-select,
 #oracle-select,
 #theme-select,
 #ch-select,
@@ -920,7 +883,7 @@ table.positions tr.sel td {
   cursor: pointer;
 }
 
-.deck-toggle:hover,
+#deck-select:hover,
 #oracle-select:hover,
 #theme-select:hover,
 #ch-select:hover,
@@ -929,7 +892,7 @@ table.positions tr.sel td {
   box-shadow: var(--shadow-heavy-cast), 0 0 18px color-mix(in srgb, var(--metal-brass-light) 45%, transparent);
 }
 
-.deck-toggle:focus-visible,
+#deck-select:focus-visible,
 #oracle-select:focus-visible,
 #theme-select:focus-visible,
 #ch-select:focus-visible,
@@ -937,8 +900,9 @@ table.positions tr.sel td {
   outline: 2px solid var(--metal-brass-light);
 }
 
-/* Native arrow off: the selects draw the same dark chevron the deck
- * trigger shows, layered over the shared brass. */
+/* Native arrow off: the selects draw a dark chevron over the
+ * shared brass. */
+#deck-select,
 #oracle-select,
 #theme-select,
 #ch-select {
@@ -953,6 +917,7 @@ table.positions tr.sel td {
 
 /* Phone type guard: selects keep 17px so iOS never zooms on focus. */
 @media (max-width: 560px) {
+  #deck-select,
   #oracle-select,
   #theme-select,
   #ch-select,
@@ -971,61 +936,6 @@ table.positions tr.sel td {
 #d-mood::placeholder {
   color: var(--bg-inset-dial);
   opacity: 0.65;
-}
-
-.deck-toggle[aria-expanded="true"] {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-  border-bottom-color: color-mix(in srgb, var(--metal-brass-dark) 60%, transparent);
-}
-
-.deck-toggle-name,
-.deck-toggle-caret {
-  font-family: var(--font-arcana-display);
-  color: var(--bg-inset-dial);
-}
-
-.deck-menu {
-  background: var(--grad-brushed-brass);
-  border: 1px solid var(--metal-brass-dark);
-  border-top-color: color-mix(in srgb, var(--metal-brass-dark) 60%, transparent);
-  border-radius: 0 0 18px 18px;
-  box-shadow: var(--shadow-heavy-cast), 0 0 22px color-mix(in srgb, var(--metal-brass-light) 35%, transparent);
-}
-
-.deck-menu .deck-card {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  filter: none;
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--ink-brass-bright) 45%, transparent);
-}
-
-.deck-menu .deck-card + .deck-card {
-  border-top: 1px solid color-mix(in srgb, var(--metal-brass-dark) 60%, transparent);
-}
-
-.deck-menu .deck-card:hover:not(:disabled) {
-  filter: none;
-  background: color-mix(in srgb, var(--bg-inset-dial) 12%, transparent);
-  box-shadow: none;
-}
-
-.deck-menu .deck-card:focus-visible {
-  outline: 2px solid var(--metal-brass-light);
-}
-
-.deck-menu .deck-card.current {
-  background: color-mix(in srgb, var(--ink-brass-bright) 22%, transparent);
-  filter: none;
-  box-shadow: inset 3px 0 0 var(--bg-inset-dial);
-}
-
-/* The last row follows the menu's rounded bottom corners. */
-.deck-menu .deck-card:last-child {
-  border-bottom-left-radius: 18px;
-  border-bottom-right-radius: 18px;
 }
 
 /* Interview thread: booth lines on brass wash, yours in dark wells. */

@@ -248,24 +248,20 @@ describe("Sara round 3: rune of the day", () => {
   });
 });
 
-describe("Sara round 3: collapsible deck selector", () => {
-  it("toggles a pop-up deck list on the tarot page", () => {
-    expect(TAROT_VIEW).toContain("deck-toggle");
-    expect(TAROT_VIEW).toContain("deck-menu");
-    expect(TAROT_VIEW).toContain("listbox");
-    expect(TAROT_VIEW).toContain("aria-expanded");
-    expect(TAROT_VIEW).toContain("Escape");
-    // The always-visible deck row is gone; the menu starts hidden.
+describe("Sara round 3: deck selector", () => {
+  it("picks the deck from a native select on the tarot page", () => {
+    expect(TAROT_VIEW).toContain('<select id="deck-select"');
+    expect(TAROT_VIEW).not.toContain("deck-toggle");
+    expect(TAROT_VIEW).not.toContain("deck-menu");
+    // The always-visible deck row is gone; the phone draws the popup.
     expect(TAROT_VIEW).not.toContain("deck-row");
-    expect(TAROT_VIEW).toContain("deck-menu hidden");
-    // Picking a deck applies it and collapses the pop-up.
+    // Picking a deck applies it.
     expect(TAROT_VIEW).toContain("setDeck(deck)");
-    expect(TAROT_VIEW).toContain("setDeckMenuOpen(false)");
   });
 
-  it("styles the menu as a pop-up", () => {
-    expect(STYLE).toContain(".deck-menu");
-    expect(STYLE).toContain(".deck-toggle");
+  it("keeps the deck select out of the custom-dropdown styles", () => {
+    expect(STYLE).not.toContain(".deck-menu");
+    expect(STYLE).not.toContain(".deck-toggle");
   });
 
   it("leaves the decks dataset alone", () => {

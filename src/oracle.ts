@@ -27,7 +27,7 @@ export const ORACLES: OracleMeta[] = [
   },
   {
     id: "brassmaster",
-    name: "Ask the Brassmaster",
+    name: "Brassmaster",
     blurb: "He answers you himself, face to face.",
   },
 ];

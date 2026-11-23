@@ -22,6 +22,7 @@ import {
   type DeckId,
 } from "./decks";
 import { isFirebaseConfigured } from "./firebase";
+import { preloadDeck } from "./preload";
 import {
   getDeviceId,
   listReadings,
@@ -71,13 +72,12 @@ export function mountTarotView(root: HTMLElement): void {
 
   <section class="panel" aria-label="Decks">
     <h2>Decks</h2>
-    <div class="deck-picker">
-      <button type="button" class="deck-toggle" id="deck-toggle" aria-expanded="false" aria-controls="deck-menu">
-        <span class="deck-toggle-name"></span>
-        <span class="deck-toggle-caret" aria-hidden="true">▾</span>
-      </button>
-      <div class="deck-menu hidden" id="deck-menu" role="listbox" aria-label="Choose a deck"></div>
+    <div class="form-grid">
+      <label class="span">Deck
+        <select id="deck-select" aria-label="Choose a deck"></select>
+      </label>
     </div>
+    <p class="picker-blurb" id="deck-blurb"></p>
   </section>
 
   <section class="panel" aria-label="Draw">
@@ -119,53 +119,30 @@ export function mountTarotView(root: HTMLElement): void {
   let deck: DeckId = getDeck();
   const revealed = new Set<number>();
 
-  const deckToggle = root.querySelector<HTMLButtonElement>("#deck-toggle")!;
-  const deckMenu = root.querySelector<HTMLElement>("#deck-menu")!;
-
-  function setDeckMenuOpen(open: boolean): void {
-    deckMenu.classList.toggle("hidden", !open);
-    deckToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  // Deck picker: a native select like the oracle and cabinet
+  // pickers, so the phone draws the popup. The current deck's
+  // blurb shows under the select; changing it persists, preloads
+  // the new deck's art, and re-renders a dealt spread.
+  const deckSelect =
+    root.querySelector<HTMLSelectElement>("#deck-select")!;
+  const deckBlurb = root.querySelector("#deck-blurb")!;
+  for (const d of DECKS) {
+    const opt = document.createElement("option");
+    opt.value = d.id;
+    opt.textContent = d.name;
+    opt.disabled = !d.selectable;
+    deckSelect.append(opt);
   }
-
-  function renderDeckPicker(): void {
-    deckToggle.querySelector(".deck-toggle-name")!.textContent =
-      DECKS.find((d) => d.id === deck)?.name ?? "Choose a deck";
-    deckMenu.replaceChildren();
-    for (const d of DECKS) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "deck-card" + (deck === d.id ? " current" : "");
-      btn.disabled = !d.selectable;
-      btn.setAttribute("role", "option");
-      btn.setAttribute("aria-selected", deck === d.id ? "true" : "false");
-      btn.innerHTML = `<span class="deck-name"></span><span class="deck-blurb"></span>`;
-      btn.querySelector(".deck-name")!.textContent = d.name;
-      btn.querySelector(".deck-blurb")!.textContent = d.blurb;
-      if (d.selectable) {
-        btn.addEventListener("click", () => {
-          deck = d.id;
-          setDeck(deck);
-          renderDeckPicker();
-          setDeckMenuOpen(false);
-          if (cards.length > 0) renderSpread();
-        });
-      }
-      deckMenu.append(btn);
-    }
-    // The custom card-back option joins this pop-up list as another
-    // entry when it is built (not in this run).
-  }
-
-  deckToggle.addEventListener("click", () => {
-    setDeckMenuOpen(deckMenu.classList.contains("hidden"));
-  });
-  deckMenu.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") setDeckMenuOpen(false);
-  });
-  document.addEventListener("click", (e) => {
-    if (!(e.target as Element).closest?.(".deck-toggle,.deck-menu")) {
-      setDeckMenuOpen(false);
-    }
+  deckSelect.value = deck;
+  deckBlurb.textContent =
+    DECKS.find((d) => d.id === deck)?.blurb ?? "";
+  deckSelect.addEventListener("change", () => {
+    deck = deckSelect.value as DeckId;
+    setDeck(deck);
+    deckBlurb.textContent =
+      DECKS.find((d) => d.id === deck)?.blurb ?? "";
+    preloadDeck(deck);
+    if (cards.length > 0) renderSpread();
   });
 
   function renderSpread(): void {
@@ -291,8 +268,6 @@ export function mountTarotView(root: HTMLElement): void {
     spread.classList.add("dealing");
     window.setTimeout(() => spread.classList.remove("dealing"), 900);
   }
-
-  renderDeckPicker();
 
   btnDraw.addEventListener("click", () => {
     deal(drawCards(`${getDeviceId()}:${todayISO()}`, 3));

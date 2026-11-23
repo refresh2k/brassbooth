@@ -59,7 +59,7 @@ describe("Diary mood combobox", () => {
   });
 
   it("wears the shared brass dropdown treatment", () => {
-    const shared = LAYER.slice(LAYER.indexOf(".deck-toggle,"));
+    const shared = LAYER.slice(LAYER.indexOf("#deck-select,"));
     const sharedBlock = shared.slice(0, shared.indexOf("}"));
     expect(sharedBlock).toContain("#d-mood");
     expect(sharedBlock).toContain("border-radius: 999px");

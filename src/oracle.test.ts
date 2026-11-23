@@ -34,8 +34,14 @@ describe("oracle picker", () => {
     expect(ORACLES.map((o) => o.name)).toEqual([
       "Ouija board",
       "Crystal ball",
-      "Ask the Brassmaster",
+      "Brassmaster",
     ]);
+  });
+
+  it("labels the Brassmaster option without the Ask prefix", () => {
+    const entry = ORACLES.find((o) => o.id === "brassmaster")!;
+    expect(entry.name).toBe("Brassmaster");
+    expect(entry.blurb).toBe("He answers you himself, face to face.");
   });
 
   it("gives every oracle a unique id", () => {

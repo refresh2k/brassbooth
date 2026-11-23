@@ -123,7 +123,7 @@ export function mountCrystalsView(root: HTMLElement): void {
   <section class="panel" aria-label="Cabinet">
     <h2 id="ch-count">Cabinet</h2>
     <div class="form-grid">
-      <label class="span">Remedy
+      <label class="span">Choose a crystal or herb
         <select id="ch-select" aria-label="Choose a crystal or herb"></select>
       </label>
     </div>
@@ -163,15 +163,18 @@ export function mountCrystalsView(root: HTMLElement): void {
         ? `Cabinet · ${shown.length}`
         : `Cabinet · ${shown.length} of ${REMEDIES.length}`;
     emptyEl.hidden = shown.length !== 0;
-    // A choice the search filters out clears back to the placeholder.
+    // A choice the search filters out clears back to blank.
     if (selectedId !== null && !shown.some((r) => r.id === selectedId)) {
       selectedId = null;
     }
     select.replaceChildren();
-    const placeholder = document.createElement("option");
-    placeholder.value = "";
-    placeholder.textContent = "Choose a crystal or herb";
-    select.append(placeholder);
+    // First option stays blank: the prompt text lives in the label
+    // above the select now (too wide for the box on mobile).
+    // Blank selected means nothing chosen — no card underneath.
+    const blank = document.createElement("option");
+    blank.value = "";
+    blank.textContent = "";
+    select.append(blank);
     for (const r of shown) {
       const opt = document.createElement("option");
       opt.value = r.id;

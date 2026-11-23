@@ -24,8 +24,12 @@ describe("cabinet: one dropdown, one card", () => {
     expect(VIEW).not.toContain("ch-names");
   });
 
-  it("lists every remedy behind a neutral placeholder", () => {
-    expect(VIEW).toContain('placeholder.textContent = "Choose a crystal or herb"');
+  it("prompts from the label above, with a blank first option", () => {
+    // The prompt text sits in the visible label, not the option —
+    // too wide for the select box on mobile.
+    expect(VIEW).toContain('<label class="span">Choose a crystal or herb');
+    expect(VIEW).toContain('blank.value = ""');
+    expect(VIEW).toContain('blank.textContent = ""');
     expect(VIEW).toContain("for (const r of shown)");
     expect(VIEW).toContain("opt.value = r.id");
     expect(VIEW).toContain("opt.textContent = r.name");
@@ -38,7 +42,12 @@ describe("cabinet: one dropdown, one card", () => {
     expect(VIEW).toContain('select.addEventListener("change"');
     expect(VIEW).toContain("card.replaceChildren()");
     expect(VIEW).toContain("card.append(remedyDetail(current))");
-    // A choice the search filters out clears back to the placeholder.
+    // Blank selected means nothing chosen — no card underneath.
+    expect(VIEW).toContain('selectedId = select.value === "" ? null : select.value');
+    expect(VIEW).toContain(
+      "const current = selectedId === null ? null : remedyById(selectedId)",
+    );
+    // A choice the search filters out clears back to blank.
     expect(VIEW).toContain("selectedId = null");
   });
 
@@ -124,7 +133,7 @@ describe("cabinet kept behaviors", () => {
 
 describe("cabinet dropdown shared styling", () => {
   it("joins the shared brass-pill dropdown family", () => {
-    const shared = LAYER.slice(LAYER.indexOf(".deck-toggle,"));
+    const shared = LAYER.slice(LAYER.indexOf("#deck-select,"));
     const sharedBlock = shared.slice(0, shared.indexOf("}"));
     expect(sharedBlock).toContain("#ch-select");
     expect(sharedBlock).toContain("border-radius: 999px");

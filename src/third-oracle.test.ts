@@ -98,11 +98,11 @@ describe("booth style selector dropdown", () => {
   });
 });
 
-describe("deck picker untouched", () => {
-  it("still uses its own collapsible deck menu", () => {
-    expect(TAROT_VIEW).toContain("deck-toggle");
-    expect(TAROT_VIEW).toContain("deck-menu");
-    expect(TAROT_VIEW).not.toContain("<select");
+describe("deck picker native select", () => {
+  it("uses a native select like the oracle picker", () => {
+    expect(TAROT_VIEW).toContain('<select id="deck-select"');
+    expect(TAROT_VIEW).not.toContain("deck-toggle");
+    expect(TAROT_VIEW).not.toContain("deck-menu");
   });
 });
 
