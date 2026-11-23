@@ -1,22 +1,18 @@
 /**
  * Crystals & Herbs tab: a searchable reference for how to use
  * crystals and herbs. Free-text situation search ("sensitive
- * phone call") plus browse by crystal/herb. All picks go through
- * the shared recommendRemedy() helper.
+ * phone call") renders the Booth's suggestion as remedy cards,
+ * and one dropdown holds the whole cabinet — picking a remedy
+ * shows its card underneath. All picks go through the shared
+ * recommendRemedy() helper.
  */
 import {
   REMEDIES,
   recommendRemedy,
-  suggestionLine,
+  remedyById,
   type Remedy,
-  type RemedyKind,
 } from "./data/crystals-herbs";
 import { remedyImg } from "./remedy-art";
-
-const GROUPS: { kind: RemedyKind; label: string }[] = [
-  { kind: "crystal", label: "Crystals" },
-  { kind: "herb", label: "Herbs" },
-];
 
 function matches(r: Remedy, query: string): boolean {
   const q = query.toLowerCase().trim();
@@ -40,6 +36,12 @@ function matches(r: Remedy, query: string): boolean {
 function remedyDetail(r: Remedy): HTMLDivElement {
   const detail = document.createElement("div");
   detail.className = `remedy-card remedy--${r.kind}`;
+  const head = document.createElement("h3");
+  head.textContent = r.name;
+  const kind = document.createElement("span");
+  kind.className = "remedy-kind";
+  kind.textContent = r.kind;
+  head.append(" ", kind);
   const forLine = document.createElement("p");
   forLine.className = "remedy-for";
   forLine.textContent = `For: ${r.situations.join(" · ")}`;
@@ -67,9 +69,10 @@ function remedyDetail(r: Remedy): HTMLDivElement {
   mindLead.textContent = "Mindfulness: ";
   mind.append(mindLead, r.ritual.mindfulness);
   ritual.append(ritualHead, steps, breath, mind);
-  // Specimen portrait first; a missing file self-removes and the
-  // detail reads exactly as before (see remedy-art.ts).
+  // Specimen portrait after the name; a missing file self-removes
+  // and the card reads exactly as before (see remedy-art.ts).
   detail.append(
+    head,
     remedyImg(r.id, `${r.name} specimen`, "remedy-img"),
     forLine,
     howLine,
@@ -84,6 +87,19 @@ function remedyDetail(r: Remedy): HTMLDivElement {
   return detail;
 }
 
+/**
+ * The Booth's suggestion for a search: the top recommendation
+ * plus further strong matches from the search filter, capped at
+ * three cards. A suggestion can mix crystals and herbs. Pure.
+ */
+export function suggestionCards(query: string): Remedy[] {
+  const top = recommendRemedy(query);
+  const rest = REMEDIES.filter(
+    (r) => r.id !== top.id && matches(r, query),
+  );
+  return [top, ...rest].slice(0, 3);
+}
+
 export function mountCrystalsView(root: HTMLElement): void {
   root.innerHTML = `
   <header class="masthead slim">
@@ -91,7 +107,7 @@ export function mountCrystalsView(root: HTMLElement): void {
     <h1>Crystals &amp; Herbs</h1>
     <p class="lede">Describe the situation — a sensitive phone call, a
     restless night — and the Booth points at a stone or a leaf. Or
-    browse the whole cabinet below.</p>
+    pick one remedy from the cabinet below.</p>
   </header>
 
   <section class="panel" aria-label="Search">
@@ -101,12 +117,17 @@ export function mountCrystalsView(root: HTMLElement): void {
           placeholder="e.g. sensitive phone call" />
       </label>
     </form>
-    <p class="booth-pick" id="ch-pick" aria-live="polite"></p>
+    <div id="ch-pick" aria-live="polite"></div>
   </section>
 
   <section class="panel" aria-label="Cabinet">
     <h2 id="ch-count">Cabinet</h2>
-    <div id="ch-groups"></div>
+    <div class="form-grid">
+      <label class="span">Remedy
+        <select id="ch-select" aria-label="Choose a crystal or herb"></select>
+      </label>
+    </div>
+    <div id="ch-card"></div>
     <p class="remedy-empty" id="ch-empty" hidden>Nothing in the cabinet matches — try fewer words.</p>
   </section>
   `;
@@ -114,83 +135,61 @@ export function mountCrystalsView(root: HTMLElement): void {
   const search = root.querySelector<HTMLInputElement>("#ch-search")!;
   const pick = root.querySelector("#ch-pick")!;
   const count = root.querySelector("#ch-count")!;
-  const groupsEl = root.querySelector("#ch-groups")!;
+  const select = root.querySelector<HTMLSelectElement>("#ch-select")!;
+  const card = root.querySelector("#ch-card")!;
   const emptyEl = root.querySelector<HTMLElement>("#ch-empty")!;
-  // Both groups start open with every remedy collapsed to a name row.
-  const groupOpen: Record<RemedyKind, boolean> = { crystal: true, herb: true };
-  // One expanded remedy per group at most, so the page stays short.
-  const expanded: Record<RemedyKind, string | null> = { crystal: null, herb: null };
+  // The dropdown holds the whole cabinet; the card underneath shows
+  // the chosen remedy. Nothing is chosen until the visitor picks.
+  let selectedId: string | null = null;
 
   function render(): void {
     const q = search.value;
     const searching = q.trim() !== "";
     const shown = REMEDIES.filter((r) => matches(r, q));
+    // Suggestions are cards — the card itself is the display, so
+    // tapping one needs no further action. Empty without a search.
+    pick.replaceChildren();
     if (searching) {
-      const top = recommendRemedy(q);
-      pick.textContent = `The Booth suggests: ${suggestionLine(top)}`;
-    } else {
-      pick.textContent = "";
+      const label = document.createElement("p");
+      label.className = "ch-suggest-label";
+      label.textContent = "The Booth suggests:";
+      pick.append(label);
+      for (const r of suggestionCards(q)) {
+        pick.append(remedyDetail(r));
+      }
     }
     count.textContent =
       shown.length === REMEDIES.length
         ? `Cabinet · ${shown.length}`
         : `Cabinet · ${shown.length} of ${REMEDIES.length}`;
     emptyEl.hidden = shown.length !== 0;
-    groupsEl.replaceChildren();
-    for (const g of GROUPS) {
-      const names = shown.filter((r) => r.kind === g.kind);
-      // While searching, groups with matches open themselves and
-      // groups with none stay closed; otherwise the toggles rule.
-      const open = searching ? names.length > 0 : groupOpen[g.kind];
-      const group = document.createElement("div");
-      group.className = "ch-group";
-      const toggle = document.createElement("button");
-      toggle.type = "button";
-      toggle.className = "ch-group-toggle";
-      toggle.setAttribute("aria-expanded", String(open));
-      const label = document.createElement("span");
-      label.textContent = g.label;
-      const n = document.createElement("span");
-      n.className = "ch-group-count";
-      n.textContent = String(names.length);
-      toggle.append(label, n);
-      toggle.addEventListener("click", () => {
-        groupOpen[g.kind] = !groupOpen[g.kind];
-        render();
-      });
-      group.append(toggle);
-      if (open) {
-        const ul = document.createElement("ul");
-        ul.className = "ch-names";
-        for (const r of names) {
-          const li = document.createElement("li");
-          li.className = "ch-item";
-          const isOpen = expanded[g.kind] === r.id;
-          const nameBtn = document.createElement("button");
-          nameBtn.type = "button";
-          nameBtn.className = "ch-name";
-          nameBtn.setAttribute("aria-expanded", String(isOpen));
-          nameBtn.textContent = r.name;
-          nameBtn.addEventListener("click", () => {
-            expanded[g.kind] = isOpen ? null : r.id;
-            render();
-          });
-          li.append(nameBtn);
-          if (isOpen) {
-            const holder = document.createElement("div");
-            holder.className = "ch-detail";
-            holder.append(remedyDetail(r));
-            li.append(holder);
-          }
-          ul.append(li);
-        }
-        group.append(ul);
-      }
-      groupsEl.append(group);
+    // A choice the search filters out clears back to the placeholder.
+    if (selectedId !== null && !shown.some((r) => r.id === selectedId)) {
+      selectedId = null;
     }
+    select.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Choose a crystal or herb";
+    select.append(placeholder);
+    for (const r of shown) {
+      const opt = document.createElement("option");
+      opt.value = r.id;
+      opt.textContent = r.name;
+      select.append(opt);
+    }
+    select.value = selectedId ?? "";
+    // Choosing another remedy swaps the card underneath.
+    card.replaceChildren();
+    const current = selectedId === null ? null : remedyById(selectedId);
+    if (current !== null) card.append(remedyDetail(current));
   }
 
   search.addEventListener("input", render);
+  select.addEventListener("change", () => {
+    selectedId = select.value === "" ? null : select.value;
+    render();
+  });
   root.querySelector("#ch-form")!.addEventListener("submit", (e) => e.preventDefault());
   render();
 }

@@ -895,13 +895,14 @@ table.positions tr.sel td {
 }
 
 /* One family look for every dropdown: the deck trigger, the oracle
- * select, the booth style select, and the diary mood combobox share
- * this brass-ingot closed treatment — pill-rounded like the gold
- * buttons. The selects keep their native popups (OS-rendered); only
- * the closed control joins. */
+ * select, the booth style select, the cabinet select, and the diary
+ * mood combobox share this brass-ingot closed treatment —
+ * pill-rounded like the gold buttons. The selects keep their native
+ * popups (OS-rendered); only the closed control joins. */
 .deck-toggle,
 #oracle-select,
 #theme-select,
+#ch-select,
 #d-mood {
   width: 100%;
   color: var(--bg-inset-dial);
@@ -922,6 +923,7 @@ table.positions tr.sel td {
 .deck-toggle:hover,
 #oracle-select:hover,
 #theme-select:hover,
+#ch-select:hover,
 #d-mood:hover {
   filter: brightness(1.1);
   box-shadow: var(--shadow-heavy-cast), 0 0 18px color-mix(in srgb, var(--metal-brass-light) 45%, transparent);
@@ -930,6 +932,7 @@ table.positions tr.sel td {
 .deck-toggle:focus-visible,
 #oracle-select:focus-visible,
 #theme-select:focus-visible,
+#ch-select:focus-visible,
 #d-mood:focus-visible {
   outline: 2px solid var(--metal-brass-light);
 }
@@ -937,7 +940,8 @@ table.positions tr.sel td {
 /* Native arrow off: the selects draw the same dark chevron the deck
  * trigger shows, layered over the shared brass. */
 #oracle-select,
-#theme-select {
+#theme-select,
+#ch-select {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 42px;
@@ -951,6 +955,7 @@ table.positions tr.sel td {
 @media (max-width: 560px) {
   #oracle-select,
   #theme-select,
+  #ch-select,
   #d-mood {
     font-size: 17px;
   }
@@ -1452,49 +1457,9 @@ table.positions tr.sel td {
   color: var(--ink-parchment);
 }
 
-/* Cabinet dropdowns on the dark plate. */
-.ch-group-toggle {
-  font-family: var(--font-arcana-display);
-  color: var(--ink-brass-bright);
-  text-shadow: none;
-  background: var(--bg-tarnished-plate);
-  border: var(--border-brass-hairline);
-  border-radius: 3px;
-  box-shadow: var(--shadow-heavy-cast);
-}
-
-.ch-group-toggle::after,
-.ch-group-count {
-  color: var(--ink-parchment-muted);
-}
-
-.ch-group-count {
-  border: 1px solid color-mix(in srgb, var(--metal-brass-mid) 60%, transparent);
-}
-
-.ch-group-toggle:focus-visible {
-  outline: 2px solid var(--metal-brass-light);
-}
-
-.ch-item {
-  border-bottom: 1px solid color-mix(in srgb, var(--metal-brass-mid) 40%, transparent);
-}
-
-.ch-name {
+/* Cabinet suggestion label on the dark plate. */
+.ch-suggest-label {
   color: var(--ink-parchment);
-  text-shadow: none;
-}
-
-.ch-name::after {
-  color: var(--ink-parchment-muted);
-}
-
-.ch-name:hover {
-  color: var(--ink-brass-bright);
-}
-
-.ch-name:focus-visible {
-  outline: 2px solid var(--metal-brass-light);
 }
 
 .booth-pick,
