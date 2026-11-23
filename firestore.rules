@@ -36,7 +36,7 @@ service cloud.firestore {
 
     function isValidMeta(meta) {
       return meta is map
-        && meta.keys().hasOnly(['moon', 'key', 'cards', 'date'])
+        && meta.keys().hasOnly(['moon', 'key', 'cards', 'date', 'rune', 'crystal'])
         && (!('moon' in meta)
           || (meta.moon is string && meta.moon.size() <= 300))
         && (!('key' in meta)
@@ -44,7 +44,11 @@ service cloud.firestore {
         && (!('cards' in meta)
           || (meta.cards is string && meta.cards.size() <= 300))
         && (!('date' in meta)
-          || (meta.date is string && meta.date.size() <= 300));
+          || (meta.date is string && meta.date.size() <= 300))
+        && (!('rune' in meta)
+          || (meta.rune is string && meta.rune.size() <= 300))
+        && (!('crystal' in meta)
+          || (meta.crystal is string && meta.crystal.size() <= 300));
     }
 
     function isValidReading() {
