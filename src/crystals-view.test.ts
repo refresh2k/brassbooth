@@ -30,7 +30,7 @@ describe("cabinet: one dropdown, one card", () => {
     expect(VIEW).toContain('<label class="span">Choose a crystal or herb');
     expect(VIEW).toContain('blank.value = ""');
     expect(VIEW).toContain('blank.textContent = ""');
-    expect(VIEW).toContain("for (const r of shown)");
+    expect(VIEW).toContain("for (const r of REMEDIES)");
     expect(VIEW).toContain("opt.value = r.id");
     expect(VIEW).toContain("opt.textContent = r.name");
     // Unfiltered, the list is the whole dataset.
@@ -47,8 +47,9 @@ describe("cabinet: one dropdown, one card", () => {
     expect(VIEW).toContain(
       "const current = selectedId === null ? null : remedyById(selectedId)",
     );
-    // A choice the search filters out clears back to blank.
-    expect(VIEW).toContain("selectedId = null");
+    // The search never filters the dropdown, so a choice is never
+    // cleared back to blank by typing.
+    expect(VIEW).not.toContain("selectedId = null");
   });
 
   it("builds the card with name, portrait, detail, and ritual", () => {
@@ -111,6 +112,18 @@ describe("cabinet suggestions as cards", () => {
   it("shows a lone card when only one remedy matches strongly", () => {
     const cards = suggestionCards("dream work and tarot tonight");
     expect(cards.map((r) => r.id)).toEqual(["mugwort"]);
+  });
+});
+
+describe("dropdown always keeps the full cabinet", () => {
+  it("offers blank plus all 20 remedies even while suggestions show", () => {
+    // Options come from the whole dataset, never the search filter.
+    expect(VIEW).toContain("for (const r of REMEDIES)");
+    expect(VIEW).not.toContain("for (const r of shown)");
+    expect(REMEDIES).toHaveLength(20);
+    // ...while the suggestion cards still come from the typed query.
+    expect(VIEW).toContain("for (const r of suggestionCards(q))");
+    expect(suggestionCards("sleep")).toHaveLength(3);
   });
 });
 

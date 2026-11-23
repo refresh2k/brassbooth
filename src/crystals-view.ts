@@ -163,10 +163,10 @@ export function mountCrystalsView(root: HTMLElement): void {
         ? `Cabinet · ${shown.length}`
         : `Cabinet · ${shown.length} of ${REMEDIES.length}`;
     emptyEl.hidden = shown.length !== 0;
-    // A choice the search filters out clears back to blank.
-    if (selectedId !== null && !shown.some((r) => r.id === selectedId)) {
-      selectedId = null;
-    }
+    // The dropdown always holds the whole cabinet — blank plus
+    // all 20 remedies — whether or not a situation is typed. The
+    // search narrows only the suggestion cards and the count, never
+    // the select's options, so a choice is never filtered out.
     select.replaceChildren();
     // First option stays blank: the prompt text lives in the label
     // above the select now (too wide for the box on mobile).
@@ -175,7 +175,7 @@ export function mountCrystalsView(root: HTMLElement): void {
     blank.value = "";
     blank.textContent = "";
     select.append(blank);
-    for (const r of shown) {
+    for (const r of REMEDIES) {
       const opt = document.createElement("option");
       opt.value = r.id;
       opt.textContent = r.name;
