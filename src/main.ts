@@ -1,6 +1,7 @@
 import "./style.css";
 import "./styles/grimoire-layer.css";
 import "./styles/themes.css";
+import "./styles/desktop.css";
 import { mountCalendarView } from "./calendar-view";
 import { mountChartView } from "./chart-view";
 import { mountCrystalsView } from "./crystals-view";
