@@ -160,8 +160,9 @@ export function mountSettingsView(
   <section class="panel" aria-labelledby="h-reset">
     <h2 id="h-reset">Reset booth</h2>
     <p>Clears the stored birth moment, interview answers, and approved
-    summary, and returns to the wheel. Diary entries and reading
-    history are kept.</p>
+    summary, and returns to the wheel. Chart readings are cleared too
+    and will be written fresh for the next chart; diary entries and
+    other reading history are kept.</p>
     <div class="row">
       <button id="btn-reset" type="button" class="ghost">Reset booth</button>
     </div>

@@ -55,6 +55,66 @@ export const CHART_NO_BARKER =
   'patter, no "step right up", no "welcome, my friend". Stay ' +
   "warm and plain-spoken throughout. ";
 
+/**
+ * Chart-page-only grounding, appended with CHART_NO_BARKER in every
+ * chart builder below. The positions and Whole Sign houses in the
+ * prompt are already computed for the displayed chart — the model
+ * uses them verbatim and never recomputes houses of its own. Today,
+ * Tarot, and Oracle prompts never see this string.
+ */
+export const CHART_GROUNDING =
+  "Grounding rule: the positions and Whole Sign houses below are " +
+  "already computed for this chart — use them exactly as given. Do " +
+  "not recompute houses or placements from dates, times, or places. ";
+
+/**
+ * Chart-reading lookup scope for a birth record. Readings live under
+ * devices/{deviceId}/readings with auto-IDs (create-only), so the
+ * meta.key string is the only thing binding a chart reading to the
+ * chart it was written for:
+ * - records with a chartEpoch (every save since the epoch landed)
+ *   scope to that epoch — each onboarding mints a fresh one, so a
+ *   reset plus re-onboarding never resurfaces earlier readings,
+ *   even with identical birth data;
+ * - legacy records without an epoch scope to their computed chart
+ *   inputs, so a changed birth time still misses the old key.
+ * Null birth (reset, pre-onboarding) has no scope and matches
+ * nothing, so the chart view regenerates instead of re-serving.
+ * Pure.
+ */
+export function chartKeyFor(birth: BirthData | null): string | null {
+  if (!birth) return null;
+  if (birth.chartEpoch) return `epoch:${birth.chartEpoch}`;
+  return `chart:${birth.utcISO}|${birth.latitude}|${birth.longitude}`;
+}
+
+/** meta.key a chart reading is saved and looked up under. Pure. */
+export function chartReadingKey(
+  birth: BirthData | null,
+  leaf: string,
+): string | null {
+  const scope = chartKeyFor(birth);
+  return scope === null ? null : `${scope}/${leaf}`;
+}
+
+/** Leaf identifying the full chart reading within its scope. */
+export const CHART_FULL_LEAF = "full";
+
+/**
+ * Newest saved reading written for THIS birth record, or null when
+ * nothing matches (reset, new epoch, changed birth time, or a
+ * legacy bare-key reading from before scoped keys). Pure.
+ */
+export function findChartReading(
+  items: Reading[],
+  birth: BirthData | null,
+  leaf: string,
+): Reading | null {
+  const want = chartReadingKey(birth, leaf);
+  if (want === null) return null;
+  return items.find((r) => r.meta.key === want) ?? null;
+}
+
 export function buildPlanetInput(
   chart: NatalChart,
   pos: PlanetPosition,
@@ -76,6 +136,7 @@ export function buildPlanetInput(
   return (
     voice +
     CHART_NO_BARKER +
+    CHART_GROUNDING +
     `Interpret natal ${pos.planet.name} at ` +
     `${formatDegree(pos.degreeInSign, pos.signIndex)} in Whole Sign house ` +
     `${pos.house}. Natal aspects: ${aspects}.\n\n${profileLine(summary)}` +
@@ -97,6 +158,7 @@ export function buildHouseInput(
   return (
     voice +
     CHART_NO_BARKER +
+    CHART_GROUNDING +
     `Interpret natal Whole Sign house ${house} in ${SIGNS[signIndex].name}, ` +
     `${holding}.\n\n${profileLine(summary)}` +
     "2-3 sentences, second person, no headers, no AI disclaimers.\n"
@@ -115,6 +177,7 @@ export function buildFullInput(chart: NatalChart, summary: string | null, voice:
   return (
     voice +
     CHART_NO_BARKER +
+    CHART_GROUNDING +
     "Write a natal chart reading, 500-700 words, with short sections: " +
     "Core drives, Emotional nature, Relationships, Work & craft, Current " +
     "chapter. Second person, no AI disclaimers.\n\n" +
@@ -200,6 +263,10 @@ export function mountChartView(root: HTMLElement): void {
     root.querySelector<HTMLButtonElement>("#house-toggle")!;
 
   let chart: NatalChart | null = null;
+  // Birth record the wheel was cast from; scopes every chart
+  // reading lookup and save so a reset or changed birth time
+  // never resurfaces an earlier chart's readings.
+  let birthForKeys: BirthData | null = null;
   let selected: PlanetId | null = "sun";
   let selectedHouse: number | null = null;
   let interpToken = 0;
@@ -296,18 +363,18 @@ export function mountChartView(root: HTMLElement): void {
     return (chart!.ascSignIndex + house - 1) % 12;
   }
 
-  function interpKey(): { type: ReadingType; key: string; title: string } {
+  function interpLeaf(): { type: ReadingType; leaf: string; title: string } {
     if (selectedHouse !== null) {
       return {
         type: "chart-house",
-        key: `house-${selectedHouse}`,
+        leaf: `house-${selectedHouse}`,
         title: `House ${selectedHouse}`,
       };
     }
     const pos = planetById(chart!, selected ?? "sun");
     return {
       type: "chart-planet",
-      key: pos.planet.id,
+      leaf: pos.planet.id,
       title: pos.planet.name,
     };
   }
@@ -402,7 +469,8 @@ export function mountChartView(root: HTMLElement): void {
     }
 
     if (isFirebaseConfigured()) {
-      const { type, key } = interpKey();
+      const { type, leaf } = interpLeaf();
+      const birth = birthForKeys;
       async function decideInterp(found: Reading | null): Promise<void> {
         showSaved(found);
         // No cached reading: cloud on → generate; cloud off → link.
@@ -413,7 +481,7 @@ export function mountChartView(root: HTMLElement): void {
         else void runInterp(current);
       }
       void listReadings(type, 50)
-        .then((items) => decideInterp(items.find((r) => r.meta.key === key) ?? null))
+        .then((items) => decideInterp(findChartReading(items, birth, leaf)))
         .catch(() => decideInterp(null));
     }
 
@@ -432,7 +500,8 @@ export function mountChartView(root: HTMLElement): void {
           const profile =
             summary?.status === "approved" ? summary.text : null;
           const voice = voiceFor(prefs.roast);
-          const { type, key, title } = interpKey();
+          const { type, leaf, title } = interpLeaf();
+          const key = chartReadingKey(birthForKeys, leaf);
           const input =
             type === "chart-house"
               ? buildHouseInput(
@@ -459,10 +528,12 @@ export function mountChartView(root: HTMLElement): void {
             text: reading.text,
             model: reading.model,
             inferenceSource: reading.inferenceSource,
-            meta: { key },
+            meta: key === null ? {} : { key },
             createdAtMillis: Date.now(),
           };
-          saved.id = await saveReading(saved);
+          // Null scope (no birth on record) still displays the fresh
+          // text — it just is not filed under any chart to resurface.
+          if (key !== null) saved.id = await saveReading(saved);
           showSaved(saved);
         } catch (err) {
           interpText.textContent = "";
@@ -514,6 +585,7 @@ export function mountChartView(root: HTMLElement): void {
         birth,
         screen: profile ?? "",
       });
+      const key = chartReadingKey(birthForKeys, CHART_FULL_LEAF);
       const saved: Reading = {
         id: "",
         type: "chart-full",
@@ -521,10 +593,12 @@ export function mountChartView(root: HTMLElement): void {
         text: reading.text,
         model: reading.model,
         inferenceSource: reading.inferenceSource,
-        meta: {},
+        meta: key === null ? {} : { key },
         createdAtMillis: Date.now(),
       };
-      saved.id = await saveReading(saved);
+      // Null scope (no birth on record) still displays the fresh
+      // text — it just is not filed under any chart to resurface.
+      if (key !== null) saved.id = await saveReading(saved);
       showFull(saved);
       // The reading now exists and is on display — the generate
       // button goes with it.
@@ -540,30 +614,36 @@ export function mountChartView(root: HTMLElement): void {
 
   function loadFullReading(sel: NatalChart): void {
     if (!isFirebaseConfigured()) return;
+    const birth = birthForKeys;
     async function decideFull(items: Reading[]): Promise<void> {
       const prefs = await getPrefs();
       if (!root.isConnected) return;
-      if (items.length > 0) {
-        showFull(items[0]);
+      // Only a reading written for THIS chart resurfaces — a
+      // reset, a new epoch, or a changed birth time misses and
+      // regenerates instead of re-serving an earlier chart's text.
+      const current = findChartReading(items, birth, CHART_FULL_LEAF);
+      if (current) {
+        showFull(current);
       }
       if (prefs.localOnly) {
         btnFull.outerHTML =
           `<a class="ghost-link" href="#/settings">Turn on cloud mode for readings</a>`;
         return;
       }
-      if (items.length > 0) {
+      if (current) {
         // A full reading for this chart is on display — the
         // generate button must not render. (The old
         // `parentElement.classList.add("hidden")` never hid it:
         // `.panel .row` outranks `.hidden`, so the button stayed
         // visible. Removal follows the same presence the app
-        // already uses — a saved chart-full reading.)
+        // already uses — a saved chart-full reading for this
+        // chart's key.)
         btnFull.remove();
         return;
       }
       void runFull(sel);
     }
-    void listReadings("chart-full", 5)
+    void listReadings("chart-full", 20)
       .then((items) => decideFull(items))
       .catch(() => decideFull([]));
   }
@@ -571,6 +651,7 @@ export function mountChartView(root: HTMLElement): void {
   function cast(moment: BirthMoment, data: BirthData): void {
     const computed = computeChart(moment);
     chart = computed;
+    birthForKeys = data;
     meta.textContent =
       `${data.placeLabel} · ${data.dateISO} ${data.timeHHMM} ` +
       `(UTC${data.offsetHours >= 0 ? "+" : ""}${data.offsetHours})`;

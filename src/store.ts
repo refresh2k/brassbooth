@@ -16,6 +16,15 @@ export interface BirthData {
   latitude: number;
   longitude: number;
   placeLabel: string;
+  /**
+   * Chart-reading generation, minted fresh on every save. Chart
+   * readings are keyed to it, so each onboarding — including a
+   * reset plus re-onboarding with identical birth data —
+   * invalidates earlier chart readings. Records saved before this
+   * field existed key off utcISO/latitude/longitude instead (see
+   * chartKeyFor in chart-view.ts).
+   */
+  chartEpoch?: string;
 }
 
 /**
@@ -159,7 +168,10 @@ function kvDelete(key: string): Promise<void> {
 }
 
 export function saveBirthData(data: BirthData): Promise<void> {
-  return kvPut(BIRTH_KEY, data);
+  // Every save is a fresh onboarding: mint a new chart epoch so
+  // chart readings saved under any earlier epoch never resurface.
+  // (A reset clears this record; the next onboarding saves anew.)
+  return kvPut(BIRTH_KEY, { ...data, chartEpoch: newTurnId() });
 }
 
 export function getBirthData(): Promise<BirthData | null> {
