@@ -72,4 +72,17 @@ describe("Diary mood combobox", () => {
     expect(THEMES).toContain('html[data-theme="classic"] #d-mood {');
     expect(THEMES).toContain('html[data-theme="classic"] #d-mood::placeholder {');
   });
+
+  it("steps the mood box below the shared phone size so the prompt fits", () => {
+    // The shared phone guard stays 17px for the selects; only the
+    // mood box gets its own smaller phone size (unwrapped input
+    // text would otherwise clip the placeholder's tail).
+    const guard = LAYER.indexOf("Phone type guard");
+    expect(guard).toBeGreaterThan(-1);
+    const sharedBlock = LAYER.slice(guard, LAYER.indexOf("}", guard));
+    expect(sharedBlock).toContain("font-size: 17px");
+    expect(LAYER).toMatch(
+      /@media \(max-width: 560px\) \{\s*#d-mood \{\s*font-size: 13px;/,
+    );
+  });
 });

@@ -926,6 +926,18 @@ table.positions tr.sel td {
   }
 }
 
+/* Mood prompt fit: the 20-character placeholder ("HOW DOES TODAY
+ * FEEL?") overflows this pill at phone widths in the shared 17px —
+ * clipped at 360px and below, tight at 390px — because a text
+ * input never wraps. The mood box alone steps down to 13px here so
+ * the full prompt renders with room to spare; the selects above
+ * keep their 17px no-zoom guard. */
+@media (max-width: 560px) {
+  #d-mood {
+    font-size: 13px;
+  }
+}
+
 /* The mood box is a type-or-pick combobox: it wears the shared brass
  * ingot above, but keeps a text cursor and a dark placeholder so free
  * typing stays readable. The native datalist arrow is left alone. */
