@@ -191,14 +191,17 @@ describe("tarot view restore wiring", () => {
     expect(restoring).toContain("readingPanel.classList.remove");
   });
 
-  it("the restore path fires no AI call", () => {
-    const restoring = TAROT_VIEW.slice(TAROT_VIEW.indexOf("if (restoring) {"));
-    expect(restoring).not.toContain("interpret(");
-    expect(restoring).not.toContain("cloudGenerate");
-    expect(restoring).not.toContain("askNano");
-    // The only async work there re-derives the local-only settings
-    // link — a prefs read, never a generation.
-    expect(restoring).toContain("getPrefs()");
+  it("a stored reading restores with no AI call", () => {
+    // The stored-reading branch renders text only; the auto-retry
+    // for a null reading lives in the else branch (covered in
+    // tarot-restore-reading.test.ts).
+    const branch = TAROT_VIEW.slice(TAROT_VIEW.indexOf("if (storedReading) {"));
+    const block = branch.slice(0, branch.indexOf("} else if (revealed.size"));
+    expect(block).toContain("tarotText.textContent = storedReading.text");
+    expect(block).toContain("readingPanel.classList.remove");
+    expect(block).not.toContain("interpret(");
+    expect(block).not.toContain("cloudGenerate");
+    expect(block).not.toContain("askNano");
   });
 
   it("deal, reveal, and reading all persist", () => {

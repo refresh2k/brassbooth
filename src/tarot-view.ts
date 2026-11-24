@@ -324,19 +324,24 @@ export function mountTarotView(root: HTMLElement): void {
         },
       });
     } catch (err) {
-      tarotText.textContent = "";
-      errBox.textContent =
-        friendlyCloudError(err);
+      // The failure shows INSIDE the reading panel, which stays on
+      // the page — both for a fresh draw and for a restored spread
+      // whose generation is retried on remount.
+      tarotText.textContent = friendlyCloudError(err);
+      errBox.textContent = "";
     } finally {
       busy = false;
     }
   }
 
-  // Restored mount: the spread returns as left. This path never
-  // asks for a fresh reading — no cloud call, no Nano call; the
-  // reading panel only shows the stored text. A fully revealed
-  // spread with no reading only re-derives the local-only settings
-  // link, never a fresh reading.
+  // Restored mount: the spread returns as left. A stored reading
+  // renders with no regeneration — no cloud call, no Nano call. But
+  // a fully revealed spread whose reading is null (generation failed
+  // on the earlier visit) rejoins the fresh-draw flow from that
+  // point: the reading panel renders and generation is attempted
+  // automatically, once per mount. A partially revealed spread waits
+  // for its last reveal, exactly like a fresh draw.
+  let restoreFired = false;
   if (restoring) {
     btnDraw.classList.add("hidden");
     btnRedraw.classList.remove("hidden");
@@ -353,6 +358,11 @@ export function mountTarotView(root: HTMLElement): void {
           interpretRow.innerHTML =
             `<a class="ghost-link" href="#/settings">Turn on cloud mode for readings</a>`;
           interpretRow.classList.remove("hidden");
+        } else if (!restoreFired) {
+          // Once per mount: the flag plus interpret()'s busy guard
+          // keep re-renders from double-firing the retry.
+          restoreFired = true;
+          void interpret();
         }
       });
     }
