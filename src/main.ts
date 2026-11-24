@@ -77,7 +77,7 @@ function renderAppNav(): string {
     <div class="nav-links">
       <a href="#/tarot" data-route="tarot">Tarot</a>
       <a href="#/chart" data-route="chart">Chart</a>
-      <a href="#/crystals" data-route="crystals">Crystals</a>
+      <a href="#/crystals" data-route="crystals">Cabinet</a>
       <a href="#/runes" data-route="runes">Runes</a>
       <a href="#/calendar" data-route="calendar">Calendar</a>
       <a href="#/diary" data-route="diary">Diary</a>

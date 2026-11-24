@@ -9,6 +9,7 @@ function src(name: string): string {
 }
 
 const VIEW = src("crystals-view.ts");
+const MAIN = src("main.ts");
 const STYLE = src("style.css");
 const LAYER = src("styles/grimoire-layer.css");
 const THEMES = src("styles/themes.css");
@@ -140,6 +141,94 @@ describe("cabinet kept behaviors", () => {
     expect(VIEW).toContain("recommendRemedy(");
     expect(VIEW).toContain("REMEDIES.filter((r) => matches(r, q))");
     expect(VIEW).toContain("q.split(/\\s+/).every((tok) => hay.includes(tok))");
+  });
+});
+
+describe("cabinet naming: the section reads Cabinet", () => {
+  it("labels the nav tab Cabinet, keeping the crystals route", () => {
+    expect(MAIN).toContain(
+      '<a href="#/crystals" data-route="crystals">Cabinet</a>',
+    );
+    expect(MAIN).not.toContain(">Crystals<");
+    // Route, data-route, and mount point untouched — display only.
+    expect(MAIN).toContain('if (hash.startsWith("#/crystals")) return "crystals";');
+    expect(MAIN).toContain("mountCrystalsView(view);");
+  });
+
+  it("heads the page Cabinet, keeping item copy untouched", () => {
+    expect(VIEW).toContain("<h1>Cabinet</h1>");
+    expect(VIEW).not.toContain("Crystals &");
+    // Items still name crystals: the dropdown prompt and the data.
+    expect(VIEW).toContain('<label class="span">Choose a crystal or herb');
+    expect(VIEW).toContain('aria-label="Choose a crystal or herb"');
+    expect(VIEW).toContain("./data/crystals-herbs");
+    expect(REMEDIES).toHaveLength(20);
+  });
+});
+
+describe("cabinet scroll: a pick lands the dropdown at the top", () => {
+  const onChange = (): string =>
+    VIEW.slice(VIEW.indexOf('select.addEventListener("change"'));
+
+  it("fires the dropdown scroll from the change handler only", () => {
+    // Exactly one scroll call site, reached only through the helper.
+    expect(VIEW.match(/window\.scrollBy/g)?.length).toBe(1);
+    expect(VIEW).toContain("function scrollSelectToTop(");
+    expect(onChange()).toContain("scrollSelectToTop(select)");
+    expect(VIEW.match(/scrollSelectToTop\(select\)/g)?.length).toBe(1);
+    // Mount and render carry no scroll: page load never moves.
+    const renderFn = VIEW.slice(
+      VIEW.indexOf("function render(): void {"),
+      VIEW.indexOf('search.addEventListener("input", render);'),
+    );
+    expect(renderFn).not.toContain("scroll");
+    const template = VIEW.slice(
+      VIEW.indexOf("root.innerHTML = `"),
+      VIEW.indexOf("function render(): void {"),
+    );
+    expect(template).not.toContain("scroll");
+  });
+
+  it("does not scroll when the blank placeholder is chosen", () => {
+    // Blank means nothing chosen — the handler returns before
+    // reaching the scroll.
+    const handler = onChange();
+    expect(handler).toContain("if (selectedId === null) return;");
+    expect(handler.indexOf("if (selectedId === null) return;")).toBeLessThan(
+      handler.indexOf("scrollSelectToTop(select)"),
+    );
+  });
+
+  it("lands below the sticky bar with the shared offset approach", () => {
+    expect(VIEW).toContain('document.querySelector(".topnav")');
+    expect(VIEW).toContain("nav.getBoundingClientRect().bottom");
+    expect(VIEW).toContain("select.getBoundingClientRect().top");
+    expect(VIEW).toContain("CABINET_SCROLL_MARGIN = 8");
+    expect(VIEW).toContain(
+      "select.getBoundingClientRect().top - navBottom - CABINET_SCROLL_MARGIN",
+    );
+    // Down-only: a dropdown already at the top stays put.
+    expect(VIEW).toContain("if (delta <= 0) return;");
+  });
+
+  it("scrolls smooth, instant under prefers-reduced-motion", () => {
+    expect(VIEW).toContain('window.matchMedia(\n    "(prefers-reduced-motion: reduce)",\n  )');
+    expect(VIEW).toContain('window.scrollBy({ top: delta, behavior: reduced ? "auto" : "smooth" });');
+  });
+
+  it("wins over the root engage-scroll on the same change, no double scroll", () => {
+    // The change must not reach the root-level engage-scroll: the
+    // dropdown-at-top position is this interaction's resting place.
+    const handler = onChange();
+    expect(handler).toContain("e.stopPropagation();");
+    expect(handler.indexOf("e.stopPropagation();")).toBeLessThan(
+      handler.indexOf("scrollSelectToTop(select)"),
+    );
+    // And the blank return comes first, so placeholder picks neither
+    // block the shared scroll nor scroll themselves.
+    expect(handler.indexOf("if (selectedId === null) return;")).toBeLessThan(
+      handler.indexOf("e.stopPropagation();"),
+    );
   });
 });
 

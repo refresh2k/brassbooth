@@ -1,5 +1,5 @@
 /**
- * Crystals & Herbs tab: a searchable reference for how to use
+ * Cabinet tab: a searchable reference for how to use
  * crystals and herbs. Free-text situation search ("sensitive
  * phone call") renders the Booth's suggestion as remedy cards,
  * and one dropdown holds the whole cabinet — picking a remedy
@@ -100,11 +100,35 @@ export function suggestionCards(query: string): Remedy[] {
   return [top, ...rest].slice(0, 3);
 }
 
+/** Breathing room between the sticky bar and the landed dropdown. */
+const CABINET_SCROLL_MARGIN = 8;
+
+/**
+ * Land the dropdown just below the sticky brass bar, so the card
+ * that loaded underneath it is in view. Same offset approach as
+ * the shared engage-scroll: the bar's live bottom edge plus a
+ * margin, smooth unless the visitor prefers reduced motion.
+ * Down-only — never yanks a dropdown already at the top.
+ */
+function scrollSelectToTop(select: HTMLSelectElement): void {
+  const nav = document.querySelector(".topnav");
+  const navBottom =
+    nav === null ? 0 : Math.max(0, nav.getBoundingClientRect().bottom);
+  const delta = Math.round(
+    select.getBoundingClientRect().top - navBottom - CABINET_SCROLL_MARGIN,
+  );
+  if (delta <= 0) return;
+  const reduced = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+  window.scrollBy({ top: delta, behavior: reduced ? "auto" : "smooth" });
+}
+
 export function mountCrystalsView(root: HTMLElement): void {
   root.innerHTML = `
   <header class="masthead slim">
     <p class="eyebrow">Stones &amp; leaves · the Booth's cabinet</p>
-    <h1>Crystals &amp; Herbs</h1>
+    <h1>Cabinet</h1>
     <p class="lede">Describe the situation — a sensitive phone call, a
     restless night — and the Booth points at a stone or a leaf. Or
     pick one remedy from the cabinet below.</p>
@@ -186,9 +210,19 @@ export function mountCrystalsView(root: HTMLElement): void {
   }
 
   search.addEventListener("input", render);
-  select.addEventListener("change", () => {
+  select.addEventListener("change", (e) => {
     selectedId = select.value === "" ? null : select.value;
     render();
+    // Blank selected means nothing chosen — no card underneath,
+    // so no scroll. (The shared engage-scroll still sees this
+    // change as page use, exactly as before.)
+    if (selectedId === null) return;
+    // This interaction already has a resting place — the dropdown
+    // at the top, card in view below it — so the root-level
+    // engage-scroll must not fire on this same change. One scroll,
+    // no fighting: the dropdown-at-top position always wins.
+    e.stopPropagation();
+    scrollSelectToTop(select);
   });
   root.querySelector("#ch-form")!.addEventListener("submit", (e) => e.preventDefault());
   render();
