@@ -43,7 +43,7 @@ export function mountPalmView(root: HTMLElement): void {
   </header>
 
   <section class="panel" aria-label="Palm photo">
-    <label class="file-pick" id="palm-pick"><span id="palm-file-text">Take or pick a photo</span>
+    <label class="file-pick" id="palm-pick"><span id="palm-file-text">Pick a photo</span>
       <input id="palm-file" type="file" accept="image/*" capture="environment" />
     </label>
     <img id="palm-preview" class="palm-preview hidden" alt="Your palm photo preview" />
@@ -66,7 +66,7 @@ export function mountPalmView(root: HTMLElement): void {
   function refreshLabel(): void {
     fileText.textContent = picked
       ? (coarse.matches ? "Retake picture" : "Pick a different photo")
-      : (coarse.matches ? "Take a picture" : "Take or pick a photo");
+      : (coarse.matches ? "Take a picture" : "Pick a photo");
   }
   coarse.addEventListener("change", refreshLabel);
   refreshLabel();
