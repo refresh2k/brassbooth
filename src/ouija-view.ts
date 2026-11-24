@@ -132,10 +132,6 @@ export function mountOuijaView(root: HTMLElement): void {
     isBrassmaster
       ? `
   <section class="panel brassmaster-panel" aria-label="The Brassmaster">
-    <div class="brassmaster-nameplate" aria-hidden="true">
-      <span class="brassmaster-medallion"></span>
-      <span class="brassmaster-name">The Brassmaster</span>
-    </div>
     <div class="brassmaster-stage" id="brassmaster-stage">
       <img class="brassmaster-still" src="/assets/brassmaster-still.png" alt="The Brassmaster" />
       <img class="brassmaster-live hidden" src="/assets/brassmaster.gif" alt="" aria-hidden="true" />

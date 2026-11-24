@@ -2613,41 +2613,7 @@ body::after {
   min-height: 1.4em;
 }
 
-/* Ask the Brassmaster: neither board nor orb. A nameplate — a
- * brass-ringed medallion in pure CSS over his name in display
- * type — above a speech panel where the answer types itself in
- * full sentences. */
-.brassmaster-nameplate {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin: 4px 0 8px;
-}
-
-.brassmaster-medallion {
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 36%, #3a2d12 0%, #171002 58%, #05030a 100%);
-  border: 3px solid #e6c87a;
-  outline: 1px solid rgba(46, 35, 6, 0.9);
-  box-shadow:
-    inset 0 2px 6px rgba(0, 0, 0, 0.8),
-    0 0 14px rgba(255, 220, 130, 0.55);
-}
-
-.brassmaster-name {
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #1c1404;
-  text-shadow: 0 1px 0 rgba(255, 243, 205, 0.6);
-}
-
+/* Ask the Brassmaster: big stage above the speech panel. */
 .brassmaster-speech {
   font-family: var(--font-body);
   font-size: 17px;

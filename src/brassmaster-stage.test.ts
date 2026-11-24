@@ -44,11 +44,11 @@ describe("brassmaster still asset", () => {
 });
 
 describe("brassmaster big stage", () => {
-  it("stages him large above the speech, nameplate kept", () => {
+  it("stages him large above the speech without nameplate", () => {
     const { brassmaster } = branchSlices();
     expect(brassmaster).toContain('id="brassmaster-stage"');
-    expect(brassmaster).toContain("brassmaster-nameplate");
-    expect(brassmaster).toContain("brassmaster-name");
+    expect(brassmaster).not.toContain("brassmaster-nameplate");
+    expect(brassmaster).not.toContain("brassmaster-medallion");
     // Stage above the speech paragraph.
     expect(brassmaster.indexOf("brassmaster-stage")).toBeLessThan(
       brassmaster.indexOf('id="spelled"'),

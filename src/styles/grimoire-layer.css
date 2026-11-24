@@ -1102,14 +1102,6 @@ table.positions tr.sel td {
   text-shadow: none;
 }
 
-/* The Brassmaster's nameplate name matches panel headings on the
- * dark etched plate. */
-.brassmaster-name {
-  font-family: var(--font-arcana-display);
-  color: var(--ink-brass-bright);
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
-}
-
 .source-line {
   color: var(--ink-parchment-muted);
 }

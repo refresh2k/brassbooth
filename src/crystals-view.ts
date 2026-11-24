@@ -158,10 +158,7 @@ export function mountCrystalsView(root: HTMLElement): void {
         pick.append(remedyDetail(r));
       }
     }
-    count.textContent =
-      shown.length === REMEDIES.length
-        ? `Cabinet · ${shown.length}`
-        : `Cabinet · ${shown.length} of ${REMEDIES.length}`;
+    count.textContent = "Cabinet";
     emptyEl.hidden = shown.length !== 0;
     // The dropdown always holds the whole cabinet — blank plus
     // all 20 remedies — whether or not a situation is typed. The

@@ -128,9 +128,8 @@ describe("dropdown always keeps the full cabinet", () => {
 });
 
 describe("cabinet kept behaviors", () => {
-  it("keeps the Cabinet count and the empty-search message", () => {
-    expect(VIEW).toContain("Cabinet · ${shown.length}");
-    expect(VIEW).toContain("Cabinet · ${shown.length} of ${REMEDIES.length}");
+  it("shows Cabinet heading and the empty-search message", () => {
+    expect(VIEW).toContain('count.textContent = "Cabinet"');
     expect(VIEW).toContain(
       "Nothing in the cabinet matches — try fewer words.",
     );

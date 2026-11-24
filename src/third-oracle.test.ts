@@ -12,7 +12,6 @@ function src(name: string): string {
 const OUIJA_VIEW = src("ouija-view.ts");
 const SETTINGS_VIEW = src("settings-view.ts");
 const STYLE = src("style.css");
-const LAYER = src("styles/grimoire-layer.css");
 const TAROT_VIEW = src("tarot-view.ts");
 
 describe("oracle selector dropdown", () => {
@@ -135,27 +134,14 @@ describe("Brassmaster input builder", () => {
 });
 
 describe("Brassmaster mode", () => {
-  it("renders a nameplate and speech panel, no board or orb", () => {
-    expect(OUIJA_VIEW).toContain("brassmaster-nameplate");
-    expect(OUIJA_VIEW).toContain("brassmaster-medallion");
+  it("renders the brassmaster stage and speech panel, no board, orb, or nameplate", () => {
+    expect(OUIJA_VIEW).toContain("brassmaster-stage");
+    expect(OUIJA_VIEW).not.toContain("brassmaster-nameplate");
+    expect(OUIJA_VIEW).not.toContain("brassmaster-medallion");
     expect(OUIJA_VIEW).toContain("The Brassmaster");
     expect(OUIJA_VIEW).toContain("brassmaster-speech");
-    expect(STYLE).toContain(".brassmaster-nameplate");
-    expect(STYLE).toContain(".brassmaster-medallion");
+    expect(STYLE).toContain(".brassmaster-stage");
     expect(STYLE).toContain(".brassmaster-speech");
-    expect(STYLE).toContain(".brassmaster-name");
-  });
-
-  it("matches the nameplate name to panel headings on the dark plate", () => {
-    const name = LAYER.slice(LAYER.indexOf(".brassmaster-name {"));
-    expect(name.slice(0, 220)).toContain("var(--ink-brass-bright)");
-  });
-
-  it("uses no new image assets for the medallion", () => {
-    const medal = STYLE.slice(STYLE.indexOf(".brassmaster-medallion {"));
-    const medalBlock = medal.slice(0, medal.indexOf("}"));
-    expect(medalBlock).toContain("radial-gradient");
-    expect(medalBlock).not.toContain("url(");
   });
 
   it("respects reduced motion in the reveal", () => {
