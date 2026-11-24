@@ -1528,9 +1528,41 @@ button.chip {
 .card-inner {
   position: relative;
   width: 100%;
-  aspect-ratio: 2 / 3.4;
+  /* Fallback only: every spread sets #view[data-deck] before cards
+   * render, so one of the declared deck faces below always wins.
+   * The default deck's (rider-waite) front shape. */
+  aspect-ratio: 3 / 5;
   transform-style: preserve-3d;
   transition: transform 0.7s ease;
+}
+
+/* No-crop frames: the frame follows the active deck AND the shown
+ * face, with the ratio measured from the served pixels (see
+ * card-fit.test.ts, which re-measures every file). Burlesque fronts
+ * and back are all 1696x2528; the brassworks fronts are 1696x2528
+ * with a 1460x2320 back; rider-waite fronts are 720x1200 (3:5) with
+ * a 1451x2313 back. object-fit: cover below is safe because each
+ * frame provably equals its art. Two odd-sized brassworks fronts
+ * (Cups02, Pents05) and the generated custom back are synced to
+ * their exact aspects at runtime by fitFrameToImage (card-fit.ts). */
+#view[data-deck="burlesque"] .card-inner {
+  aspect-ratio: 1696 / 2528;
+}
+
+#view[data-deck="brassworks"] .card-flip:not(.revealed) .card-inner {
+  aspect-ratio: 1460 / 2320;
+}
+
+#view[data-deck="brassworks"] .card-flip.revealed .card-inner {
+  aspect-ratio: 1696 / 2528;
+}
+
+#view[data-deck="rider-waite"] .card-flip:not(.revealed) .card-inner {
+  aspect-ratio: 1451 / 2313;
+}
+
+#view[data-deck="rider-waite"] .card-flip.revealed .card-inner {
+  aspect-ratio: 720 / 1200;
 }
 
 .card-flip.revealed .card-inner {
@@ -1554,6 +1586,16 @@ button.chip {
 
 .card-front-img {
   transform: rotateY(180deg);
+}
+
+/* Custom-back state (views toggle .custom-back when the resolved
+ * back is the generated image rather than the deck back): contain
+ * so the ~5:8 art can never crop even before fitFrameToImage syncs
+ * the frame to its exact aspect; once synced the frame is exact and
+ * this renders full-bleed like cover. Deck art keeps cover in its
+ * provably exact frames above — never contain-in-a-wrong-frame. */
+.card-face.card-back-img.custom-back {
+  object-fit: contain;
 }
 
 /* Reversed cards render upside down: the flip's Y-turn stays,
@@ -1897,7 +1939,10 @@ button.chip {
   }
 
   .brass-float img {
-    width: min(72vw, 300px);
+    /* The 80vh budget as a width term (360/640 art): short
+     * landscape phones used to squash the gif when max-height
+     * bound a fixed width — now the box stays aspect-true. */
+    width: min(72vw, 300px, calc(80vh * 360 / 640));
     max-width: min(72vw, 300px);
     max-height: 80vh;
     height: auto;
@@ -2651,9 +2696,13 @@ body::after {
   margin: 10px 0 4px;
 }
 
+/* Aspect-true under every cap: the 52vh height budget is carried
+ * as a width term (360/640 art, both files measured), so the
+ * max-height below never binds and the box always equals the art —
+ * zero crop, zero letterbox, with contain kept as a backstop. */
 .brassmaster-stage img {
   display: block;
-  width: min(100%, 320px);
+  width: min(100%, 320px, calc(52vh * 360 / 640));
   height: auto;
   max-height: 52vh;
   object-fit: contain;
@@ -3605,9 +3654,12 @@ body::after {
   display: none;
 }
 
-/* Custom card back (Settings). Portrait thumbnails at the deck
-   backs' ~5:8 ratio; the prompt field reuses the booth's dark-well
-   inputs. Widths are capped so 320px phones never overflow. */
+/* Custom card back (Settings). Portrait thumbnails starting at the
+   generated back's ~5:8 ratio; contain so deck backs (0.627-0.671)
+   and custom backs never crop, with fitFrameToImage syncing each
+   thumb to its image's exact aspect on load (full-bleed, no bars).
+   The prompt field reuses the booth's dark-well inputs. Widths are
+   capped so 320px phones never overflow. */
 .card-back-current {
   display: flex;
   gap: 14px;
@@ -3618,7 +3670,8 @@ body::after {
 #card-back-current {
   width: 76px;
   aspect-ratio: 5 / 8;
-  object-fit: cover;
+  object-fit: contain;
+  background: #070b16;
   border-radius: 8px;
   border: 1px solid rgba(23, 16, 2, 0.9);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
@@ -3674,7 +3727,8 @@ body::after {
   width: 168px;
   max-width: 60%;
   aspect-ratio: 5 / 8;
-  object-fit: cover;
+  object-fit: contain;
+  background: #070b16;
   border-radius: 10px;
   border: 1px solid rgba(23, 16, 2, 0.9);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);

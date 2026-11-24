@@ -13,6 +13,7 @@ import {
 } from "./deck";
 import { backArt, getDeck, resolveArt } from "./decks";
 import { backSrc } from "./card-back";
+import { fitFrameToImage } from "./card-fit";
 import { tarotMeaning } from "./data/tarot-meanings";
 import { isFirebaseConfigured } from "./firebase";
 import {
@@ -419,6 +420,8 @@ export function mountInterviewView(
       const spread = ask.querySelector("#ask-spread")!;
       const cont = ask.querySelector<HTMLButtonElement>("#ask-continue")!;
       const deck = getDeck();
+      // No-crop frames: the stylesheet's per-deck aspects key off this.
+      root.dataset.deck = deck;
       const drawn: Card[] = drawRandom(3);
       const revealed = new Set<number>();
       drawn.forEach((card, i) => {
@@ -438,9 +441,13 @@ export function mountInterviewView(
         backImg.src = backArt(deck);
         // Same shared resolution as the tarot spread (covers the
         // deal-in too): custom back swaps in when active, deck back
-        // otherwise, and this line can never break the card pick.
+        // otherwise, and this line can never break the card pick. A
+        // swapped-in custom back also marks the face (contain
+        // treatment) and re-syncs the frame to its exact aspect.
         void backSrc(deck).then((src) => {
           backImg.src = src;
+          backImg.classList.toggle("custom-back", src !== backArt(deck));
+          fitFrameToImage(inner, backImg);
         });
         backImg.alt = "";
         const front = document.createElement("img");
@@ -456,6 +463,8 @@ export function mountInterviewView(
         tag.className = "reversed-tag hidden";
         tag.textContent = "Reversed";
         inner.append(backImg, front);
+        // Face-down frame follows the back's exact aspect.
+        fitFrameToImage(inner, backImg);
         flip.append(inner);
         flip.addEventListener("click", () => {
           // Tapping an already-flipped card enlarges it again.
@@ -465,6 +474,8 @@ export function mountInterviewView(
           }
           revealed.add(i);
           flip.classList.add("revealed");
+          // Revealed frame follows the front's exact aspect.
+          fitFrameToImage(inner, front);
           flip.setAttribute(
             "aria-label",
             `Enlarge ${SPREAD_POSITIONS[i]} card: ${card.name}`,

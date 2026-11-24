@@ -382,5 +382,13 @@ describe("Settings Card back section", () => {
     expect(STYLE).toContain("#card-back-prompt");
     expect(STYLE).toContain("#card-back-preview");
     expect(STYLE).toContain("aspect-ratio: 5 / 8");
+    // No-crop thumbs: contain (never cover) plus an exact-fit sync
+    // in the Settings view, so deck and custom backs show complete.
+    const current = STYLE.slice(STYLE.indexOf("#card-back-current {"));
+    expect(current.slice(0, 300)).toContain("object-fit: contain");
+    const preview = STYLE.slice(STYLE.indexOf("#card-back-preview {"));
+    expect(preview.slice(0, 300)).toContain("object-fit: contain");
+    expect(SETTINGS_SRC).toContain("fitFrameToImage(backCurrent, backCurrent)");
+    expect(SETTINGS_SRC).toContain("fitFrameToImage(backPreview, backPreview)");
   });
 });

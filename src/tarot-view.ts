@@ -13,6 +13,7 @@ import { tarotMeaning } from "./data/tarot-meanings";
 import { assertCloudAllowed, cloudGenerate, friendlyCloudError } from "./cloud";
 import { cleanGeneratedText } from "./clean-text";
 import { backSrc } from "./card-back";
+import { fitFrameToImage } from "./card-fit";
 import {
   backArt,
   DECKS,
@@ -118,6 +119,8 @@ export function mountTarotView(root: HTMLElement): void {
   let busy = false;
   let deck: DeckId = getDeck();
   const revealed = new Set<number>();
+  // No-crop frames: the stylesheet's per-deck aspects key off this.
+  root.dataset.deck = deck;
 
   // Deck picker: a native select like the oracle and cabinet
   // pickers, so the phone draws the popup. The current deck's
@@ -139,6 +142,7 @@ export function mountTarotView(root: HTMLElement): void {
   deckSelect.addEventListener("change", () => {
     deck = deckSelect.value as DeckId;
     setDeck(deck);
+    root.dataset.deck = deck;
     deckBlurb.textContent =
       DECKS.find((d) => d.id === deck)?.blurb ?? "";
     preloadDeck(deck);
@@ -169,9 +173,13 @@ export function mountTarotView(root: HTMLElement): void {
       backImg.src = backArt(deck);
       // Shared resolution: a saved custom back swaps in when active
       // (local read, no network); the deck back stands otherwise and
-      // this line can never break the spread.
+      // this line can never break the spread. A swapped-in custom
+      // back also marks the face (contain treatment) and re-syncs
+      // the frame to the generated image's exact aspect.
       void backSrc(deck).then((src) => {
         backImg.src = src;
+        backImg.classList.toggle("custom-back", src !== backArt(deck));
+        fitFrameToImage(inner, backImg);
       });
       backImg.alt = "";
       const front = document.createElement("img");
@@ -189,6 +197,9 @@ export function mountTarotView(root: HTMLElement): void {
       tag.className = "reversed-tag" + (revealed.has(i) ? "" : " hidden");
       tag.textContent = "Reversed";
       inner.append(backImg, front);
+      // Face-down frame follows the back's exact aspect (a no-op
+      // once the declared deck ratio already matches).
+      fitFrameToImage(inner, backImg);
       flip.append(inner);
       flip.addEventListener("click", () => {
         // Tapping an already-flipped card enlarges it again.
@@ -198,6 +209,8 @@ export function mountTarotView(root: HTMLElement): void {
         }
         revealed.add(i);
         flip.classList.add("revealed");
+        // Revealed frame follows the front's exact aspect.
+        fitFrameToImage(inner, front);
         flip.setAttribute(
           "aria-label",
           `Enlarge ${SPREAD_POSITIONS[i]} card: ${card.name}`,

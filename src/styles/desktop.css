@@ -34,6 +34,14 @@
     min-height: 100vh;
   }
 
+  /* Instrument screens (Tarot, Oracle) fit the first screen: the
+   * housing keeps a short foot instead of the tall one, so the grid
+   * below (stage top 100 + grid + this foot) can stay within 100vh. */
+  #app:has(#deck-select),
+  #app:has(#oracle-select) {
+    padding-bottom: 20px;
+  }
+
   .topnav {
     flex-wrap: nowrap;
     gap: 20px;
@@ -434,38 +442,133 @@
     border-bottom: var(--border-brass-hairline);
   }
 
-  /* ---- Tarot: deck toolbar, a wide card table, reading + history. */
+  /* ---- Instrument screens (Tarot, Oracle): a left rail, a stage.
+   *
+   * The title plate and the controls stack in a narrow left rail; the
+   * instrument itself (the card table, the oracle) takes the right
+   * column from the top of the page, directly under the menu bar, the
+   * same arrangement as the Interview booth. The instrument's art is
+   * then capped by viewport HEIGHT, so the whole piece (captions and
+   * controls included) lands in the first screen whatever the monitor.
+   * --dk-stage-top is where the stage begins: the sticky bar plus the
+   * housing's top padding. */
 
-  #view:has(#deck-select) > section:has(#deck-select) {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr);
-    align-items: center;
-    column-gap: 32px;
-    padding: 22px 36px;
+  :root {
+    --dk-stage-top: 100px;
   }
 
-  #view:has(#deck-select) > section:has(#deck-select) > h2 {
-    margin: 0;
+  #view:has(#deck-select),
+  #view:has(#oracle-select) {
+    grid-template-columns: var(--dk-rail) minmax(0, 1fr);
+    /* Rows: title, divider, controls, (Oracle: ask), then a flexible
+     * row where a tall stage's extra height pools, so the rail's
+     * plates keep their natural spacing. */
+    grid-template-rows: auto auto auto auto 1fr;
+    --dk-rail: 380px;
   }
 
-  #view:has(#deck-select) > section:has(#deck-select) > .form-grid {
-    margin: 0;
+  /* Title plate, stacked for the rail: eyebrow, title, then the lede
+   * under an engraved hairline. */
+  #view:has(#deck-select) > .masthead.slim,
+  #view:has(#oracle-select) > .masthead.slim {
+    grid-column: 1;
+    grid-row: 1;
+    display: block;
+    text-align: left;
+    padding: 24px 30px 22px;
   }
 
-  #view:has(#deck-select) > section:has(#deck-select) .form-grid label {
-    flex-direction: row;
-    align-items: center;
-    gap: 14px;
+  #view:has(#deck-select) > .masthead.slim > h1,
+  #view:has(#oracle-select) > .masthead.slim > h1 {
+    font-size: 38px;
   }
 
-  #view:has(#deck-select) > section:has(#deck-select) > .picker-blurb {
-    margin: 0;
-    padding-left: 28px;
-    border-left: var(--border-brass-hairline);
+  #view:has(#deck-select) > .masthead.slim > .lede,
+  #view:has(#oracle-select) > .masthead.slim > .lede {
+    display: block;
+    max-width: none;
+    margin: 12px 0 0;
+    padding: 12px 0 0;
+    border-left: 0;
+    border-top: var(--border-brass-hairline);
+    font-size: 1em;
+    line-height: 1.6;
   }
 
-  #view:has(#deck-select) > section:has(#spread) {
-    padding: 32px 56px 40px;
+  #view:has(#deck-select) > .grimoire-divider,
+  #view:has(#oracle-select) > .grimoire-divider {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 8px auto -6px;
+  }
+
+  /* The picker plate (deck / oracle), stacked for the rail. */
+  #view:has(#deck-select) > section:has(#deck-select),
+  #view:has(#oracle-select) > section:has(#oracle-select) {
+    grid-column: 1;
+    grid-row: 3;
+    margin-top: 20px;
+    padding: 16px 30px 18px;
+  }
+
+  #view:has(#deck-select) > section:has(#deck-select) > h2,
+  #view:has(#oracle-select) > section:has(#oracle-select) > h2 {
+    margin-top: 0;
+  }
+
+  #deck-select,
+  #oracle-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  #view:has(#deck-select) > section:has(#deck-select) > .picker-blurb,
+  #view:has(#oracle-select) > section:has(#oracle-select) > .picker-blurb {
+    margin-bottom: 0;
+  }
+
+  /* ---- Tarot: deck in the rail, the card table as the stage. */
+
+  #view:has(#deck-select) > section[aria-label="Draw"] {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    align-self: stretch;
+    margin-top: 0;
+    padding: 20px 30px 22px;
+    /* The frame itself is viewport-aware, not just the card: stage top
+     * plus this panel plus the housing foot stays within 100vh, so the
+     * bottom border and corner rivets never fall below the fold. */
+    max-height: calc(100vh - var(--dk-stage-top) - 20px);
+    /* Card height: the viewport minus everything stacked around the
+     * row (stage top, plate padding, draw buttons, position labels,
+     * meaning + reversed captions, a little air), clamped to a sane
+     * range. Card width is the SMALLER of the height-derived width
+     * and the panel-derived share: three columns plus two 28px gaps
+     * must fit the panel's content box (the % resolves at the grid),
+     * so the row fits narrower stages like 1350px viewports. The
+     * height term uses the deck's TALLEST face, so no face ever
+     * exceeds the height budget — the rider-waite default below, the
+     * wider decks in the overrides that follow. */
+    --tarot-card-h: clamp(220px, calc(100vh - var(--dk-stage-top) - 250px), 540px);
+    --tarot-card-w: min(calc(var(--tarot-card-h) * 720 / 1200), calc((100% - 56px) / 3));
+  }
+
+  /* Tallest-face width factors for the wider decks (same no-crop
+   * ratios as the base #view[data-deck] frame rules): the brassworks
+   * back governs there, burlesque is one shape throughout. */
+  #view:has(#deck-select)[data-deck="brassworks"] > section[aria-label="Draw"] {
+    --tarot-card-w: min(calc(var(--tarot-card-h) * 1460 / 2320), calc((100% - 56px) / 3));
+  }
+
+  #view:has(#deck-select)[data-deck="burlesque"] > section[aria-label="Draw"] {
+    --tarot-card-w: min(calc(var(--tarot-card-h) * 1696 / 2528), calc((100% - 56px) / 3));
+  }
+
+  /* Before the draw, the empty table holds its button in the middle. */
+  #view:has(#deck-select) > section[aria-label="Draw"]:has(> #spread.hidden) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 
   #view:has(#deck-select) #draw-row {
@@ -474,9 +577,29 @@
   }
 
   #view:has(#deck-select) #spread {
-    max-width: 880px;
-    margin: 28px auto 0;
-    gap: 40px;
+    grid-template-columns: repeat(3, minmax(0, var(--tarot-card-w)));
+    justify-content: center;
+    max-width: none;
+    margin: 12px 0 0;
+    gap: 28px;
+  }
+
+  #view:has(#deck-select) #spread .card-pos {
+    margin-bottom: 4px;
+  }
+
+  /* The flip fills its slot as a block, so no baseline strut gaps the
+   * caption; captions keep a short tail under the art. */
+  #view:has(#deck-select) #spread .card-flip {
+    display: block;
+  }
+
+  #view:has(#deck-select) #spread .card-meaning {
+    margin: 8px 0 6px;
+  }
+
+  #view:has(#deck-select) #spread .reversed-tag {
+    margin-top: 4px;
   }
 
   #view:has(#deck-select) #interpret-row {
@@ -487,19 +610,77 @@
     text-align: center;
   }
 
+  /* Reading + past draws: the rail's bottom plates — the reading
+   * under the deck picker, past draws beneath it. Each plate is capped
+   * by viewport height (stage top + rail plates + housing foot stays
+   * within 100vh) and its text scrolls inside, so a long reading or a
+   * long history never pushes the page past the fold. Both plates keep
+   * their full brass frames; only the text within scrolls. */
   #view:has(#deck-select) > #tarot-reading {
     grid-column: 1;
+    grid-row: 4;
+    margin-top: 20px;
+    padding: 14px 20px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: calc(100vh - 661px);
+  }
+
+  /* Rail plates run a size under the roomy default, so more of the
+   * text they frame stays visible inside a capped plate. */
+  #view:has(#deck-select) > #tarot-reading > h2,
+  #view:has(#deck-select) > #tarot-history > h2 {
+    font-size: 17px;
+    line-height: 1.25;
+    margin-bottom: 8px;
+  }
+
+  #view:has(#deck-select) > #tarot-reading > .model-note {
+    margin-bottom: 8px;
+  }
+
+  #view:has(#deck-select) > #tarot-reading > #tarot-text {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
 
   #view:has(#deck-select) > #tarot-history {
-    grid-column: 2;
+    grid-column: 1;
+    grid-row: 5;
+    margin-top: 20px;
+    padding: 12px 18px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: calc(100vh - 661px);
   }
 
-  #view:has(#deck-select) > #tarot-reading.hidden + #tarot-history,
-  #view:has(#deck-select) > #tarot-reading:has(+ #tarot-history.hidden) {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: min(100%, 980px);
+  #view:has(#deck-select) > #tarot-history > #history-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  /* Both plates up at once: they split the rail's leftover height. */
+  #view:has(#deck-select):has(> #tarot-reading:not(.hidden)):has(> #tarot-history:not(.hidden))
+    > #tarot-reading {
+    max-height: calc((100vh - 681px) * 0.58);
+  }
+
+  #view:has(#deck-select):has(> #tarot-reading:not(.hidden)):has(> #tarot-history:not(.hidden))
+    > #tarot-history {
+    max-height: calc((100vh - 681px) * 0.42);
+  }
+
+  /* The flex plates above must still honor .hidden (their ID selectors
+   * outrank the bare class): an unrevealed reading stays collapsed. */
+  #view:has(#deck-select) > #tarot-reading.hidden,
+  #view:has(#deck-select) > #tarot-history.hidden {
+    display: none;
   }
 
   /* ---- Crystals & Herbs: ask on the left, the cabinet on the right. */
@@ -714,44 +895,14 @@
     line-height: 1.7;
   }
 
-  /* ---- Oracle: a toolbar to choose, the question beside the board. */
-
-  #view:has(#oracle-select) {
-    grid-template-columns: 400px minmax(0, 1fr);
-  }
-
-  #view:has(#oracle-select) > section[aria-label="Oracle"] {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr);
-    align-items: center;
-    column-gap: 32px;
-    padding: 22px 36px;
-  }
-
-  #view:has(#oracle-select) > section[aria-label="Oracle"] > h2 {
-    margin: 0;
-  }
-
-  #view:has(#oracle-select) > section[aria-label="Oracle"] > .form-grid {
-    margin: 0;
-  }
-
-  #view:has(#oracle-select) > section[aria-label="Oracle"] .form-grid label {
-    flex-direction: row;
-    align-items: center;
-    gap: 14px;
-  }
-
-  #view:has(#oracle-select) > section[aria-label="Oracle"] > .picker-blurb {
-    margin: 0;
-    padding-left: 28px;
-    border-left: var(--border-brass-hairline);
-  }
+  /* ---- Oracle: picker + question in the rail, the oracle as stage.
+   * (Shared rail / title-plate rules are with Tarot above.) */
 
   #view:has(#oracle-select) > section[aria-label="Ask"] {
     grid-column: 1;
-    position: sticky;
-    top: var(--dk-sticky);
+    grid-row: 4;
+    margin-top: 20px;
+    padding: 22px 30px 20px;
   }
 
   #view:has(#oracle-select) > section[aria-label="Ask"] > #ouija-form {
@@ -762,7 +913,15 @@
   #view:has(#oracle-select) > section[aria-label="Crystal ball"],
   #view:has(#oracle-select) > section[aria-label="The Brassmaster"] {
     grid-column: 2;
-    grid-row: span 2;
+    grid-row: 1 / span 5;
+    margin-top: 0;
+    /* The oracle stays in view while the rail scrolls past. */
+    position: sticky;
+    top: var(--dk-sticky);
+    /* The frame itself is viewport-aware, not just the card: stage top
+     * plus this panel plus the housing foot stays within 100vh, so the
+     * bottom border and corner rivets never fall below the fold. */
+    max-height: calc(100vh - var(--dk-stage-top) - 20px);
   }
 
   #view:has(#oracle-select) .ouija-board {
@@ -786,15 +945,133 @@
     font-size: 22px;
   }
 
-  #view:has(#oracle-select) .brassmaster-stage img {
-    width: min(100%, 380px);
-    max-height: 60vh;
+  /* The Brassmaster: the card, then his voice switch, then his words.
+   * The card is capped by viewport height (stage top, plate padding,
+   * the switch, two lines of speech, the source line, a little air),
+   * and its width follows the art, so the brass frame hugs the card. */
+  #view:has(#oracle-select) > .brassmaster-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 40px 22px;
   }
 
-  #view:has(#oracle-select) .brassmaster-speech {
+  #view:has(#oracle-select) > .brassmaster-panel > * {
+    align-self: stretch;
+  }
+
+  #view:has(#oracle-select) .brassmaster-stage {
+    margin: 0;
+    /* The card keeps its viewport-clamped size; the speech below is
+     * the member that flexes when the capped panel runs out of room. */
+    flex-shrink: 0;
+    min-height: 0;
+  }
+
+  #view:has(#oracle-select) .brassmaster-stage img {
+    width: auto;
+    max-width: 100%;
+    height: clamp(260px, calc(100vh - var(--dk-stage-top) - 230px), 620px);
+    max-height: none;
+    min-height: 0;
+  }
+
+  /* The voice switch sits right under the card, so a long answer
+   * grows below it instead of pushing it off the screen. */
+  #view:has(#oracle-select) > .brassmaster-panel > #tts-slot {
+    order: 1;
+    display: flex;
+    justify-content: center;
+    margin-top: 10px;
+  }
+
+  #view:has(#oracle-select) > .brassmaster-panel > #tts-slot .voice-toggle {
+    margin: 0;
+  }
+
+  #view:has(#oracle-select) > .brassmaster-panel > .brassmaster-speech {
+    order: 2;
+    width: 100%;
     max-width: 62ch;
-    margin-left: auto;
-    margin-right: auto;
+    min-height: 2.2em;
+    margin: 8px auto 0;
+    /* A long answer scrolls inside the capped panel instead of pushing
+     * the frame past the fold. */
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  #view:has(#oracle-select) > .brassmaster-panel > .source-line {
+    order: 3;
+    text-align: center;
+    margin: 4px 0 0;
+  }
+
+  /* Short desktop windows (860 px tall and under): the instrument rail
+   * compacts — tighter plates, a smaller title — so the reading and
+   * history plates still fit under the picker without paging. Taller
+   * windows keep the airy rail above. Nested, so phones are untouched. */
+  @media (max-height: 860px) {
+    #view:has(#deck-select) > .masthead.slim,
+    #view:has(#oracle-select) > .masthead.slim {
+      padding: 12px 24px 10px;
+    }
+
+    #view:has(#deck-select) > .masthead.slim > .eyebrow,
+    #view:has(#oracle-select) > .masthead.slim > .eyebrow {
+      margin-bottom: 6px;
+    }
+
+    #view:has(#deck-select) > .masthead.slim > h1,
+    #view:has(#oracle-select) > .masthead.slim > h1 {
+      font-size: 28px;
+    }
+
+    #view:has(#deck-select) > .masthead.slim > .lede,
+    #view:has(#oracle-select) > .masthead.slim > .lede {
+      margin-top: 8px;
+      padding-top: 8px;
+      font-size: 0.85em;
+      line-height: 1.55;
+    }
+
+    #view:has(#deck-select) > .grimoire-divider,
+    #view:has(#oracle-select) > .grimoire-divider {
+      margin: 2px auto -10px;
+    }
+
+    #view:has(#deck-select) > section:has(#deck-select),
+    #view:has(#oracle-select) > section:has(#oracle-select) {
+      margin-top: 16px;
+      padding: 12px 24px 10px;
+    }
+
+    #view:has(#deck-select) > section:has(#deck-select) > h2,
+    #view:has(#oracle-select) > section:has(#oracle-select) > h2 {
+      margin-bottom: 8px;
+    }
+
+    #view:has(#oracle-select) > section[aria-label="Ask"] {
+      margin-top: 16px;
+      padding: 14px 24px 12px;
+    }
+
+    /* The compacted rail leaves a taller remainder for these two. */
+    #view:has(#deck-select) > #tarot-reading,
+    #view:has(#deck-select) > #tarot-history {
+      margin-top: 16px;
+      max-height: calc(100vh - 574px);
+    }
+
+    #view:has(#deck-select):has(> #tarot-reading:not(.hidden)):has(> #tarot-history:not(.hidden))
+      > #tarot-reading {
+      max-height: calc((100vh - 590px) * 0.62);
+    }
+
+    #view:has(#deck-select):has(> #tarot-reading:not(.hidden)):has(> #tarot-history:not(.hidden))
+      > #tarot-history {
+      max-height: calc((100vh - 590px) * 0.38);
+    }
   }
 
   /* ---- Palm: the photo plate on the left, the fortune on the right. */
@@ -1022,8 +1299,9 @@
     grid-template-columns: minmax(0, 1fr) minmax(340px, 1fr);
   }
 
+  #view:has(#deck-select),
   #view:has(#oracle-select) {
-    grid-template-columns: 300px minmax(0, 1fr);
+    --dk-rail: 300px;
   }
 
   #view:has(#oracle-select) .ouija-row {

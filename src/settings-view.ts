@@ -31,6 +31,7 @@ import {
   type ActiveBack,
 } from "./store";
 import { DECKS, getDeck } from "./decks";
+import { fitFrameToImage } from "./card-fit";
 import { applyTheme, getTheme, setTheme, THEMES, type ThemeId } from "./theme";
 
 export function mountSettingsView(
@@ -361,7 +362,11 @@ export function mountSettingsView(
         ? "Custom back — showing everywhere."
         : `Deck back — ${deckName()}.`;
     previewWrap.classList.toggle("hidden", backPreviewUrl === null);
-    if (backPreviewUrl) backPreview.src = backPreviewUrl;
+    if (backPreviewUrl) {
+      backPreview.src = backPreviewUrl;
+      // No-crop thumb: sync to the generated image's exact aspect.
+      fitFrameToImage(backPreview, backPreview);
+    }
     const hasSaved = backSaved !== null;
     savedRow.classList.toggle("hidden", !hasSaved);
     btnCustom.classList.toggle("hidden", !(hasSaved && backActive !== "custom"));
@@ -380,6 +385,8 @@ export function mountSettingsView(
     void backSrc(deck).then((src) => {
       if (!root.isConnected) return;
       backCurrent.src = src;
+      // No-crop thumb: sync to the shown back's exact aspect.
+      fitFrameToImage(backCurrent, backCurrent);
     });
   }
 

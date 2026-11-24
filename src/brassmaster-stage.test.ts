@@ -78,7 +78,12 @@ describe("brassmaster big stage", () => {
     const stage = STYLE.slice(STYLE.indexOf(".brassmaster-stage {"));
     expect(stage.slice(0, 200)).toContain("justify-content: center");
     const img = STYLE.slice(STYLE.indexOf(".brassmaster-stage img {"));
-    expect(img.slice(0, 300)).toContain("width: min(100%, 320px)");
+    // The 52vh height budget rides as a width term (360/640 art), so
+    // the box stays aspect-true instead of letterboxing when the cap
+    // binds — still full panel width up to the 320px portrait cap.
+    expect(img.slice(0, 300)).toContain(
+      "width: min(100%, 320px, calc(52vh * 360 / 640))",
+    );
   });
 
   it("hides the parked frame despite the display:block stage rule", () => {

@@ -116,7 +116,12 @@ describe("mobile drop keeps the drop timing", () => {
 describe("mobile gif and placeholder render big", () => {
   it("sizes the gif exactly like the card focus image", () => {
     expect(CARD_FOCUS_IMG).toContain("width: min(72vw, 300px)");
-    expect(MOBILE_BRASS).toContain("width: min(72vw, 300px)");
+    // Plus an aspect-guarding term (360/640 art): short landscape
+    // phones used to squash the gif when 80vh bound a fixed width.
+    // Portrait sizing is unchanged — the new term only binds there.
+    expect(MOBILE_BRASS).toContain(
+      "width: min(72vw, 300px, calc(80vh * 360 / 640))",
+    );
     // The desktop 220px cap must not clamp the big gif…
     expect(MOBILE_BRASS).toContain("max-width: min(72vw, 300px)");
     // …while a tall gif still fits the viewport height.
