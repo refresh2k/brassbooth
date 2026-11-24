@@ -17,6 +17,7 @@ function src(name: string): string {
 const WHEEL_SRC = src("wheel.ts");
 const CAL_VIEW = src("calendar-view.ts");
 const TAROT_VIEW = src("tarot-view.ts");
+const SETTINGS_VIEW = src("settings-view.ts");
 const STYLE = src("style.css");
 
 /** James's screenshot chart: Minot ND, 1982-06-15 12:00 UTC-5. */
@@ -249,14 +250,18 @@ describe("Sara round 3: rune of the day", () => {
 });
 
 describe("Sara round 3: deck selector", () => {
-  it("picks the deck from a native select on the tarot page", () => {
-    expect(TAROT_VIEW).toContain('<select id="deck-select"');
+  it("picks the deck from a native select on the settings page", () => {
+    expect(SETTINGS_VIEW).toContain('<select id="settings-deck-select"');
+    expect(SETTINGS_VIEW).not.toContain("deck-toggle");
+    expect(SETTINGS_VIEW).not.toContain("deck-menu");
+    // The Tarot page carries no picker; the phone draws the popup
+    // in Settings.
+    expect(TAROT_VIEW).not.toContain("deck-select");
     expect(TAROT_VIEW).not.toContain("deck-toggle");
     expect(TAROT_VIEW).not.toContain("deck-menu");
-    // The always-visible deck row is gone; the phone draws the popup.
     expect(TAROT_VIEW).not.toContain("deck-row");
     // Picking a deck applies it.
-    expect(TAROT_VIEW).toContain("setDeck(deck)");
+    expect(SETTINGS_VIEW).toContain("setDeck(deck)");
   });
 
   it("keeps the deck select out of the custom-dropdown styles", () => {

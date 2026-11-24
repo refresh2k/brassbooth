@@ -12,7 +12,7 @@ function src(name: string): string {
 
 const PRELOAD_SRC = src("preload.ts");
 const MAIN_SRC = src("main.ts");
-const TAROT_VIEW = src("tarot-view.ts");
+const SETTINGS_VIEW = src("settings-view.ts");
 
 function publicPath(url: string): string {
   return fileURLToPath(new URL(`../public${url}`, import.meta.url));
@@ -78,9 +78,11 @@ describe("preload mechanism", () => {
   });
 
   it("preloads the newly selected deck when the deck changes", () => {
-    expect(TAROT_VIEW).toContain('from "./preload"');
-    const handler = TAROT_VIEW.slice(
-      TAROT_VIEW.indexOf('querySelector<HTMLSelectElement>("#deck-select")'),
+    expect(SETTINGS_VIEW).toContain('from "./preload"');
+    const handler = SETTINGS_VIEW.slice(
+      SETTINGS_VIEW.indexOf(
+        'querySelector<HTMLSelectElement>("#settings-deck-select")',
+      ),
     );
     expect(handler).toContain("preloadDeck(deck)");
     const changeAt = handler.indexOf('addEventListener("change"');

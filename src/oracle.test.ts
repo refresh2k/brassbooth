@@ -49,13 +49,13 @@ describe("oracle picker", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("defaults to the Ouija board", () => {
-    expect(getOracle()).toBe("ouija");
+  it("defaults to the crystal ball", () => {
+    expect(getOracle()).toBe("crystal");
   });
 
-  it("falls back to Ouija on an unknown stored value", () => {
+  it("falls back to the crystal ball on an unknown stored value", () => {
     stubStorage({ "brass-booth-oracle": "magic-8-ball" });
-    expect(getOracle()).toBe("ouija");
+    expect(getOracle()).toBe("crystal");
   });
 
   it("persists the crystal choice like the deck picker", () => {

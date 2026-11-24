@@ -168,19 +168,21 @@ describe("no-crop: declared frame ratios match the measured art", () => {
     expect(custom.slice(0, 200)).toContain("object-fit: contain");
   });
 
-  it("sizes the desktop row from height AND panel width per deck", () => {
-    // Height budget from rounds 1-2 is untouched.
-    expect(DESKTOP).toContain(
-      "--tarot-card-h: clamp(220px, calc(100vh - var(--dk-stage-top) - 250px), 540px);",
-    );
-    // Width is the smaller of the height-derived card and the
-    // panel-derived third (three columns + two 28px gaps).
-    expect(DESKTOP).toContain("calc((100% - 56px) / 3)");
-    expect(DESKTOP).not.toContain("* 2 / 3.4");
-    // Tallest-face factors: rider default plus wider-deck overrides.
-    expect(DESKTOP).toContain("var(--tarot-card-h) * 720 / 1200");
-    expect(DESKTOP).toContain("var(--tarot-card-h) * 1460 / 2320");
-    expect(DESKTOP).toContain("var(--tarot-card-h) * 1696 / 2528");
+  it("flows the desktop row in place: no rail, no viewport caps", () => {
+    // The Tarot page is header, cards, reading in normal document
+    // flow: no left rail, no viewport height caps, no internal
+    // scroll boxes. The card table centers at a stage-like width
+    // while the per-deck frame ratios in style.css keep every face
+    // exact (zero crop) at whatever width results.
+    expect(DESKTOP).not.toContain("--tarot-card-h");
+    expect(DESKTOP).not.toContain("--tarot-card-w");
+    expect(DESKTOP).not.toContain("tarot-history");
+    expect(DESKTOP).not.toContain("#deck-select");
+    expect(DESKTOP).toContain("#view:has(#spread) #spread");
+    const row = DESKTOP.slice(DESKTOP.indexOf("#view:has(#spread) #spread"));
+    expect(row.slice(0, 200)).toContain("max-width: 920px");
+    expect(row.slice(0, 200)).toContain("margin-left: auto");
+    expect(row.slice(0, 200)).toContain("margin-right: auto");
   });
 });
 
@@ -203,6 +205,26 @@ describe("no-crop: views wire the mechanism", () => {
       "fitFrameToImage(backCurrent, backCurrent)",
     );
     expect(SETTINGS_VIEW).toContain("fitFrameToImage(backPreview, backPreview)");
+  });
+});
+
+describe("oracle desktop layout untouched", () => {
+  it("keeps the rail, the stage, and the short-foot housing", () => {
+    // The Tarot restructure only removed Tarot halves from shared
+    // selectors; every Oracle rule below survives verbatim.
+    expect(DESKTOP).toContain("#app:has(#oracle-select)");
+    expect(DESKTOP).toContain("#view:has(#oracle-select) {");
+    expect(DESKTOP).toContain("--dk-rail: 380px;");
+    expect(DESKTOP).toContain(
+      '#view:has(#oracle-select) > section[aria-label="Board"]',
+    );
+    expect(DESKTOP).toContain(
+      '#view:has(#oracle-select) > section[aria-label="Ask"]',
+    );
+    expect(DESKTOP).toContain(
+      "#view:has(#oracle-select) > section:has(#oracle-select)",
+    );
+    expect(DESKTOP).toContain("#view:has(#oracle-select) .brassmaster-stage img {");
   });
 });
 

@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import {
+  showStageAnimated,
+  showStageStill,
+  type StageFrame,
+} from "./brassmaster-stage";
 
 function src(name: string): string {
   return readFileSync(fileURLToPath(new URL(`./${name}`, import.meta.url)), "utf8");
@@ -133,8 +138,41 @@ describe("brassmaster oracle voice", () => {
     expect(OUIJA_VIEW).toContain("clearInterval(stageTimer)");
   });
 
-  it("respects reduced motion: no animation swap", () => {
-    expect(OUIJA_VIEW).toContain("if (!reducedMotion) showAnimated()");
+  it("swaps on speech regardless of reduced motion (state, not decor)", () => {
+    // Regression pin for the desktop bug: both swap sites used to
+    // hide behind `!reducedMotion`, so on desktops whose OS prefers
+    // reduced motion the still stayed up while the voice played. The
+    // swap is speaking-state feedback — it must track speech on every
+    // platform. Neither the speak landing nor the speech poller may
+    // mention reduced motion.
+    const landing = OUIJA_VIEW.slice(
+      OUIJA_VIEW.indexOf("lastAnswer = answer"),
+      OUIJA_VIEW.indexOf("await revealSpeech(answer, token)"),
+    );
+    expect(landing).toContain('result === "spoken"');
+    expect(landing).toContain("showAnimated()");
+    expect(landing).not.toContain("reducedMotion");
+    const poller = OUIJA_VIEW.slice(
+      OUIJA_VIEW.indexOf("if (isSpeaking()) {"),
+      OUIJA_VIEW.indexOf("}, 250);"),
+    );
+    expect(poller).toContain("showAnimated()");
+    expect(poller).toContain("showStill()");
+    expect(poller).not.toContain("reducedMotion");
+  });
+
+  it("still respects reduced motion for decorative motion", () => {
+    // Only the speaking swap went unconditional: the typewriter
+    // reveal still lands instantly and scrolling still goes instant
+    // under reduced motion.
+    expect(OUIJA_VIEW).toContain("if (reducedMotion) {");
+    expect(OUIJA_VIEW).toContain('behavior: reducedMotion ? "auto" : "smooth",');
+  });
+
+  it("delegates the toggle to the shared stage helpers", () => {
+    expect(OUIJA_VIEW).toContain('from "./brassmaster-stage"');
+    expect(OUIJA_VIEW).toContain("showStageStill(stillImg, liveImg)");
+    expect(OUIJA_VIEW).toContain("showStageAnimated(stillImg, liveImg)");
   });
 
   it("a new question stops speech and resets the stage to the still", () => {
@@ -161,5 +199,88 @@ describe("interview drop untouched", () => {
     expect(INTERVIEW_VIEW).not.toContain("brassmaster-still");
     expect(INTERVIEW_VIEW).not.toContain("brassmaster-stage");
     expect(INTERVIEW_VIEW).not.toContain("showAnimated");
+  });
+});
+
+/** Stub stage frame: the `.hidden` set is the visible/parks state. */
+function stubFrame(
+  hidden: boolean,
+  connected = true,
+): StageFrame & { hidden: () => boolean } {
+  const classes = new Set<string>(hidden ? ["hidden"] : []);
+  return {
+    isConnected: connected,
+    classList: {
+      add: (cls: string): void => {
+        classes.add(cls);
+      },
+      remove: (cls: string): void => {
+        classes.delete(cls);
+      },
+    },
+    hidden: (): boolean => classes.has("hidden"),
+  };
+}
+
+describe("brassmaster stage swap", () => {
+  it("speech start makes the GIF the visible image", () => {
+    // Idle Oracle stage: the still shows, the GIF parks hidden.
+    const still = stubFrame(false);
+    const live = stubFrame(true);
+    // The speak landing / speech poller calls this when playback
+    // starts (see the wiring pins above).
+    showStageAnimated(still, live);
+    expect(still.hidden()).toBe(true);
+    expect(live.hidden()).toBe(false);
+  });
+
+  it("speech end restores the still", () => {
+    // Speaking Oracle stage: the GIF shows, the still parks hidden.
+    const still = stubFrame(true);
+    const live = stubFrame(false);
+    // The poller's quiet reads call this once the voice ends.
+    showStageStill(still, live);
+    expect(still.hidden()).toBe(false);
+    expect(live.hidden()).toBe(true);
+  });
+
+  it("runs a full speaking cycle: still, GIF, still", () => {
+    const still = stubFrame(false);
+    const live = stubFrame(true);
+    showStageAnimated(still, live);
+    expect([still.hidden(), live.hidden()]).toEqual([true, false]);
+    showStageStill(still, live);
+    expect([still.hidden(), live.hidden()]).toEqual([false, true]);
+  });
+
+  it("a dead GIF keeps the still: no swap, no throw", () => {
+    // The GIF failed to load, so the view removed it
+    // (`isConnected === false`): speech must leave the still up —
+    // never a broken frame, never a stuck hidden still.
+    const still = stubFrame(false);
+    const live = stubFrame(true, false);
+    expect(() => showStageAnimated(still, live)).not.toThrow();
+    expect(still.hidden()).toBe(false);
+    expect(live.hidden()).toBe(true);
+  });
+
+  it("a dead still still parks the GIF, without throwing", () => {
+    // The still failed to load and was removed: going idle must park
+    // the GIF and simply skip the missing still.
+    const still = stubFrame(true, false);
+    const live = stubFrame(false);
+    expect(() => showStageStill(still, live)).not.toThrow();
+    expect(live.hidden()).toBe(true);
+  });
+
+  it("repeat calls are stable (idempotent)", () => {
+    const still = stubFrame(false);
+    const live = stubFrame(true);
+    showStageAnimated(still, live);
+    showStageAnimated(still, live);
+    expect([still.hidden(), live.hidden()]).toEqual([true, false]);
+    showStageStill(still, live);
+    showStageStill(still, live);
+    expect([still.hidden(), live.hidden()]).toEqual([false, true]);
   });
 });

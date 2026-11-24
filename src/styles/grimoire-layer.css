@@ -857,12 +857,12 @@ table.positions tr.sel td {
   text-shadow: 0 0 18px color-mix(in srgb, var(--metal-brass-light) 50%, transparent);
 }
 
-/* One family look for every dropdown: the deck select, the oracle
- * select, the booth style select, the cabinet select, and the diary
- * mood combobox share this brass-ingot closed treatment —
- * pill-rounded like the gold buttons. The selects keep their native
- * popups (OS-rendered); only the closed control joins. */
-#deck-select,
+/* One family look for every dropdown: the settings deck select,
+ * the oracle select, the booth style select, the cabinet select,
+ * and the diary mood combobox share this brass-ingot closed
+ * treatment — pill-rounded like the gold buttons. The selects keep
+ * their native popups (OS-rendered); only the closed control joins. */
+#settings-deck-select,
 #oracle-select,
 #theme-select,
 #ch-select,
@@ -883,7 +883,7 @@ table.positions tr.sel td {
   cursor: pointer;
 }
 
-#deck-select:hover,
+#settings-deck-select:hover,
 #oracle-select:hover,
 #theme-select:hover,
 #ch-select:hover,
@@ -892,7 +892,7 @@ table.positions tr.sel td {
   box-shadow: var(--shadow-heavy-cast), 0 0 18px color-mix(in srgb, var(--metal-brass-light) 45%, transparent);
 }
 
-#deck-select:focus-visible,
+#settings-deck-select:focus-visible,
 #oracle-select:focus-visible,
 #theme-select:focus-visible,
 #ch-select:focus-visible,
@@ -902,7 +902,7 @@ table.positions tr.sel td {
 
 /* Native arrow off: the selects draw a dark chevron over the
  * shared brass. */
-#deck-select,
+#settings-deck-select,
 #oracle-select,
 #theme-select,
 #ch-select {
@@ -917,7 +917,7 @@ table.positions tr.sel td {
 
 /* Phone type guard: selects keep 17px so iOS never zooms on focus. */
 @media (max-width: 560px) {
-  #deck-select,
+  #settings-deck-select,
   #oracle-select,
   #theme-select,
   #ch-select,

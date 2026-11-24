@@ -1,7 +1,7 @@
 /**
  * Oracle picker: the Oracle tab answers through one of three
- * presentations. Ouija board (default) keeps the current spelling
- * behavior; the crystal ball reveals the same answer in an orb;
+ * presentations. The crystal ball (default) reveals the answer in
+ * an orb; the Ouija board keeps the spelling behavior;
  * Ask the Brassmaster answers directly in his own voice.
  * The choice persists on this device, like the deck picker.
  */
@@ -43,7 +43,7 @@ export function getOracle(): OracleId {
   } catch {
     // ignore
   }
-  return "ouija";
+  return "crystal";
 }
 
 export function setOracle(id: OracleId): void {

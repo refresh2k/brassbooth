@@ -3,6 +3,7 @@ import {
   buildFullInput,
   buildHouseInput,
   buildPlanetInput,
+  CHART_NO_BARKER,
 } from "./chart-view";
 import { DECK } from "./deck";
 import { computeChart } from "./ephemeris";
@@ -51,6 +52,36 @@ describe("voice modes", () => {
     const full = buildFullInput(chart, null, NORMAL_VOICE);
     expect(full.startsWith(NORMAL_VOICE)).toBe(true);
     expect(full).toContain("Core drives");
+  });
+
+  it("keeps chart readings free of the carnival-barker frame", () => {
+    const chart = computeChart({
+      utc: new Date("1990-06-15T17:00:00Z"),
+      latitude: 30.3115,
+      longitude: -92.0385,
+    });
+    // Every chart-page generation (full, planet, house) carries the
+    // no-barker instruction in both voice modes.
+    for (const voice of [NORMAL_VOICE, ROAST_VOICE]) {
+      expect(buildFullInput(chart, null, voice)).toContain(CHART_NO_BARKER);
+      expect(buildPlanetInput(chart, chart.bodies[0], null, voice)).toContain(
+        CHART_NO_BARKER,
+      );
+      expect(buildHouseInput(1, 0, [], null, voice)).toContain(CHART_NO_BARKER);
+    }
+    expect(CHART_NO_BARKER).toContain("step right up");
+    expect(CHART_NO_BARKER).toContain("welcome, my friend");
+    // The other pages keep their voice exactly as before.
+    const t = computeTransits(new Date("2026-11-12T12:00:00Z"));
+    expect(
+      buildHoroscopeInput("s", t, "2026-11-12", NORMAL_VOICE),
+    ).not.toContain(CHART_NO_BARKER);
+    expect(
+      buildTarotInput(null, DECK.slice(0, 3), NORMAL_VOICE),
+    ).not.toContain(CHART_NO_BARKER);
+    expect(buildOuijaInput("Should I?", false)).not.toContain(CHART_NO_BARKER);
+    expect(NORMAL_VOICE).not.toContain(CHART_NO_BARKER);
+    expect(ROAST_VOICE).not.toContain(CHART_NO_BARKER);
   });
 
   it("prefixes the ouija prompt and keeps the short-answer rule", () => {

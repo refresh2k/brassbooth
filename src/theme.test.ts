@@ -45,13 +45,13 @@ describe("booth style picker", () => {
     ]);
   });
 
-  it("defaults to the Brassworks grimoire theme", () => {
-    expect(getTheme()).toBe("brassworks");
+  it("defaults to the Witchy theme", () => {
+    expect(getTheme()).toBe("witchy");
   });
 
-  it("falls back to Brassworks on an unknown stored value", () => {
+  it("falls back to Witchy on an unknown stored value", () => {
     stubStorage({ "brass-booth-theme": "neon" });
-    expect(getTheme()).toBe("brassworks");
+    expect(getTheme()).toBe("witchy");
   });
 
   it("persists the style choice like the deck picker", () => {

@@ -99,7 +99,11 @@ describe("booth style selector dropdown", () => {
 
 describe("deck picker native select", () => {
   it("uses a native select like the oracle picker", () => {
-    expect(TAROT_VIEW).toContain('<select id="deck-select"');
+    expect(SETTINGS_VIEW).toContain('<select id="settings-deck-select"');
+    expect(SETTINGS_VIEW).not.toContain("deck-toggle");
+    expect(SETTINGS_VIEW).not.toContain("deck-menu");
+    // The Tarot page carries no picker at all.
+    expect(TAROT_VIEW).not.toContain("deck-select");
     expect(TAROT_VIEW).not.toContain("deck-toggle");
     expect(TAROT_VIEW).not.toContain("deck-menu");
   });

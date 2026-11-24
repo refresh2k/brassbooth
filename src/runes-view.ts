@@ -1,8 +1,9 @@
 /**
  * Rune pouch page: the cut-out leather-pouch photo (/rune-pouch.png).
- * Click the pouch → shuffle animation → one Elder Futhark rune
- * plus one crystal from the shared crystals dataset. The day's
- * draw is stored and the daily reading references it.
+ * Click the pouch → shake animation → the pouch is replaced by one
+ * Elder Futhark rune plus one crystal from the shared crystals
+ * dataset. The day's draw is stored and the daily reading
+ * references it.
  */
 import { remedyById } from "./data/crystals-herbs";
 import { remedyImg } from "./remedy-art";
@@ -72,17 +73,38 @@ export function mountRunesView(root: HTMLElement): void {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let busy = false;
 
+  // One rune a day: once today's draw is stored, the pouch is gone
+  // and the draw — rune, crystal, and reading — stands alone in
+  // its place. No disabled pouch, no resting line; the result
+  // standing alone IS the state.
+  function revealDraw(draw: DayDraw): void {
+    pouch.remove();
+    renderDraw(result, draw);
+  }
+
+  // Revisit with today's pick already stored: no draw, so no
+  // shake — the result is simply standing in the pouch's place.
   const existing = getDayDraw(todayISO());
-  if (existing) renderDraw(result, existing);
+  if (existing) {
+    revealDraw(existing);
+  }
 
   pouch.addEventListener("click", () => {
     if (busy) return;
+    // The stored draw is the guard, re-read per tap: a previous
+    // day's pick never blocks today, and a tap after today's
+    // pick (or from another tab's save) refuses a second draw —
+    // the stored draw takes the pouch's place instead.
+    const stored = getDayDraw(todayISO());
+    if (stored) {
+      revealDraw(stored);
+      return;
+    }
     busy = true;
     const cast = (): void => {
       const draw = drawDay(todayISO());
       saveDayDraw(draw);
-      renderDraw(result, draw);
-      pouch.classList.remove("shuffling");
+      revealDraw(draw);
       busy = false;
     };
     if (reducedMotion) {

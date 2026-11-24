@@ -14,30 +14,17 @@ import { assertCloudAllowed, cloudGenerate, friendlyCloudError } from "./cloud";
 import { cleanGeneratedText } from "./clean-text";
 import { backSrc } from "./card-back";
 import { fitFrameToImage } from "./card-fit";
-import {
-  backArt,
-  DECKS,
-  getDeck,
-  resolveArt,
-  setDeck,
-  type DeckId,
-} from "./decks";
+import { backArt, getDeck, resolveArt, type DeckId } from "./decks";
 import { isFirebaseConfigured } from "./firebase";
-import { preloadDeck } from "./preload";
-import {
-  getDeviceId,
-  listReadings,
-  saveReading,
-  tarotCardsMeta,
-  type Reading,
-} from "./readings";
+import { getDeviceId, saveReading, tarotCardsMeta } from "./readings";
 import { getBirthData, getPrefs, getSummary } from "./store";
+import {
+  cardsFromState,
+  getTarotState,
+  saveTarotState,
+  todayISO,
+} from "./tarot-state";
 import { voiceFor } from "./voice";
-
-function todayISO(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 export function buildTarotInput(
   summary: string | null,
@@ -71,16 +58,6 @@ export function mountTarotView(root: HTMLElement): void {
     all three are up.</p>
   </header>
 
-  <section class="panel" aria-label="Decks">
-    <h2>Decks</h2>
-    <div class="form-grid">
-      <label class="span">Deck
-        <select id="deck-select" aria-label="Choose a deck"></select>
-      </label>
-    </div>
-    <p class="picker-blurb" id="deck-blurb"></p>
-  </section>
-
   <section class="panel" aria-label="Draw">
     <div class="row" id="draw-row">
       <button type="button" class="gold" id="btn-draw">Draw today's cards</button>
@@ -93,13 +70,7 @@ export function mountTarotView(root: HTMLElement): void {
 
   <section class="panel hidden" id="tarot-reading" aria-label="Interpretation">
     <h2>Reading <span id="tarot-badge"></span></h2>
-    <p class="model-note" id="tarot-model"></p>
     <div class="reading" id="tarot-text"></div>
-  </section>
-
-  <section class="panel hidden" id="tarot-history" aria-labelledby="h-hist">
-    <h2 id="h-hist">Past draws</h2>
-    <ul id="history-list" class="diary-list"></ul>
   </section>
   `;
 
@@ -110,44 +81,41 @@ export function mountTarotView(root: HTMLElement): void {
   const errBox = root.querySelector("#tarot-error")!;
   const readingPanel = root.querySelector("#tarot-reading")!;
   const tarotBadge = root.querySelector("#tarot-badge")!;
-  const tarotModel = root.querySelector("#tarot-model")!;
   const tarotText = root.querySelector("#tarot-text")!;
-  const historyPanel = root.querySelector("#tarot-history")!;
-  const historyList = root.querySelector("#history-list")!;
 
-  let cards: Card[] = [];
+  // Restore: when today's spread was already dealt, it comes back
+  // exactly as left — same cards, same face-up positions, same
+  // reading, same deck — with no DRAW press, no re-flip, no
+  // regeneration. The restored spread keeps the deck it was drawn
+  // with; the stored Settings preference is left alone, so the
+  // next fresh draw uses the deck chosen in Settings.
+  const stored = getTarotState(todayISO());
+  const restoredCards = stored ? cardsFromState(stored) : null;
+  const restoring = stored !== null && restoredCards !== null;
+  let cards: Card[] = restoredCards ?? [];
   let busy = false;
-  let deck: DeckId = getDeck();
-  const revealed = new Set<number>();
+  let deck: DeckId =
+    stored && restoredCards ? stored.deck : getDeck();
+  const revealed = new Set<number>(
+    stored && restoredCards ? stored.revealed : [],
+  );
+  let storedReading: { text: string; model: string } | null =
+    stored && restoredCards ? stored.reading : null;
   // No-crop frames: the stylesheet's per-deck aspects key off this.
   root.dataset.deck = deck;
 
-  // Deck picker: a native select like the oracle and cabinet
-  // pickers, so the phone draws the popup. The current deck's
-  // blurb shows under the select; changing it persists, preloads
-  // the new deck's art, and re-renders a dealt spread.
-  const deckSelect =
-    root.querySelector<HTMLSelectElement>("#deck-select")!;
-  const deckBlurb = root.querySelector("#deck-blurb")!;
-  for (const d of DECKS) {
-    const opt = document.createElement("option");
-    opt.value = d.id;
-    opt.textContent = d.name;
-    opt.disabled = !d.selectable;
-    deckSelect.append(opt);
+  // Snapshot the dealt spread so a remount restores it exactly;
+  // a no-op until a spread is on the table.
+  function persistSpread(): void {
+    if (cards.length !== 3) return;
+    saveTarotState({
+      date: todayISO(),
+      deck,
+      cards: cards.map((c) => ({ id: c.id, reversed: c.reversed })),
+      revealed: [...revealed].sort(),
+      reading: storedReading ? { ...storedReading } : null,
+    });
   }
-  deckSelect.value = deck;
-  deckBlurb.textContent =
-    DECKS.find((d) => d.id === deck)?.blurb ?? "";
-  deckSelect.addEventListener("change", () => {
-    deck = deckSelect.value as DeckId;
-    setDeck(deck);
-    root.dataset.deck = deck;
-    deckBlurb.textContent =
-      DECKS.find((d) => d.id === deck)?.blurb ?? "";
-    preloadDeck(deck);
-    if (cards.length > 0) renderSpread();
-  });
 
   function renderSpread(): void {
     spread.replaceChildren();
@@ -208,6 +176,7 @@ export function mountTarotView(root: HTMLElement): void {
           return;
         }
         revealed.add(i);
+        persistSpread();
         flip.classList.add("revealed");
         // Revealed frame follows the front's exact aspect.
         fitFrameToImage(inner, front);
@@ -267,8 +236,14 @@ export function mountTarotView(root: HTMLElement): void {
   }
 
   function deal(drawn: Card[]): void {
+    // Every fresh deal (DRAW and SHUFFLE & REDRAW alike) uses the
+    // deck chosen in Settings, read fresh here so a mid-day switch
+    // applies to the next deal without a remount.
+    deck = getDeck();
+    root.dataset.deck = deck;
     cards = drawn;
     revealed.clear();
+    storedReading = null;
     readingPanel.classList.add("hidden");
     tarotText.textContent = "";
     interpretRow.classList.add("hidden");
@@ -276,6 +251,9 @@ export function mountTarotView(root: HTMLElement): void {
     btnRedraw.classList.remove("hidden");
     errBox.textContent = "";
     renderSpread();
+    // Both DRAW and SHUFFLE & REDRAW land here, so the stored
+    // state is always replaced by the fresh spread.
+    persistSpread();
     // Fan-in on every deal; the keyframes use the clockwork ease
     // token and switch off under prefers-reduced-motion.
     spread.classList.add("dealing");
@@ -327,8 +305,13 @@ export function mountTarotView(root: HTMLElement): void {
         screen: approved ?? "",
       });
       tarotBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
-      tarotModel.textContent = reading.model;
       tarotText.textContent = cleanGeneratedText(reading.text);
+      // The displayed text is what restores — never regenerated.
+      storedReading = {
+        text: cleanGeneratedText(reading.text),
+        model: reading.model,
+      };
+      persistSpread();
       await saveReading({
         type: "tarot",
         title: `Tarot ${todayISO()}: ${cards.map((c) => cardDisplayName(c)).join(" · ")}`,
@@ -340,7 +323,6 @@ export function mountTarotView(root: HTMLElement): void {
           date: todayISO(),
         },
       });
-      void listReadings("tarot").then(renderHistory);
     } catch (err) {
       tarotText.textContent = "";
       errBox.textContent =
@@ -350,36 +332,29 @@ export function mountTarotView(root: HTMLElement): void {
     }
   }
 
-  function renderHistory(items: Reading[]): void {
-    historyList.replaceChildren();
-    if (items.length === 0) return;
-    historyPanel.classList.remove("hidden");
-    for (const r of items) {
-      const li = document.createElement("li");
-      li.className = "diary-item";
-      const head = document.createElement("button");
-      head.type = "button";
-      head.className = "diary-head";
-      head.textContent = r.title;
-      const body = document.createElement("div");
-      body.className = "diary-body";
-      body.hidden = true;
-      const full = document.createElement("p");
-      full.textContent = cleanGeneratedText(r.text);
-      body.append(full);
-      head.addEventListener("click", () => {
-        body.hidden = !body.hidden;
+  // Restored mount: the spread returns as left. This path never
+  // asks for a fresh reading — no cloud call, no Nano call; the
+  // reading panel only shows the stored text. A fully revealed
+  // spread with no reading only re-derives the local-only settings
+  // link, never a fresh reading.
+  if (restoring) {
+    btnDraw.classList.add("hidden");
+    btnRedraw.classList.remove("hidden");
+    errBox.textContent = "";
+    renderSpread();
+    if (storedReading) {
+      tarotBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
+      tarotText.textContent = storedReading.text;
+      readingPanel.classList.remove("hidden");
+    } else if (revealed.size === cards.length && cards.length === 3) {
+      void getPrefs().then((prefs) => {
+        if (!root.isConnected) return;
+        if (prefs.localOnly) {
+          interpretRow.innerHTML =
+            `<a class="ghost-link" href="#/settings">Turn on cloud mode for readings</a>`;
+          interpretRow.classList.remove("hidden");
+        }
       });
-      li.append(head, body);
-      historyList.append(li);
     }
-  }
-
-  if (isFirebaseConfigured()) {
-    void listReadings("tarot")
-      .then(renderHistory)
-      .catch(() => {
-        // History unavailable — the draw still works.
-      });
   }
 }

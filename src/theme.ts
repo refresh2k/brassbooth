@@ -1,7 +1,7 @@
 /**
  * Booth style picker: three whole-page styles, same layout, different
- * colors (like the three card decks). Brassworks (default) is the
- * current grimoire theme; Witchy is deep forest green and gold;
+ * colors (like the three card decks). Witchy (default) is deep
+ * forest green and gold; Brassworks is the grimoire theme;
  * Classic is cream/parchment with deep reds and classic gold. The
  * choice persists on this device, like the deck picker, and applies
  * as a data-theme attribute on the root element.
@@ -44,7 +44,7 @@ export function getTheme(): ThemeId {
   } catch {
     // ignore
   }
-  return "brassworks";
+  return "witchy";
 }
 
 export function setTheme(id: ThemeId): void {

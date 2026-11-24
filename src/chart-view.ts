@@ -40,6 +40,21 @@ function profileLine(summary: string | null): string {
   return summary ? `Seeker's approved profile:\n${summary}\n\n` : "";
 }
 
+/**
+ * Chart-page-only instruction, appended after the shared Brassmaster
+ * voice in every chart builder below (planet, house, full). The Chart
+ * page opens with the reading's substance — no carnival-barker
+ * framing anywhere in the generated text. Warm and plain-spoken
+ * stays; the midway act goes. Today, Tarot, and Oracle prompts never
+ * see this string.
+ */
+export const CHART_NO_BARKER =
+  "Chart-reading rule: open directly with the reading itself — the " +
+  "chart, the placements, what they mean for the seeker. No " +
+  "carnival-barker framing anywhere in the reading: no midway " +
+  'patter, no "step right up", no "welcome, my friend". Stay ' +
+  "warm and plain-spoken throughout. ";
+
 export function buildPlanetInput(
   chart: NatalChart,
   pos: PlanetPosition,
@@ -60,6 +75,7 @@ export function buildPlanetInput(
       : "none within orb";
   return (
     voice +
+    CHART_NO_BARKER +
     `Interpret natal ${pos.planet.name} at ` +
     `${formatDegree(pos.degreeInSign, pos.signIndex)} in Whole Sign house ` +
     `${pos.house}. Natal aspects: ${aspects}.\n\n${profileLine(summary)}` +
@@ -80,6 +96,7 @@ export function buildHouseInput(
       : "holding no planets";
   return (
     voice +
+    CHART_NO_BARKER +
     `Interpret natal Whole Sign house ${house} in ${SIGNS[signIndex].name}, ` +
     `${holding}.\n\n${profileLine(summary)}` +
     "2-3 sentences, second person, no headers, no AI disclaimers.\n"
@@ -97,6 +114,7 @@ export function buildFullInput(chart: NatalChart, summary: string | null, voice:
   );
   return (
     voice +
+    CHART_NO_BARKER +
     "Write a natal chart reading, 500-700 words, with short sections: " +
     "Core drives, Emotional nature, Relationships, Work & craft, Current " +
     "chapter. Second person, no AI disclaimers.\n\n" +
@@ -163,7 +181,6 @@ export function mountChartView(root: HTMLElement): void {
 
   <section class="panel hidden" id="chart-full" aria-labelledby="h-full">
     <h2 id="h-full">Full reading <span id="full-badge"></span></h2>
-    <p class="model-note" id="full-model"></p>
     <div class="reading" id="full-text"></div>
     <div class="row">
       <button type="button" class="gold" id="btn-full">Write full chart reading</button>
@@ -190,7 +207,6 @@ export function mountChartView(root: HTMLElement): void {
   let fullBusy = false;
   const fullPanel = root.querySelector("#chart-full")!;
   const fullBadge = root.querySelector("#full-badge")!;
-  const fullModel = root.querySelector("#full-model")!;
   const fullText = root.querySelector("#full-text")!;
   const btnFull = root.querySelector<HTMLButtonElement>("#btn-full")!;
   const fullError = root.querySelector("#full-error")!;
@@ -360,13 +376,11 @@ export function mountChartView(root: HTMLElement): void {
       middle +
       `
       <h3>Interpretation <span id="interp-badge"></span></h3>
-      <p class="model-note" id="interp-model"></p>
       <div class="reading" id="interp-text"></div>
       <div class="row" id="interp-row"></div>
       <p class="form-error" id="interp-error" role="alert"></p>
     `;
     const badge = detailBody.querySelector("#interp-badge")!;
-    const modelNote = detailBody.querySelector("#interp-model")!;
     const interpText = detailBody.querySelector("#interp-text")!;
     const interpRow = detailBody.querySelector("#interp-row")!;
     const interpError = detailBody.querySelector("#interp-error")!;
@@ -378,7 +392,6 @@ export function mountChartView(root: HTMLElement): void {
         return;
       }
       badge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
-      modelNote.textContent = r.model;
       interpText.textContent = cleanGeneratedText(r.text);
     }
 
@@ -473,10 +486,8 @@ export function mountChartView(root: HTMLElement): void {
     redraw();
   }
 
-  function showFull(r: Reading, fellBack: boolean): void {
+  function showFull(r: Reading): void {
     fullBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
-    fullModel.textContent =
-      r.model + (fellBack ? " (Pro needs Blaze billing — Flash wrote this)" : "");
     fullText.textContent = cleanGeneratedText(r.text);
   }
 
@@ -514,7 +525,10 @@ export function mountChartView(root: HTMLElement): void {
         createdAtMillis: Date.now(),
       };
       saved.id = await saveReading(saved);
-      showFull(saved, reading.fellBack);
+      showFull(saved);
+      // The reading now exists and is on display — the generate
+      // button goes with it.
+      btnFull.remove();
     } catch (err) {
       fullText.textContent = "";
       fullError.textContent =
@@ -530,15 +544,24 @@ export function mountChartView(root: HTMLElement): void {
       const prefs = await getPrefs();
       if (!root.isConnected) return;
       if (items.length > 0) {
-        showFull(items[0], false);
+        showFull(items[0]);
       }
       if (prefs.localOnly) {
         btnFull.outerHTML =
           `<a class="ghost-link" href="#/settings">Turn on cloud mode for readings</a>`;
         return;
       }
-      btnFull.parentElement!.classList.add("hidden");
-      if (items.length === 0) void runFull(sel);
+      if (items.length > 0) {
+        // A full reading for this chart is on display — the
+        // generate button must not render. (The old
+        // `parentElement.classList.add("hidden")` never hid it:
+        // `.panel .row` outranks `.hidden`, so the button stayed
+        // visible. Removal follows the same presence the app
+        // already uses — a saved chart-full reading.)
+        btnFull.remove();
+        return;
+      }
+      void runFull(sel);
     }
     void listReadings("chart-full", 5)
       .then((items) => decideFull(items))
@@ -556,7 +579,6 @@ export function mountChartView(root: HTMLElement): void {
     fullPanel.classList.remove("hidden");
     fullText.textContent = "";
     fullBadge.innerHTML = "";
-    fullModel.textContent = "";
     buildHouseMenu(computed);
     redraw();
     loadFullReading(computed);

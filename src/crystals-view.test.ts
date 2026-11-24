@@ -145,7 +145,7 @@ describe("cabinet kept behaviors", () => {
 
 describe("cabinet dropdown shared styling", () => {
   it("joins the shared brass-pill dropdown family", () => {
-    const shared = LAYER.slice(LAYER.indexOf("#deck-select,"));
+    const shared = LAYER.slice(LAYER.indexOf("#settings-deck-select,"));
     const sharedBlock = shared.slice(0, shared.indexOf("}"));
     expect(sharedBlock).toContain("#ch-select");
     expect(sharedBlock).toContain("border-radius: 999px");

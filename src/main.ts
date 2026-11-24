@@ -15,6 +15,7 @@ import { mountSummaryView } from "./summary-view";
 import { mountTarotView } from "./tarot-view";
 import { mountTodayView } from "./today-view";
 import { mountWheelStage } from "./wheel-stage";
+import { armFirstScroll } from "./first-scroll";
 import {
   getBirthData,
   getBirthMoment,
@@ -28,7 +29,7 @@ import { preloadAfterFirstRender } from "./preload";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 
-// Booth style before first paint: persisted choice, Brassworks default.
+// Booth style before first paint: persisted choice, Witchy default.
 applyTheme(getTheme());
 mountStarfield();
 mountGrimoireEnhancer();
@@ -150,7 +151,11 @@ function render(): void {
   }
   const route = currentRoute();
   if (route === "summary") {
-    mountSummaryView(app.querySelector("#view")!);
+    // Summary belongs to the interview flow: exempt from the
+    // first-interaction scroll (and any previous arming is dropped).
+    const summaryView = app.querySelector<HTMLElement>("#view")!;
+    mountSummaryView(summaryView);
+    armFirstScroll(summaryView, null);
     return;
   }
   // The interview lives outside navigation after onboarding; only an
@@ -163,12 +168,16 @@ function render(): void {
     return;
   }
   if (window.location.hash.startsWith("#/interview")) {
-    mountInterviewView(app.querySelector("#view")!, {
+    // The interview owns its scrolling: exempt (see
+    // interview-scroll.test.ts), and any previous arming is dropped.
+    const interviewView = app.querySelector<HTMLElement>("#view")!;
+    mountInterviewView(interviewView, {
       onComplete: () => {
         interviewDone = true;
         goTo("#/today");
       },
     });
+    armFirstScroll(interviewView, null);
     return;
   }
   app.querySelectorAll<HTMLAnchorElement>("[data-route]").forEach((a) => {
@@ -186,6 +195,9 @@ function render(): void {
   else if (route === "palm") mountPalmView(view);
   else if (route === "settings") mountSettingsView(view, { onReset: rebootToWheel });
   else mountTodayView(view);
+  // First-interaction scroll, armed per route from the shared target
+  // table (main.ts is the only wiring point — views do no work).
+  armFirstScroll(view, route);
 }
 
 window.addEventListener("hashchange", () => {

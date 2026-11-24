@@ -1796,6 +1796,9 @@ button.chip {
   .crystal-mist {
     animation: none;
   }
+  .crystal-answer {
+    transition: none;
+  }
 }
 
 .row.center {
@@ -2537,7 +2540,7 @@ body::after {
 /* Crystal ball: the cut-out photo (ball + brass stand) aligned so
  * the photographic ball lands exactly on the orb circle, with the
  * mist reveal animation swirling over it, inside the ring. The mist
- * swirls while scrying and parts when the answer forms below.
+ * swirls while scrying and parts when the answer forms in the orb.
  *
  * Alignment math from the measured ball geometry in the 744x968
  * cutout (center x 49.9% of width, y 38.9% of height, diameter
@@ -2645,8 +2648,74 @@ body::after {
   }
 }
 
-.crystal-spelled {
+/* On-ball answer: the words form in the mist INSIDE the orb. The
+ * <p id="spelled"> lives in .crystal-orb, absolutely centered over
+ * the photo. The 62%-wide box sits mid-circle (corners at 0.46R with
+ * the 68% max-height, inside the rim) with the orb's overflow:hidden
+ * as a backstop; the font steps down with answer length (JS sets
+ * .crystal-a-xl … .crystal-a-xs) to a 12px floor, and past the floor
+ * the box scrolls internally instead of spilling. The photo's center
+ * is bright, so a soft radial veil — a mist cloud, no hard box —
+ * floats behind the text while pale gold letters glow softly on it.
+ * Opacity 0 until .revealed fades it in with the parting mist;
+ * opacity keeps it in the accessibility tree throughout, so the
+ * aria-live announcement still fires. */
+.crystal-answer {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 62%;
+  max-height: 68%;
+  overflow-y: auto;
+  margin: 0;
+  padding: 8px 4px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+  color: var(--sky-gold-light);
+  background: radial-gradient(
+    ellipse 75% 70% at 50% 50%,
+    rgba(4, 6, 14, 0.82) 0%,
+    rgba(4, 6, 14, 0.55) 55%,
+    rgba(4, 6, 14, 0) 100%
+  );
+  text-shadow:
+    0 0 6px rgba(255, 244, 214, 0.65),
+    0 0 18px rgba(230, 200, 122, 0.45),
+    0 2px 4px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  transition: opacity 1.1s ease;
+  scrollbar-width: thin;
+}
+
+.crystal-answer.revealed {
+  opacity: 1;
+}
+
+/* Length steps, set by crystalAnswerSize(): 24 / 20 / 16 / 14 px
+ * down to the 12px floor. */
+.crystal-answer.crystal-a-xl {
   font-size: 24px;
+}
+
+.crystal-answer.crystal-a-lg {
+  font-size: 20px;
+}
+
+.crystal-answer.crystal-a-md {
+  font-size: 16px;
+}
+
+.crystal-answer.crystal-a-sm {
+  font-size: 14px;
+}
+
+.crystal-answer.crystal-a-xs {
+  font-size: 12px;
 }
 
 /* Picker dropdowns (oracle, booth style): the current choice's

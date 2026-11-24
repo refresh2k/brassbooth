@@ -49,7 +49,7 @@ export function mountSummaryView(
         <p class="scrub-note" id="scrub-note"></p>
         <div class="row">
           <button type="button" class="gold" id="btn-generate">Regenerate</button>
-          <button type="button" class="ghost" id="btn-approve">Approve &amp; send</button>
+          <button type="button" class="ghost" id="btn-approve">Approve</button>
         </div>
         <p class="form-error" id="summary-error" role="alert"></p>
         <p class="hint" id="approved-note"></p>
@@ -177,7 +177,7 @@ export function mountSummaryView(
           updatedAt: Date.now(),
         });
         approvedNote.textContent =
-          "Approved. Your Today, Tarot, and Chart readings will be written from this text — nothing has left the device yet.";
+          "Approved. Your Today, Tarot, and Chart readings will be written from this text. Nothing leaves the device until a reading is written, and then only this approved text goes.";
         updateReflectionCard();
       } finally {
         busy = false;
@@ -253,7 +253,7 @@ export function mountSummaryView(
       text.value = saved.text;
       if (saved.status === "approved") {
         approvedNote.textContent =
-          "Approved. Your Today, Tarot, and Chart readings will be written from this text — nothing has left the device yet.";
+          "Approved. Your Today, Tarot, and Chart readings will be written from this text. Nothing leaves the device until a reading is written, and then only this approved text goes.";
       }
     }
     if (!isFirebaseConfigured()) {

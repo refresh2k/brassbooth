@@ -39,7 +39,7 @@ export function mountTodayView(root: HTMLElement): void {
 
   <section class="panel hidden" id="today-main" aria-label="Daily horoscope">
     <h2 id="today-title">Horoscope</h2>
-    <p><span id="today-badge"></span> <span class="model-note" id="today-model"></span></p>
+    <p><span id="today-badge"></span></p>
     <div class="reading" id="today-text"></div>
     <div id="tts-slot"></div>
     <p class="day-draw" id="today-draw"></p>
@@ -62,7 +62,6 @@ export function mountTodayView(root: HTMLElement): void {
   const lede = root.querySelector("#transit-lede")!;
   const title = root.querySelector("#today-title")!;
   const badge = root.querySelector("#today-badge")!;
-  const modelNote = root.querySelector("#today-model")!;
   const text = root.querySelector("#today-text")!;
   const drawLine = root.querySelector("#today-draw")!;
   const pickLine = root.querySelector("#today-pick")!;
@@ -87,7 +86,6 @@ export function mountTodayView(root: HTMLElement): void {
   function showReading(r: Reading): void {
     title.textContent = `Horoscope · ${readingDate(r)}`;
     badge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
-    modelNote.textContent = r.model;
     text.textContent = cleanGeneratedText(r.text);
     // Rune-pouch tie-in: today's cast rides under the reading.
     const stored = getDayDraw(readingDate(r));

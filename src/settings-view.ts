@@ -30,7 +30,8 @@ import {
   setActiveBack,
   type ActiveBack,
 } from "./store";
-import { DECKS, getDeck } from "./decks";
+import { DECKS, getDeck, setDeck, type DeckId } from "./decks";
+import { preloadDeck } from "./preload";
 import { fitFrameToImage } from "./card-fit";
 import { applyTheme, getTheme, setTheme, THEMES, type ThemeId } from "./theme";
 
@@ -89,6 +90,19 @@ export function mountSettingsView(
       </label>
     </div>
     <p class="picker-blurb" id="theme-blurb"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-deck">
+    <h2 id="h-deck">Tarot deck</h2>
+    <p>Three full 78-card decks for the Tarot page. Applies to the
+    next fresh draw — a spread already drawn today keeps the deck it
+    was drawn with.</p>
+    <div class="form-grid">
+      <label class="span">Deck
+        <select id="settings-deck-select" aria-label="Choose a deck"></select>
+      </label>
+    </div>
+    <p class="picker-blurb" id="settings-deck-blurb"></p>
   </section>
 
   <section class="panel" aria-labelledby="h-cardback">
@@ -192,8 +206,10 @@ export function mountSettingsView(
   let theme: ThemeId = getTheme();
   // The export section below renders the style once at mount; this
   // hook refreshes it (row + JSON + preview) on every live switch so
-  // the page bottom never shows the previous style.
+  // the page bottom never shows the previous style. Same for the
+  // deck row one hook below.
   let refreshExportedStyle: (() => void) | null = null;
+  let refreshExportedDeck: (() => void) | null = null;
   const themeSelect =
     root.querySelector<HTMLSelectElement>("#theme-select")!;
   const themeBlurb = root.querySelector("#theme-blurb")!;
@@ -215,6 +231,38 @@ export function mountSettingsView(
     themeBlurb.textContent =
       THEMES.find((t) => t.id === theme)?.blurb ?? "";
     refreshExportedStyle?.();
+  });
+
+  // Tarot deck picker: the same three decks and the same stored
+  // preference the Tarot page used to carry, as a native select
+  // like the style picker above, so the phone draws the popup.
+  // Changing it persists, preloads the new deck's art, refreshes
+  // the card-back thumb below (it shows this deck's back), and
+  // applies to the next fresh draw — a spread already drawn today
+  // keeps the deck it was drawn with.
+  let deck: DeckId = getDeck();
+  const deckSelect =
+    root.querySelector<HTMLSelectElement>("#settings-deck-select")!;
+  const deckBlurb = root.querySelector("#settings-deck-blurb")!;
+  for (const d of DECKS) {
+    const opt = document.createElement("option");
+    opt.value = d.id;
+    opt.textContent = d.name;
+    opt.disabled = !d.selectable;
+    deckSelect.append(opt);
+  }
+  deckSelect.value = deck;
+  deckBlurb.textContent =
+    DECKS.find((d) => d.id === deck)?.blurb ?? "";
+  deckSelect.addEventListener("change", () => {
+    deck = deckSelect.value as DeckId;
+    setDeck(deck);
+    deckBlurb.textContent =
+      DECKS.find((d) => d.id === deck)?.blurb ?? "";
+    preloadDeck(deck);
+    refreshBackThumb();
+    renderBackSection();
+    refreshExportedDeck?.();
   });
 
   // Cloud mode is Strict inverted: checked means localOnly is false.
@@ -291,17 +339,23 @@ export function mountSettingsView(
         "Preferences",
         `cloud ${prefs.localOnly ? "off" : "on"} · voice ${prefs.roast ? "roast" : "normal"}`,
       );
-      row("Deck", getDeck());
+      const deckRow = row("Deck", getDeck());
       const styleRow = row("Style", getTheme());
       exportPreview.textContent = exportText;
       // Live style switches rewrite the exported style in place. A
       // switch before this load finishes needs no refresh: the rows
-      // above already read the persisted new value.
+      // above already read the persisted new value. Same for deck.
       refreshExportedStyle = () => {
         doc.theme = theme;
         exportText = JSON.stringify(doc, null, 2);
         exportPreview.textContent = exportText;
         styleRow.textContent = `Style: ${theme}`;
+      };
+      refreshExportedDeck = () => {
+        doc.deck = deck;
+        exportText = JSON.stringify(doc, null, 2);
+        exportPreview.textContent = exportText;
+        deckRow.textContent = `Deck: ${deck}`;
       };
     } catch (err) {
       exportError.textContent = `Could not read local data: ${String(err)}`;
