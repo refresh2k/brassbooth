@@ -770,6 +770,14 @@
     max-height: calc(100vh - var(--dk-stage-top) - 20px);
   }
 
+  /* The Brassmaster's answer grows the panel instead of scrolling
+   * inside it: this panel only is uncapped (Board and Crystal keep
+   * the viewport cap above). Short answers render exactly as before;
+   * long answers extend the page, which scrolls as normal. */
+  #view:has(#oracle-select) > section[aria-label="The Brassmaster"] {
+    max-height: none;
+  }
+
   #view:has(#oracle-select) .ouija-board {
     padding-top: 40px;
     padding-bottom: 40px;
@@ -841,10 +849,10 @@
     max-width: 62ch;
     min-height: 2.2em;
     margin: 8px auto 0;
-    /* A long answer scrolls inside the capped panel instead of pushing
-     * the frame past the fold. */
-    overflow-y: auto;
-    scrollbar-width: thin;
+    /* A long answer grows the panel (and the page) at any length:
+     * auto height, no internal scrollbar — never squished. */
+    overflow-y: visible;
+    flex-shrink: 0;
   }
 
   #view:has(#oracle-select) > .brassmaster-panel > .source-line {

@@ -1,21 +1,21 @@
 /**
- * Sprint 2 quota project connection for Brassmaster TTS.
+ * Brassmaster TTS connection (second FirebaseApp, live project).
  *
  * A SECOND FirebaseApp instance ("quota") used ONLY for Gemini TTS
- * calls, so speech synthesis consumes the Sprint 2 quota project's
- * quota instead of the live project's free tier. Hosting, Firestore,
- * and all text generation stay on `local-sky-horoscope` (see
- * `firebase.ts`) — this module never touches those.
+ * calls, so speech synthesis stays isolated from the default app's
+ * text-generation handle. Hosting, Firestore, and all text
+ * generation stay on the default app (see `firebase.ts`) — this
+ * module never touches those.
  *
- * Config is read from `quota-firebase-config.json` at the repo root
- * (bundled at build time); the values are never hard-coded here. The
- * reCAPTCHA Enterprise site key comes from
- * `VITE_QUOTA_APPCHECK_SITE_KEY`, mirroring how `firebase.ts` reads
- * `VITE_APPCHECK_SITE_KEY` — also never hard-coded.
- *
- * The quota project is DELETED Mon Nov 23, 2026 at midnight PT. See
- * `TTS-POINTBACK.md` for the exact steps to point AI calls back at
- * `local-sky-horoscope` afterwards.
+ * Quota-window history: through Nov 22, 2026 this second app ran
+ * on the Sprint 2 quota project (config staged in a JSON file at the
+ * repo root) so TTS burned Sprint 2 quota instead of the live
+ * project's free tier. That project was deleted Mon Nov 23, 2026 at
+ * midnight PT, and the point-back (see `TTS-POINTBACK.md`) moved
+ * this app onto the live project: config now comes from the same
+ * `VITE_FIREBASE_*` env vars `firebase.ts` reads, and App Check uses
+ * the live `VITE_APPCHECK_SITE_KEY` — never hard-coded here. The
+ * staged file and the quota site key are gone.
  */
 
 import { initializeApp, type FirebaseApp } from "firebase/app";
@@ -25,10 +25,9 @@ import {
   type AppCheck,
 } from "firebase/app-check";
 import { getAI, GoogleAIBackend, type AI } from "firebase/ai";
-import quotaConfig from "../quota-firebase-config.json";
 
-/** Sprint 2 quota project id. TTS requests carry this in the URL path. */
-export const QUOTA_PROJECT_ID = "fbailogic26vrt-3063";
+/** Live project id. TTS requests carry this in the URL path. */
+export const TTS_PROJECT_ID = "local-sky-horoscope";
 
 export interface QuotaHandles {
   app: FirebaseApp;
@@ -36,23 +35,35 @@ export interface QuotaHandles {
   appCheck: AppCheck | null;
 }
 
-/** True when the staged quota config has the fields AI calls need. */
+/**
+ * Live Firebase web config from the environment — the same
+ * `VITE_FIREBASE_*` vars `firebase.ts` reads. Null when any field
+ * TTS needs is missing.
+ */
+function readLiveConfig(): Record<string, string> | null {
+  const config = {
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as
+      | string
+      | undefined,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as
+      | string
+      | undefined,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
+  };
+  if (!config.apiKey || !config.projectId || !config.appId) return null;
+  return config as Record<string, string>;
+}
+
+/** True when the live config has the fields TTS calls need. */
 export function isQuotaConfigured(): boolean {
-  const cfg = quotaConfig as Partial<Record<string, unknown>>;
-  return (
-    typeof cfg.apiKey === "string" &&
-    cfg.apiKey.length > 0 &&
-    typeof cfg.projectId === "string" &&
-    cfg.projectId.length > 0 &&
-    typeof cfg.appId === "string" &&
-    cfg.appId.length > 0
-  );
+  return readLiveConfig() !== null;
 }
 
 let cached: QuotaHandles | null = null;
 
 /**
- * Initialize the quota app exactly once. Throws only when called
+ * Initialize the TTS app exactly once. Throws only when called
  * without configuration — callers must check `isQuotaConfigured()`
  * first and degrade gracefully (TTS never blocks a reading). A
  * missing App Check site key, or a non-DOM caller (Node, tests)
@@ -63,22 +74,23 @@ let cached: QuotaHandles | null = null;
 export function getQuotaAI(): QuotaHandles {
   if (cached) return cached;
 
-  if (!isQuotaConfigured()) {
+  const config = readLiveConfig();
+  if (!config) {
     throw new Error(
-      "Quota project is not configured. See TTS-POINTBACK.md.",
+      "Brassmaster TTS is not configured. Fill in VITE_FIREBASE_* from the Firebase console (see TTS-POINTBACK.md).",
     );
   }
 
   // Named instance: the default app (local-sky-horoscope) is owned
   // by firebase.ts.
-  const app = initializeApp(quotaConfig, "quota");
+  const app = initializeApp(config, "quota");
 
   // App Check (reCAPTCHA Enterprise), mirroring firebase.ts: the
-  // quota backend rejects TTS without a valid token. The
+  // live backend rejects TTS without a valid token. The
   // `typeof window` guard keeps Node callers (tests) safe; in a
   // browser this behaves exactly like the live app's block.
   let appCheck: AppCheck | null = null;
-  const siteKey = import.meta.env.VITE_QUOTA_APPCHECK_SITE_KEY as
+  const siteKey = import.meta.env.VITE_APPCHECK_SITE_KEY as
     | string
     | undefined;
   if (import.meta.env.DEV && typeof window !== "undefined") {
@@ -96,7 +108,7 @@ export function getQuotaAI(): QuotaHandles {
     });
   } else if (!siteKey && !import.meta.env.DEV) {
     console.warn(
-      "[brass-booth] VITE_QUOTA_APPCHECK_SITE_KEY is unset; quota TTS needs a reCAPTCHA Enterprise site key in production.",
+      "[brass-booth] VITE_APPCHECK_SITE_KEY is unset; TTS needs a reCAPTCHA Enterprise site key in production.",
     );
   }
 

@@ -39,7 +39,8 @@ describe("quota App Check wiring", () => {
   });
 
   it("reads the site key from env, never hard-coded", () => {
-    expect(QUOTA_SRC).toContain("VITE_QUOTA_APPCHECK_SITE_KEY");
+    expect(QUOTA_SRC).toContain("VITE_APPCHECK_SITE_KEY");
+    expect(QUOTA_SRC).not.toContain("VITE_QUOTA_APPCHECK_SITE_KEY");
     expect(QUOTA_SRC).not.toContain(
       "6Lf7syouAAAAAN4XYEPfvUXbnwNohXaPXQvxhZHG",
     );
@@ -52,7 +53,7 @@ describe("quota App Check wiring", () => {
   });
 
   it("initializes App Check on the quota app and requests limited-use tokens", async () => {
-    vi.stubEnv("VITE_QUOTA_APPCHECK_SITE_KEY", "test-quota-site-key");
+    vi.stubEnv("VITE_APPCHECK_SITE_KEY", "test-site-key");
     vi.stubGlobal("document", {});
     vi.resetModules();
     const appCheckMod = await import("firebase/app-check");
@@ -62,10 +63,10 @@ describe("quota App Check wiring", () => {
     const { app, ai, appCheck } = getQuotaAI();
 
     expect(app.name).toBe("quota");
-    expect(app.options.projectId).toBe("fbailogic26vrt-3063");
+    expect(app.options.projectId).toBe("local-sky-horoscope");
     expect(appCheck).toEqual({ mockedAppCheck: true });
     expect(appCheckMod.ReCaptchaEnterpriseProvider).toHaveBeenCalledWith(
-      "test-quota-site-key",
+      "test-site-key",
     );
     expect(appCheckMod.ReCaptchaEnterpriseProvider).toHaveBeenCalledTimes(1);
     const initMock = vi.mocked(appCheckMod.initializeAppCheck);
@@ -83,7 +84,7 @@ describe("quota App Check wiring", () => {
   });
 
   it("degrades gracefully without a site key: handle stands, App Check null", async () => {
-    vi.stubEnv("VITE_QUOTA_APPCHECK_SITE_KEY", "");
+    vi.stubEnv("VITE_APPCHECK_SITE_KEY", "");
     vi.stubGlobal("document", {});
     vi.resetModules();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -101,7 +102,7 @@ describe("quota App Check wiring", () => {
   });
 
   it("degrades gracefully without a DOM: key set, init skipped, no throw", async () => {
-    vi.stubEnv("VITE_QUOTA_APPCHECK_SITE_KEY", "test-quota-site-key");
+    vi.stubEnv("VITE_APPCHECK_SITE_KEY", "test-site-key");
     // No stubbed document: plain Node, like SSR or these tests.
     vi.resetModules();
     const appCheckMod = await import("firebase/app-check");
