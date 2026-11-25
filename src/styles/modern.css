@@ -193,7 +193,9 @@ html[data-theme="classic"] #starfield {
   padding: 16px 18px 104px;
 }
 
-/* Smooth entrance for every view */
+/* Smooth entrance for every view — backwards fill so no transform stays
+ * on #view after entry (which would trap position: fixed overlays like
+ * .card-focus inside #view instead of the viewport). */
 @keyframes modern-rise {
   from {
     opacity: 0;
@@ -201,12 +203,12 @@ html[data-theme="classic"] #starfield {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 .stage-enter {
-  animation: modern-rise 0.36s var(--m-ease) both;
+  animation: modern-rise 0.36s var(--m-ease) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -291,6 +293,9 @@ html[data-theme="classic"] .topnav .wordmark:hover {
 .topnav .nav-links a,
 html[data-theme="witchy"] .topnav .nav-links a,
 html[data-theme="classic"] .topnav .nav-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--m-font-sans);
   font-size: 13px;
   font-weight: 500;
@@ -298,10 +303,21 @@ html[data-theme="classic"] .topnav .nav-links a {
   text-transform: none;
   color: var(--m-text-muted);
   text-shadow: none;
-  padding: 7px 13px;
+  padding: 7px 12px;
   border-radius: var(--m-radius-pill);
   border: 1px solid transparent;
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.18s var(--m-ease);
+}
+
+.nav-ico {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .topnav .nav-links a::after {
@@ -388,83 +404,105 @@ html[data-theme="classic"] #nav-toggle {
   border-color: var(--m-border-strong);
 }
 
-/* Mobile & tablet drawer (<= 1023px) */
+/* Mobile & tablet (<= 1023px): clean wordmark bar, no hamburger,
+ * bottom dock + More sheet anchored above the dock. */
 @media (max-width: 1023px) {
   .topnav {
     flex-wrap: nowrap;
-    justify-content: space-between;
+    justify-content: center;
   }
 
   #nav-toggle,
   html[data-theme="witchy"] #nav-toggle,
-  html[data-theme="classic"] #nav-toggle {
-    display: inline-flex;
-  }
-
-  .topnav .nav-gear {
-    display: none;
-  }
-
-  .topnav .nav-links a[data-route="settings"] {
-    display: flex;
-  }
-
-  .topnav .nav-links,
-  html[data-theme="witchy"] .topnav .nav-links,
-  html[data-theme="classic"] .topnav .nav-links {
-    display: none;
-    position: absolute;
-    top: calc(100% + 10px);
-    left: 0;
-    right: 0;
-    padding: 12px;
-    background: var(--m-dock-bg);
-    backdrop-filter: blur(26px) saturate(160%);
-    -webkit-backdrop-filter: blur(26px) saturate(160%);
-    border: 1px solid var(--m-border-strong);
-    border-radius: 20px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-    z-index: 40;
-  }
-
-  .topnav .nav-links.open {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    animation: modern-rise 0.22s var(--m-ease) both;
-  }
-
-  .topnav .nav-links.open a {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: 10px 14px;
-    font-size: 14px;
-    font-weight: 600;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--m-border);
-  }
-
-  html[data-theme="classic"] .topnav .nav-links.open a {
-    background: rgba(114, 86, 36, 0.04);
-  }
-
-  .topnav .nav-links.open a[aria-current="page"] {
-    border-color: transparent;
+  html[data-theme="classic"] #nav-toggle,
+  .topnav .nav-gear,
+  .topnav .nav-links {
+    display: none !important;
   }
 }
 
 /* ==========================================================================
- * Mobile Floating Bottom Dock (<= 1023px)
+ * Mobile Floating Bottom Dock & More Sheet (<= 1023px)
  * ========================================================================== */
 
-.mobile-dock {
+.mobile-dock,
+.mobile-more-sheet,
+.mobile-more-backdrop {
   display: none;
 }
 
 @media (max-width: 1023px) {
+  .mobile-more-backdrop:not([hidden]) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 33;
+    background: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .mobile-more-sheet:not([hidden]) {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 72px);
+    z-index: 36;
+    width: min(calc(100% - 24px), 440px);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px;
+    background: var(--m-dock-bg);
+    backdrop-filter: blur(26px) saturate(165%);
+    -webkit-backdrop-filter: blur(26px) saturate(165%);
+    border: 1px solid var(--m-border-strong);
+    border-radius: 22px;
+    box-shadow:
+      0 20px 54px rgba(0, 0, 0, 0.55),
+      0 1px 0 rgba(255, 255, 255, 0.08) inset;
+    animation: modern-rise 0.2s var(--m-ease) backwards;
+  }
+
+  .mobile-more-sheet a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 64px;
+    padding: 10px 6px;
+    border-radius: 16px;
+    border: 1px solid var(--m-border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--m-text-muted);
+    text-decoration: none;
+    font-family: var(--m-font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.16s var(--m-ease);
+  }
+
+  html[data-theme="classic"] .mobile-more-sheet a {
+    background: rgba(114, 86, 36, 0.04);
+  }
+
+  .mobile-more-sheet a .nav-ico {
+    width: 20px;
+    height: 20px;
+  }
+
+  .mobile-more-sheet a:active {
+    transform: scale(0.96);
+  }
+
+  .mobile-more-sheet a[aria-current="page"] {
+    color: var(--m-accent-ink);
+    background: var(--m-accent-grad);
+    border-color: transparent;
+    box-shadow: var(--m-shadow-btn);
+  }
+
   .mobile-dock {
     position: fixed;
     left: 50%;
@@ -508,14 +546,9 @@ html[data-theme="classic"] #nav-toggle {
     transition: background-color 0.2s ease, color 0.2s ease, transform 0.16s var(--m-ease);
   }
 
-  .mobile-dock svg {
+  .mobile-dock .nav-ico {
     width: 20px;
     height: 20px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
   .mobile-dock a:active,
@@ -524,13 +557,15 @@ html[data-theme="classic"] #nav-toggle {
   }
 
   .mobile-dock a[aria-current="page"],
-  .mobile-dock button.active {
+  .mobile-dock button.active,
+  .mobile-dock button.open {
     background: var(--m-accent-soft);
     color: var(--m-accent-bright);
   }
 
   html[data-theme="classic"] .mobile-dock a[aria-current="page"],
-  html[data-theme="classic"] .mobile-dock button.active {
+  html[data-theme="classic"] .mobile-dock button.active,
+  html[data-theme="classic"] .mobile-dock button.open {
     color: var(--m-accent);
   }
 }
@@ -1238,6 +1273,16 @@ pre.output {
 }
 
 /* ---- Tarot Cards & Focus Modal ---- */
+/* Lock all 3 spread columns to equal width (minmax(0, 1fr)) so revealing
+ * a card's caption never widens one column relative to the other two. */
+.spread {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.card-slot {
+  min-width: 0;
+}
+
 .card-pos {
   font-family: var(--m-font-sans);
   font-size: 12px;
@@ -1258,9 +1303,16 @@ pre.output {
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--m-text-muted);
+  overflow-wrap: break-word;
+}
+
+.card-meaning.hidden {
+  display: block !important;
+  visibility: hidden;
 }
 
 .card-focus {
+  z-index: 200;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
@@ -1371,6 +1423,10 @@ pre.output {
     padding: 8px 14px;
   }
 
+  .topnav .nav-links a[data-route="settings"] {
+    display: none;
+  }
+
   #view:not(:has(> .brass-stage)) > .masthead.slim {
     padding: 32px 44px 30px;
     column-gap: 48px;
@@ -1403,13 +1459,19 @@ pre.output {
   }
 }
 
-/* Narrower desktops (1024–1240px): ensure single-row nav stays spacious */
-@media (min-width: 1024px) and (max-width: 1240px) {
+/* Narrower desktops (1024–1280px): ensure single-row nav with icons stays spacious */
+@media (min-width: 1024px) and (max-width: 1280px) {
   .topnav .nav-links a,
   html[data-theme="witchy"] .topnav .nav-links a,
   html[data-theme="classic"] .topnav .nav-links a {
-    font-size: 12.5px;
-    padding: 7px 10px;
+    font-size: 12px;
+    padding: 7px 9px;
+    gap: 5px;
+  }
+
+  .topnav .nav-links .nav-ico {
+    width: 13px;
+    height: 13px;
   }
 }
 
@@ -1463,9 +1525,10 @@ footer {
   font-size: 13px;
 }
 
-/* Preserve .hidden utility against higher-specificity modern display rules */
-.hidden,
-.panel .hidden,
+/* Preserve .hidden utility against higher-specificity modern display rules
+ * (keep .card-meaning.hidden as visibility:hidden so spread rows stay aligned). */
+.hidden:not(.card-meaning),
+.panel .hidden:not(.card-meaning),
 .panel button.ghost.hidden,
 .panel .ghost-link.hidden,
 .panel .row.hidden {
