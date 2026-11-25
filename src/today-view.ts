@@ -13,6 +13,7 @@ import { drawNote, getDayDraw } from "./data/runes";
 import { isFirebaseConfigured } from "./firebase";
 import { listReadings, saveReading, type Reading } from "./readings";
 import { getBirthData, getPrefs, getSummary } from "./store";
+import { mountSummaryView } from "./summary-view";
 import { buildHoroscopeInput, computeTransits, transitNote } from "./transits";
 import { mountTtsControl } from "./tts-control";
 import { voiceFor } from "./voice";
@@ -201,10 +202,9 @@ export function mountTodayView(root: HTMLElement): void {
     const [summary, prefs] = await Promise.all([getSummary(), getPrefs()]);
     if (!root.isConnected) return;
     if (!summary || summary.status !== "approved") {
-      gate.innerHTML =
-        `<section class="panel"><p>Finish the <a href="#/interview">interview</a> ` +
-        `and <a href="#/summary">approve your summary</a> first — ` +
-        `the cloud only ever sees approved text.</p></section>`;
+      mountSummaryView(root, {
+        onApproved: () => mountTodayView(root),
+      });
       return;
     }
     gate.replaceChildren();
