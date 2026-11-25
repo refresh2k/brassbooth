@@ -1420,11 +1420,15 @@ pre.output {
   html[data-theme="witchy"] .topnav .nav-links a,
   html[data-theme="classic"] .topnav .nav-links a {
     font-size: 13.5px;
-    padding: 8px 14px;
+    padding: 8px 13px;
   }
 
   .topnav .nav-links a[data-route="settings"] {
-    display: none;
+    display: inline-flex;
+  }
+
+  .topnav .nav-gear {
+    display: none !important;
   }
 
   #view:not(:has(> .brass-stage)) > .masthead.slim {
