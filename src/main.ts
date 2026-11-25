@@ -213,6 +213,7 @@ function render(): void {
       mountSummaryView(app.querySelector("#view")!, {
         onBack: () => goTo("#/interview"),
         onEnter: () => enterBooth(),
+        onApproved: () => enterBooth(),
       });
       return;
     }
@@ -226,7 +227,9 @@ function render(): void {
     // Summary belongs to the interview flow: exempt from the
     // first-interaction scroll (and any previous arming is dropped).
     const summaryView = app.querySelector<HTMLElement>("#view")!;
-    mountSummaryView(summaryView);
+    mountSummaryView(summaryView, {
+      onApproved: () => goTo("#/today"),
+    });
     armFirstScroll(summaryView, null);
     return;
   }

@@ -199,6 +199,7 @@ export function mountTodayView(root: HTMLElement): void {
       return;
     }
     const [summary, prefs] = await Promise.all([getSummary(), getPrefs()]);
+    if (!root.isConnected) return;
     if (!summary || summary.status !== "approved") {
       gate.innerHTML =
         `<section class="panel"><p>Finish the <a href="#/interview">interview</a> ` +
@@ -206,6 +207,7 @@ export function mountTodayView(root: HTMLElement): void {
         `the cloud only ever sees approved text.</p></section>`;
       return;
     }
+    gate.replaceChildren();
     main.classList.remove("hidden");
     const cloudOn = !prefs.localOnly;
     if (cloudOn) {

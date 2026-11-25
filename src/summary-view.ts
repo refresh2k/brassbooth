@@ -23,7 +23,7 @@ import {
 
 export function mountSummaryView(
   root: HTMLElement,
-  opts: { onBack?: () => void; onEnter?: () => void } = {},
+  opts: { onBack?: () => void; onEnter?: () => void; onApproved?: () => void } = {},
 ): void {
   root.innerHTML = `
   ${opts.onBack ? `<div class="row split"><button type="button" class="ghost" id="btn-back">← Back to interview</button>${opts.onEnter ? `<button type="button" class="gold" id="btn-enter-booth">Enter the booth →</button>` : ""}</div>` : ""}
@@ -179,6 +179,7 @@ export function mountSummaryView(
         approvedNote.textContent =
           "Approved. Your Today, Tarot, and Chart readings will be written from this text. Nothing leaves the device until a reading is written, and then only this approved text goes.";
         updateReflectionCard();
+        opts.onApproved?.();
       } finally {
         busy = false;
       }
