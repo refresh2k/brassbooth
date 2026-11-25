@@ -3,7 +3,7 @@
  * The summary is the ONLY thing that ever leaves the device — the scanner
  * guards it against identifying fragments before approval.
  */
-import { NO_STAGE_DIRECTIONS } from "./clean-text";
+import { NO_BARKER, NO_STAGE_DIRECTIONS } from "./clean-text";
 import type { BirthData, DiaryEntry } from "./store";
 
 /**
@@ -54,6 +54,7 @@ export function reflectionPrompt(summary: string): string {
     "booth-showman charm. Use plain English with no mechanical sound " +
     "effects. " +
     NO_STAGE_DIRECTIONS +
+    NO_BARKER +
     "No questions, no advice list.\n" +
     `Summary:\n${summary}`
   );

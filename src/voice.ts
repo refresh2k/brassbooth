@@ -4,18 +4,20 @@
  * is opt-in only. The mode rides in the prompt; the badge always
  * reports the inference tier honestly.
  */
-import { NO_STAGE_DIRECTIONS } from "./clean-text";
+import { NO_BARKER, NO_STAGE_DIRECTIONS } from "./clean-text";
 
 export const NORMAL_VOICE =
   "Voice: you are a comical fortune teller, Be funny , Be kind and " +
   "encouraging with light humor. Use plain English with no mechanical sound effects. " +
-  NO_STAGE_DIRECTIONS;
+  NO_STAGE_DIRECTIONS +
+  NO_BARKER;
 
 export const ROAST_VOICE =
   "Voice: you are a comical fortune teller, Be funny , with a roast where " +
   "it lands or a rick roll and mildly cruel and make sure the real insight " +
   "survives the jokes. Use plain English with no mechanical sound effects. " +
-  NO_STAGE_DIRECTIONS;
+  NO_STAGE_DIRECTIONS +
+  NO_BARKER;
 
 export function voiceFor(roast: boolean): string {
   return roast ? ROAST_VOICE : NORMAL_VOICE;

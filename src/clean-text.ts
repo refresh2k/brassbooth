@@ -19,6 +19,18 @@ export const NO_STAGE_DIRECTIONS =
   "no sound effects, no asterisk or bracketed asides. ";
 
 /**
+ * Prompt-side instruction, shared the same way: readings open with the
+ * reading itself. The persona stays; the midway patter goes. Mirrors
+ * CHART_NO_BARKER (src/chart-view.ts), which fixed this for chart
+ * readings only — this constant carries the rule to every reading.
+ */
+export const NO_BARKER =
+  "Reading rule: open directly with the reading itself — no greeting, " +
+  "no welcome, no carnival-barker framing anywhere: no midway patter, " +
+  "no \"step right up\", no \"welcome, my friend\", no addressing " +
+  "the seeker before the reading starts. ";
+
+/**
  * Strip stage directions, sound effects, and asterisk narration from
  * model prose, then repair the seams. Removes every `*...*` span
  * wherever it appears, a leading aside in parentheses or brackets,
