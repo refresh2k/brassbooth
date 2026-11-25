@@ -99,11 +99,14 @@ describe("chart reading lookup scope", () => {
     ];
     expect(findChartReading(items, null, CHART_FULL_LEAF)).toBeNull();
     expect(findChartReading(items, null, "sun")).toBeNull();
-    // And the reset path clears the birth record holding that key.
+    // And the reset path clears all local stores (including birth data
+    // and the device id scoping saved readings).
     const reset = SETTINGS_VIEW.slice(
-      SETTINGS_VIEW.indexOf("clearBirthMoment()"),
+      SETTINGS_VIEW.indexOf("export async function resetBoothData"),
     );
-    expect(reset).toContain("clearBirthData()");
+    expect(SETTINGS_VIEW).toContain("resetBoothData()");
+    expect(reset).toContain("clearAllLocalData()");
+    expect(reset).toContain("clearDeviceId()");
     // The chart view looks readings up by that key — it no longer
     // takes the newest doc for the device regardless of chart.
     expect(CHART_VIEW).not.toContain("items[0]");

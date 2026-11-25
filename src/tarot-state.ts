@@ -101,6 +101,14 @@ export function saveTarotState(state: TarotSpreadState): void {
   }
 }
 
+export function clearTarotState(): void {
+  try {
+    localStorage.removeItem(TAROT_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 /**
  * Resolve a stored spread back to full cards, with each card's
  * reversed flag exactly as dealt. Null when any id is unknown.

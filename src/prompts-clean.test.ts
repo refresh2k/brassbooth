@@ -72,9 +72,9 @@ describe("prompt wording (no mechanical sound effects)", () => {
   });
 
   it("keeps the roast voice and the summary shape", () => {
-    expect(ROAST_VOICE).toContain("mild roast");
-    expect(ROAST_VOICE).toContain("theatrical");
-    expect(NORMAL_VOICE).toContain("No insults");
+    expect(ROAST_VOICE).toContain("roast");
+    expect(ROAST_VOICE).toContain("comical fortune teller");
+    expect(NORMAL_VOICE).toContain("kind and encouraging");
     expect(SUMMARY_PROMPT).toContain("exactly 3-4 bullet points");
     expect(reflectionPrompt("s")).toContain("booth-showman charm");
   });

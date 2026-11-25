@@ -256,21 +256,18 @@ describe("runes drawn layout: the cast stands alone", () => {
 });
 
 describe("runes one-a-day: reset consistency", () => {
-  it("settings reset does not touch the rune draw — and any clearing restores the pouch", () => {
-    // Reset clears intake state only; diary, history, and the rune
-    // draw are kept (per the reset copy on the page).
+  it("settings reset clears the rune draw and all saved booth data, restoring the pouch", () => {
     const reset = SETTINGS_VIEW.slice(
-      SETTINGS_VIEW.indexOf("clearBirthMoment()"),
+      SETTINGS_VIEW.indexOf("export async function resetBoothData"),
     );
-    expect(SETTINGS_VIEW).toContain("clearBirthMoment()");
-    expect(SETTINGS_VIEW).toContain("clearBirthData()");
-    expect(SETTINGS_VIEW).toContain("clearTurns()");
-    expect(SETTINGS_VIEW).toContain("clearSummary()");
-    expect(SETTINGS_VIEW).not.toContain("rune-draw");
-    expect(SETTINGS_VIEW).not.toContain("DayDraw");
-    expect(reset).not.toContain("localStorage");
+    expect(SETTINGS_VIEW).toContain("resetBoothData()");
+    expect(reset).toContain("clearAllLocalData()");
+    expect(reset).toContain("clearDeviceId()");
+    expect(reset).toContain("clearDayDraw()");
+    expect(reset).toContain("clearTarotState()");
+    expect(reset).toContain("localStorage.clear()");
     // The pouch-vs-result state is re-derived from storage on every
-    // mount, so clearing the pick anywhere brings the pouch back.
+    // mount, so clearing the pick brings the pouch back.
     expect(RUNES_VIEW).toContain("const existing = getDayDraw(todayISO());");
   });
 });

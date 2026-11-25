@@ -220,6 +220,26 @@ export function clearSummary(): Promise<void> {
   return kvDelete(SUMMARY_KEY);
 }
 
+/**
+ * Wipe every local store (birth moment & data, interview turns,
+ * summary, diary entries, preferences, and custom card back).
+ */
+export async function clearAllLocalData(): Promise<void> {
+  const db = await openDB();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction([KV, TURNS, DIARY], "readwrite");
+      tx.objectStore(KV).clear();
+      tx.objectStore(TURNS).clear();
+      tx.objectStore(DIARY).clear();
+      tx.oncomplete = (): void => resolve();
+      tx.onerror = (): void => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export function getSummary(): Promise<Summary | null> {
   return kvGet<Summary>(SUMMARY_KEY);
 }

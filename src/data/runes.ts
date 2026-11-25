@@ -76,6 +76,14 @@ export function saveDayDraw(draw: DayDraw): void {
   }
 }
 
+export function clearDayDraw(): void {
+  try {
+    localStorage.removeItem(DRAW_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 /**
  * Cast a new day draw: one rune plus one crystal. The random
  * source is injectable so tests stay deterministic. Pure

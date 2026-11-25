@@ -22,9 +22,9 @@ describe("voice modes", () => {
   it("defaults to warm Normal, Roast is explicit", () => {
     expect(voiceFor(false)).toBe(NORMAL_VOICE);
     expect(voiceFor(true)).toBe(ROAST_VOICE);
-    expect(NORMAL_VOICE).toContain("No insults");
-    expect(NORMAL_VOICE).not.toContain("mild roast");
-    expect(ROAST_VOICE).toContain("mild roast");
+    expect(NORMAL_VOICE).toContain("kind and encouraging");
+    expect(NORMAL_VOICE).not.toContain("roast");
+    expect(ROAST_VOICE).toContain("roast");
   });
 
   it("prefixes the horoscope prompt", () => {

@@ -12,10 +12,7 @@ import {
   tryGeneratePreview,
 } from "./card-back";
 import {
-  clearBirthData,
-  clearBirthMoment,
-  clearSummary,
-  clearTurns,
+  clearAllLocalData,
   deleteCustomBackImage,
   getActiveBack,
   getBirthData,
@@ -30,6 +27,9 @@ import {
   setActiveBack,
   type ActiveBack,
 } from "./store";
+import { clearDeviceId } from "./readings";
+import { clearDayDraw } from "./data/runes";
+import { clearTarotState } from "./tarot-state";
 import { DECKS, getDeck, setDeck, type DeckId } from "./decks";
 import { preloadDeck } from "./preload";
 import { fitFrameToImage } from "./card-fit";
@@ -159,10 +159,10 @@ export function mountSettingsView(
 
   <section class="panel" aria-labelledby="h-reset">
     <h2 id="h-reset">Reset booth</h2>
-    <p>Clears the stored birth moment, interview answers, and approved
-    summary, and returns to the wheel. Chart readings are cleared too
-    and will be written fresh for the next chart; diary entries and
-    other reading history are kept.</p>
+    <p>Clears all saved data on this device — birth data, interview
+    answers, approved summary, diary entries, reading history, daily
+    tarot and rune draws, custom card back, and preferences — and
+    returns to the wheel.</p>
     <div class="row">
       <button id="btn-reset" type="button" class="ghost">Reset booth</button>
     </div>
@@ -583,10 +583,29 @@ export function mountSettingsView(
     }
     resetButton.disabled = true;
     resetButton.textContent = "Resetting…";
-    void Promise.all([clearBirthMoment(), clearBirthData(), clearTurns(), clearSummary()]).then(
-      () => {
-        if (opts.onReset) opts.onReset();
-      },
-    );
+    void resetBoothData().then(() => {
+      if (opts.onReset) opts.onReset();
+    });
   });
+}
+
+/**
+ * Clear every piece of saved booth data on this device: all IndexedDB
+ * stores (birth moment & data, interview turns, summary, diary, prefs,
+ * custom card back), the device reading-history id, daily tarot & rune
+ * draws, and all remaining localStorage preferences.
+ */
+export async function resetBoothData(): Promise<void> {
+  await clearAllLocalData();
+  clearDeviceId();
+  clearDayDraw();
+  clearTarotState();
+  try {
+    localStorage.clear();
+  } catch {
+    // ignore
+  }
+  if (typeof document !== "undefined") {
+    applyTheme(getTheme());
+  }
 }

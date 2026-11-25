@@ -47,6 +47,14 @@ export function tarotCardsMeta(cards: Card[]): string {
   return cards.map((c) => (c.reversed ? `${c.id}:reversed` : c.id)).join(",");
 }
 
+export function clearDeviceId(): void {
+  try {
+    localStorage.removeItem(DEVICE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 export function getDeviceId(): string {
   let id = localStorage.getItem(DEVICE_KEY);
   if (!id) {
