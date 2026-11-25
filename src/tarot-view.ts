@@ -265,19 +265,18 @@ export function mountTarotView(root: HTMLElement): void {
   });
 
   btnRedraw.addEventListener("click", () => {
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reduced || spread.classList.contains("hidden")) {
+    if (spread.classList.contains("hidden")) {
       deal(drawRandom(3));
       return;
     }
-    // Shuffle motion on the face-down spread, then the fresh deal.
+    // Shuffle motion on the spread, then the fresh deal.
+    spread.classList.remove("shuffling");
+    void (spread as HTMLElement).offsetWidth;
     spread.classList.add("shuffling");
     window.setTimeout(() => {
       spread.classList.remove("shuffling");
       deal(drawRandom(3));
-    }, 480);
+    }, 520);
   });
 
   async function interpret(): Promise<void> {

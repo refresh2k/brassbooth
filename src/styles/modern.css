@@ -1273,6 +1273,43 @@ pre.output {
 }
 
 /* ---- Tarot Cards & Focus Modal ---- */
+#draw-row {
+  justify-content: center;
+}
+
+@keyframes tarot-shuffle-modern {
+  0% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-18px) rotate(-4deg);
+  }
+  42% {
+    transform: translateX(16px) rotate(4deg);
+  }
+  64% {
+    transform: translateX(-11px) rotate(-2.5deg);
+  }
+  82% {
+    transform: translateX(7px) rotate(1.5deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.spread.shuffling .card-slot {
+  animation: tarot-shuffle-modern 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both !important;
+}
+
+.spread.shuffling .card-slot:nth-child(2) {
+  animation-delay: 0.05s !important;
+}
+
+.spread.shuffling .card-slot:nth-child(3) {
+  animation-delay: 0.1s !important;
+}
+
 /* Lock all 3 spread columns to equal width (minmax(0, 1fr)) so revealing
  * a card's caption never widens one column relative to the other two. */
 .spread {
