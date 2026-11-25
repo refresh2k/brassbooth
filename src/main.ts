@@ -2,6 +2,7 @@ import "./style.css";
 import "./styles/grimoire-layer.css";
 import "./styles/themes.css";
 import "./styles/desktop.css";
+import "./styles/modern.css";
 import { mountCalendarView } from "./calendar-view";
 import { mountChartView } from "./chart-view";
 import { mountCrystalsView } from "./crystals-view";
@@ -89,21 +90,60 @@ function renderAppNav(): string {
     <a id="settings-gear" class="nav-gear" href="#/settings" data-route="settings" aria-label="Settings">⚙</a>
   </nav>
   <main id="view"></main>
+  <nav class="mobile-dock" aria-label="Quick navigation">
+    <a href="#/today" data-route="today">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      <span>Today</span>
+    </a>
+    <a href="#/tarot" data-route="tarot">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M12 8l1.6 3.2L17 12l-3.4.8L12 16l-1.6-3.2L7 12l3.4-.8z"/></svg>
+      <span>Tarot</span>
+    </a>
+    <a href="#/chart" data-route="chart">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/></svg>
+      <span>Chart</span>
+    </a>
+    <a href="#/ouija" data-route="ouija">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <span>Oracle</span>
+    </a>
+    <button type="button" id="dock-more" aria-label="More destinations" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+      <span>More</span>
+    </button>
+  </nav>
   `;
 }
 
 function mountApp(): void {
   app.innerHTML = renderAppNav();
   const toggle = app.querySelector<HTMLButtonElement>("#nav-toggle")!;
+  const dockMore = app.querySelector<HTMLButtonElement>("#dock-more");
   const links = app.querySelector(".nav-links")!;
-  toggle.addEventListener("click", () => {
-    const open = links.classList.toggle("open");
+  const setMenuOpen = (open: boolean): void => {
+    links.classList.toggle("open", open);
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    dockMore?.setAttribute("aria-expanded", open ? "true" : "false");
+    dockMore?.classList.toggle("active", open);
+  };
+  toggle.addEventListener("click", () => {
+    setMenuOpen(!links.classList.contains("open"));
+  });
+  dockMore?.addEventListener("click", () => {
+    const next = !links.classList.contains("open");
+    setMenuOpen(next);
+    if (next) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   });
   links.addEventListener("click", (e) => {
     if ((e.target as HTMLElement).closest("a")) {
-      links.classList.remove("open");
-      toggle.setAttribute("aria-expanded", "false");
+      setMenuOpen(false);
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && links.classList.contains("open")) {
+      setMenuOpen(false);
     }
   });
   enterStage();
