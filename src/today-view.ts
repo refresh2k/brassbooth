@@ -12,10 +12,16 @@ import {
 import { drawNote, getDayDraw } from "./data/runes";
 import { isFirebaseConfigured } from "./firebase";
 import { listReadings, saveReading, type Reading } from "./readings";
+import {
+  mountSpeechHighlight,
+  renderSpokenWords,
+  wordWeights,
+} from "./speech-highlight";
 import { getBirthData, getPrefs, getSummary } from "./store";
 import { mountSummaryView } from "./summary-view";
 import { buildHoroscopeInput, computeTransits, transitNote } from "./transits";
 import { mountTtsControl } from "./tts-control";
+import { speechProgress } from "./tts";
 import { voiceFor } from "./voice";
 
 function todayISO(): string {
@@ -63,7 +69,7 @@ export function mountTodayView(root: HTMLElement): void {
   const lede = root.querySelector("#transit-lede")!;
   const title = root.querySelector("#today-title")!;
   const badge = root.querySelector("#today-badge")!;
-  const text = root.querySelector("#today-text")!;
+  const text = root.querySelector<HTMLElement>("#today-text")!;
   const drawLine = root.querySelector("#today-draw")!;
   const pickLine = root.querySelector("#today-pick")!;
   const btnRow = root.querySelector("#btn-row")!;
@@ -76,6 +82,15 @@ export function mountTodayView(root: HTMLElement): void {
   const tts = mountTtsControl(root.querySelector("#tts-slot")!, {
     getText: () => lastReading,
   });
+  // Karaoke glow: while the Brassmaster reads the horoscope, the
+  // word he is saying lights up on the plate.
+  let highlightWeights: number[] = [];
+  mountSpeechHighlight(
+    text,
+    () => [...text.querySelectorAll(".w")],
+    () => highlightWeights,
+    speechProgress,
+  );
 
   const transit = computeTransits(new Date());
   lede.textContent =
@@ -87,7 +102,8 @@ export function mountTodayView(root: HTMLElement): void {
   function showReading(r: Reading): void {
     title.textContent = `Horoscope · ${readingDate(r)}`;
     badge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
-    text.textContent = cleanGeneratedText(r.text);
+    const clean = cleanGeneratedText(r.text);
+    highlightWeights = wordWeights(renderSpokenWords(text, clean));
     // Rune-pouch tie-in: today's cast rides under the reading.
     const stored = getDayDraw(readingDate(r));
     drawLine.textContent = stored ? `Today's cast — ${drawNote(stored)}` : "";
@@ -99,10 +115,11 @@ export function mountTodayView(root: HTMLElement): void {
       : `Booth suggestion: ${suggestionLine(remedy)}`;
     btnGenerate.classList.add("hidden");
     btnRegen.classList.remove("hidden");
-    // The Brassmaster reads the fortune aloud. Fire-and-forget:
-    // TTS failures never touch the text reading above.
-    lastReading = r.text;
-    tts.speak(r.text);
+    // The Brassmaster reads the fortune aloud — the cleaned text
+    // on the plate, so the word glow tracks exactly what he says.
+    // Fire-and-forget: TTS failures never touch the text above.
+    lastReading = clean;
+    tts.speak(clean);
   }
 
   function renderHistory(items: Reading[]): void {

@@ -127,6 +127,24 @@ export function isSpeaking(): boolean {
   return current !== null && !current.paused && !current.ended;
 }
 
+/**
+ * Live playback position for the word highlight: the current
+ * time and duration of whatever the Brassmaster is saying. Null
+ * whenever he is idle (muted, blocked, stopped, finished, or the
+ * duration is not known yet), so the glow clears instead of
+ * freezing mid-reading.
+ */
+export function speechProgress(): {
+  currentTime: number;
+  duration: number;
+} | null {
+  if (!isSpeaking() || !current) return null;
+  const { currentTime, duration } = current;
+  if (!Number.isFinite(currentTime) || !Number.isFinite(duration)) return null;
+  if (duration <= 0 || currentTime < 0) return null;
+  return { currentTime, duration };
+}
+
 /** Silence the Brassmaster. Safe to call when idle or headless. */
 export function stopSpeech(): void {
   if (current) {

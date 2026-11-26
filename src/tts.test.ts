@@ -141,7 +141,10 @@ describe("mute/stop control wiring", () => {
   it("mounts on the Today reading and speaks the fortune", () => {
     expect(TODAY_SRC).toContain("mountTtsControl");
     expect(TODAY_SRC).toContain("tts-slot");
-    expect(TODAY_SRC).toContain("tts.speak(r.text)");
+    // He speaks the cleaned text on the plate — never the raw
+    // reading with its stripped stage directions — so the spoken
+    // words and the word glow track each other exactly.
+    expect(TODAY_SRC).toContain("tts.speak(clean)");
     // Control contract: toggle persists mute, stop silences, failures
     // surface as a note — never as a thrown error.
     expect(CONTROL_SRC).toContain("ttsMuted");

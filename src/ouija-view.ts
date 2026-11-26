@@ -14,9 +14,15 @@ import { isFirebaseConfigured } from "./firebase";
 import { askNano, askNanoStrict } from "./nano-chat";
 import { ORACLES, getOracle, setOracle, type OracleId } from "./oracle";
 import { saveReading } from "./readings";
+import {
+  mountSpeechHighlight,
+  renderSpokenWords,
+  tokenizeSpoken,
+  wordWeights,
+} from "./speech-highlight";
 import { getBirthData, getPrefs } from "./store";
 import { mountTtsControl, type TtsControlHandle } from "./tts-control";
-import { isSpeaking } from "./tts";
+import { isSpeaking, speechProgress } from "./tts";
 import { ouijaExamples, voiceFor } from "./voice";
 
 const ROW_TOP = "ABCDEFGHIJKLM".split("");
@@ -223,7 +229,7 @@ export function mountOuijaView(root: HTMLElement): void {
   const form = root.querySelector<HTMLFormElement>("#ouija-form")!;
   const input = root.querySelector<HTMLInputElement>("#o-question")!;
   const errBox = root.querySelector("#ouija-error")!;
-  const spelled = root.querySelector("#spelled")!;
+  const spelled = root.querySelector<HTMLElement>("#spelled")!;
   const ouijaBadge = root.querySelector("#ouija-badge")!;
 
   const board = root.querySelector("#board");
@@ -260,6 +266,7 @@ export function mountOuijaView(root: HTMLElement): void {
   // The Ouija and Crystal branches have no stage, no control, and no
   // auto-speech — they keep their exact current behavior.
   let lastAnswer = "";
+  let highlightWeights: number[] = [];
   let tts: TtsControlHandle | null = null;
   const stage = root.querySelector("#brassmaster-stage");
   const stillImg = root.querySelector<HTMLImageElement>(".brassmaster-still");
@@ -281,6 +288,14 @@ export function mountOuijaView(root: HTMLElement): void {
     tts = mountTtsControl(root.querySelector("#tts-slot")!, {
       getText: () => lastAnswer,
     });
+    // Karaoke glow: while the Brassmaster speaks his answer, the
+    // word he is saying lights up in the speech panel.
+    mountSpeechHighlight(
+      spelled,
+      () => [...spelled.querySelectorAll(".w")],
+      () => highlightWeights,
+      speechProgress,
+    );
     // Either image failing to load removes itself; when both are
     // gone the interview's placeholder treatment shows instead —
     // never a broken-image icon.
@@ -419,24 +434,37 @@ export function mountOuijaView(root: HTMLElement): void {
   }
 
   // Brassmaster reveal: neither board nor orb. The answer
-  // types itself into the speech panel at a readable pace;
-  // reduced motion lands the whole answer at once.
+  // arrives in the speech panel word by word at a readable pace —
+  // the same spotlight spans the voice glow moves along, so the
+  // reveal and the highlight share one plate; reduced motion lands
+  // the whole answer at once.
   async function revealSpeech(answer: string, token: number): Promise<void> {
     spelled.scrollIntoView({
       behavior: reducedMotion ? "auto" : "smooth",
       block: "center",
     });
-    spelled.textContent = "";
+    spelled.replaceChildren();
+    const tokens = tokenizeSpoken(answer);
+    highlightWeights = wordWeights(
+      tokens.filter((t) => t.isWord).map((t) => t.text),
+    );
     if (reducedMotion) {
-      if (token === runToken) spelled.textContent = answer;
+      if (token === runToken) renderSpokenWords(spelled, answer);
       return;
     }
     await sleep(600);
     if (token !== runToken) return;
-    for (const ch of answer) {
+    for (const t of tokens) {
       if (token !== runToken) return;
-      spelled.textContent += ch;
-      await sleep(18);
+      if (t.isWord) {
+        const span = document.createElement("span");
+        span.className = "w";
+        span.textContent = t.text;
+        spelled.append(span);
+      } else {
+        spelled.append(t.text);
+      }
+      await sleep(t.text.length * 18);
     }
   }
 
@@ -463,6 +491,7 @@ export function mountOuijaView(root: HTMLElement): void {
     if (isBrassmaster) {
       tts?.stop();
       showStill();
+      highlightWeights = [];
     }
     errBox.textContent = "";
     ouijaBadge.innerHTML = "";

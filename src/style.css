@@ -1468,6 +1468,21 @@ button.chip {
   display: none;
 }
 
+/* Spoken-word glow: while the Brassmaster talks, JS wraps the
+ * reading's words in .w spans and moves .saying along with his
+ * voice. Scoped to the speaking plates, and one rule serves every
+ * theme — the gold pill reads on dark brass and on the classic
+ * parchment alike. */
+.reading .w.saying,
+.brassmaster-speech .w.saying {
+  background: var(--sky-gold);
+  color: #1a1206;
+  border-radius: 4px;
+  padding: 0 2px;
+  margin: 0 -2px;
+  box-shadow: 0 0 12px var(--sky-gold-soft);
+}
+
 .model-note {
   font-size: 12px;
   letter-spacing: 0.08em;
