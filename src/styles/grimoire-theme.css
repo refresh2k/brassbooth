@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+/* Fonts are self-hosted in public/fonts (see fonts.css), loaded via index.html. */
 
 :root {
   /* Core Surfaces */

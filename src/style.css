@@ -5,7 +5,7 @@
  * gold, brass plates with engraved dark lettering, dark recessed
  * instrument wells, moon-phase ornaments, rivets, and a slow
  * candle-flicker breathing under everything.
- * Identity kept: navy #0A0E1A, gold #C9A227, Cinzel + Inter. */
+ * Identity kept: navy #0A0E1A, gold #C9A227, Cinzel + Plus Jakarta Sans. */
 
 :root {
   --sky-bg: #0a0e1a;
@@ -18,7 +18,7 @@
   --sky-hairline: rgba(201, 162, 39, 0.35);
   --sky-card: rgba(18, 24, 41, 0.86);
   --font-display: "Cinzel", "Times New Roman", serif;
-  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   /* Brass + engraving scale. */
   --brass-hi: #f4dd9a;
   --brass-face: #c9a227;

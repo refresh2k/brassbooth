@@ -25,3 +25,7 @@ scripts/.cache
 *.sln
 *.sw?
 scripts/rembg-venv/
+
+# Builder briefs and prompts: working files kept on disk, out of the tree
+*-brief.md
+*-prompt.md
