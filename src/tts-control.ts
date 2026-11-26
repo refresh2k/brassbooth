@@ -15,6 +15,7 @@ import {
   speakText,
   stopSpeech,
   ttsStatusMessage,
+  type SpeakOptions,
   type SpeakResult,
 } from "./tts";
 
@@ -25,8 +26,10 @@ export interface TtsControlOptions {
    * Speech engine for speak/replay/unmute. Defaults to live TTS;
    * the interview passes the clip-first prompter so mute, stop,
    * and replay keep working unchanged on pre-recorded prompts.
+   * The control always passes a liveness probe as the second
+   * argument; engines without one simply ignore it.
    */
-  speakImpl?: (text: string) => Promise<SpeakResult>;
+  speakImpl?: (text: string, opts?: SpeakOptions) => Promise<SpeakResult>;
 }
 
 export interface TtsControlHandle {
@@ -79,8 +82,14 @@ export function mountTtsControl(
   }
 
   function speak(text: string): Promise<SpeakResult> {
+    // The view left while its content was still generating: never
+    // start speech for a departed plate — no quota burn, no voice
+    // leaking onto the next tab. The probe below covers a view that
+    // leaves mid-synthesis the same way.
+    if (!container.isConnected) return Promise.resolve("skipped");
     const impl = opts.speakImpl ?? speakText;
-    return impl(text).then((result) => {
+    const probe: SpeakOptions = { isLive: () => container.isConnected };
+    return impl(text, probe).then((result) => {
       needsGesture = result === "blocked";
       show(result);
       void paint();

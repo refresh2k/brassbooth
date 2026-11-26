@@ -536,7 +536,11 @@ export function mountOuijaView(root: HTMLElement): void {
           inferenceSource: reply.inferenceSource,
           meta: {},
         });
-        if (token !== runToken) return;
+        // A new question — or leaving for another tab — retires this
+        // run: a late answer must neither paint nor speak on a
+        // departed plate (routes share one #view, so the token alone
+        // cannot prove this mount is still up).
+        if (token !== runToken || !spelled.isConnected) return;
         ouijaBadge.innerHTML = onDevice
           ? `<span class="badge badge--on-device sm">ON_DEVICE</span>`
           : `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;

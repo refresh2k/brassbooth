@@ -99,6 +99,21 @@ export type SpeakResult =
   | "failed";
 
 /**
+ * Liveness probe for a speak call: the owning view's plate is still
+ * mounted. A stale call (the seeker left for another tab while
+ * synthesis ran) resolves `"skipped"` without playing — it never
+ * cuts another view's audio and never voices a departed plate.
+ */
+export interface SpeakOptions {
+  isLive?: () => boolean;
+}
+
+/** False only when a probe is present and reports the view gone. Pure. */
+function stillLive(opts: SpeakOptions): boolean {
+  return !opts.isLive || opts.isLive();
+}
+
+/**
  * Short user-facing note for a result. Success and intentional
  * skips show nothing; every failure keeps the text reading working.
  * Pure.
@@ -237,14 +252,20 @@ async function synthesize(text: string): Promise<Uint8Array> {
  * never goes silent and never blocks. Never throws. While the page
  * is hidden, nothing starts: an intentional silent skip.
  */
-export async function speakPromptText(text: string): Promise<SpeakResult> {
+export async function speakPromptText(
+  text: string,
+  opts: SpeakOptions = {},
+): Promise<SpeakResult> {
   // Nobody is looking: never start speech to a hidden page — not a
   // clip, not synthesis. The caller treats it as a silent skip.
   if (typeof document !== "undefined" && document.hidden) return "skipped";
   const url = clipUrlForPrompt(text);
-  if (!url) return speakText(text);
+  if (!url) return speakText(text, opts);
   try {
     const prefs = await getPrefs();
+    // The view left during the prefs read: touch nothing — no stop
+    // (that audio is another plate's), just a silent skip.
+    if (!stillLive(opts)) return "skipped";
     if (prefs.ttsMuted) {
       stopSpeech();
       return "skipped";
@@ -265,7 +286,7 @@ export async function speakPromptText(text: string): Promise<SpeakResult> {
       if (/notallowed|play\(\)/i.test(name)) {
         return "blocked";
       }
-      return speakText(text);
+      return speakText(text, opts);
     }
   } catch {
     return "failed";
@@ -278,12 +299,18 @@ export async function speakPromptText(text: string): Promise<SpeakResult> {
  * quota errors and headless playback, folds into the returned
  * `SpeakResult`.
  */
-export async function speakText(text: string): Promise<SpeakResult> {
+export async function speakText(
+  text: string,
+  opts: SpeakOptions = {},
+): Promise<SpeakResult> {
   try {
     // Nobody is looking: never start speech to a hidden page — no
     // quota burn, no audio element, just a silent skip.
     if (typeof document !== "undefined" && document.hidden) return "skipped";
     const prefs = await getPrefs();
+    // The view left during the prefs read: touch nothing — no stop
+    // (that audio is another plate's), just a silent skip.
+    if (!stillLive(opts)) return "skipped";
     if (prefs.ttsMuted) {
       stopSpeech();
       return "skipped";
@@ -301,6 +328,10 @@ export async function speakText(text: string): Promise<SpeakResult> {
     if (!isQuotaConfigured()) return "unavailable";
     try {
       const wav = await synthesize(text);
+      // Navigated mid-synthesis: abandon the fresh audio — playing it
+      // would voice this plate's text over the next tab (and the
+      // Oracle stage would dance to it). Never cuts current playback.
+      if (!stillLive(opts)) return "skipped";
       lastText = text;
       lastWav = wav;
       await playWav(wav);

@@ -100,6 +100,12 @@ export function mountTodayView(root: HTMLElement): void {
   let busy = false;
 
   function showReading(r: Reading): void {
+    // Stale landing: the reading finished after the seeker left for
+    // another tab (routes share one #view, so only the plate's own
+    // connection proves this mount is still up). Say nothing — the
+    // shared voice would otherwise read this horoscope over the new
+    // tab, and the Oracle stage would animate for it.
+    if (!text.isConnected) return;
     title.textContent = `Horoscope · ${readingDate(r)}`;
     badge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
     const clean = cleanGeneratedText(r.text);
