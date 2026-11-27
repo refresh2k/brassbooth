@@ -69,11 +69,7 @@
     min-width: 0;
   }
 
-  /* Today is the booth's front door: first tab on a mouse bar. */
-  .topnav .nav-links a[data-route="today"] {
-    order: -1;
-  }
-
+  /* Desktop follows the DOM menu order (Tarot first): no visual reorder. */
   .topnav .nav-links a {
     position: relative;
     white-space: nowrap;

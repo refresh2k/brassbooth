@@ -8,6 +8,7 @@ function src(name: string): string {
 
 const MAIN = src("main.ts");
 const STYLE = src("style.css");
+const DESKTOP = src("styles/desktop.css");
 const RUNES_VIEW = src("runes-view.ts");
 const OUIJA_VIEW = src("ouija-view.ts");
 const CRYSTALS_VIEW = src("crystals-view.ts");
@@ -52,6 +53,17 @@ describe("Sara round 2: tab order", () => {
       MAIN.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] ?? "";
     const routes = [...dock.matchAll(/data-route="(\w+)"/g)].map((m) => m[1]);
     expect(routes).toEqual(["tarot", "ouija", "chart", "today"]);
+  });
+
+  it("applies no desktop-only visual reorder to the menu tabs", () => {
+    // Desktop must follow the DOM menu order (Tarot first, per the
+    // playtest order above): no flex `order` on any topnav tab rule.
+    const tabRules = [
+      ...DESKTOP.matchAll(/\.topnav \.nav-links a[^{]*\{[^}]*\}/g),
+    ].map((m) => m[0]);
+    expect(tabRules.length).toBeGreaterThan(0);
+    for (const rule of tabRules)
+      expect(rule).not.toMatch(/(^|[\s;{])order\s*:/);
   });
 });
 
