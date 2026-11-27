@@ -51,7 +51,7 @@ export function getDeck(): DeckId {
   } catch {
     // ignore
   }
-  return "rider-waite";
+  return "burlesque";
 }
 
 export function setDeck(id: DeckId): void {

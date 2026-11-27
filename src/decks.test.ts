@@ -69,7 +69,7 @@ describe("decks", () => {
     expect(existsSync(`${dir}/10_Wheel_of_Fourtune.jpg`)).toBe(false);
   });
 
-  it("defaults to Rider-Waite", () => {
-    expect(getDeck()).toBe("rider-waite");
+  it("defaults to Burlesque", () => {
+    expect(getDeck()).toBe("burlesque");
   });
 });

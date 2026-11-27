@@ -1545,8 +1545,8 @@ button.chip {
   width: 100%;
   /* Fallback only: every spread sets #view[data-deck] before cards
    * render, so one of the declared deck faces below always wins.
-   * The default deck's (rider-waite) front shape. */
-  aspect-ratio: 3 / 5;
+   * The default deck's (burlesque) front shape. */
+  aspect-ratio: 1696 / 2528;
   transform-style: preserve-3d;
   transition: transform 0.7s ease;
 }

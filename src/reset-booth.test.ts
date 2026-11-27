@@ -202,7 +202,7 @@ describe("resetBoothData", () => {
     expect(getDayDraw("2026-11-25")).toBeNull();
     expect(getTarotState("2026-11-25")).toBeNull();
     expect(getTheme()).toBe("witchy");
-    expect(getDeck()).toBe("rider-waite");
+    expect(getDeck()).toBe("burlesque");
     expect(getOracle()).toBe("crystal");
     expect(localStorage.length).toBe(0);
     expect(getDeviceId()).not.toBe(oldDeviceId);
