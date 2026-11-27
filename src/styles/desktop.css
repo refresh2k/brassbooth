@@ -171,6 +171,13 @@
     line-height: 1.7;
   }
 
+  /* A second lede must stack below, never share the first lede's
+   * cell: two items pinned to grid-row 1 / span 2 overlap into
+   * gibberish (Cabinet, Nov 2026). */
+  #view:not(:has(> .brass-stage)) > .masthead.slim > .lede ~ .lede {
+    grid-row: auto;
+  }
+
   #view:not(:has(> .brass-stage)) > .masthead.slim > .lede.ephemeris-readout {
     border-top: var(--border-brass-hairline);
     border-right: var(--border-brass-hairline);

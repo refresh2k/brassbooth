@@ -175,6 +175,12 @@ describe("cabinet defaults: the page opens full, never blank", () => {
     expect(VIEW).toContain("Pick one yourself from the cabinet below.");
   });
 
+  it("keeps the intro in a single lede so the desktop grid cannot overlap", () => {
+    // desktop.css pins every masthead lede to one shared grid cell;
+    // a second lede lands on top of the first (gibberish).
+    expect(VIEW.match(/<p class="lede">/g)?.length).toBe(1);
+  });
+
   it("opens with the sensitive-phone-call situation showing suggestions", () => {
     expect(VIEW).toContain('const DEFAULT_SITUATION = "sensitive phone call"');
     expect(VIEW).toContain("search.value = DEFAULT_SITUATION");

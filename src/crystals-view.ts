@@ -133,8 +133,7 @@ export function mountCrystalsView(root: HTMLElement): void {
   <header class="masthead slim">
     <p class="eyebrow">Stones &amp; leaves · the Booth's cabinet</p>
     <h1>Cabinet</h1>
-    <p class="lede">Describe the situation, like a sensitive phone call or a restless night, and the Booth will pick a crystal or herb for you.</p>
-    <p class="lede">Pick one yourself from the cabinet below.</p>
+    <p class="lede">Describe the situation, like a sensitive phone call or a restless night, and the Booth will pick a crystal or herb for you. Pick one yourself from the cabinet below.</p>
   </header>
 
   <section class="panel" aria-label="Search">
