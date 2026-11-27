@@ -68,7 +68,7 @@ export function mountTarotView(root: HTMLElement): void {
   </section>
 
   <section class="panel hidden" id="tarot-reading" aria-label="Interpretation">
-    <h2>Reading</h2>
+    <h2>Reading <span id="tarot-badge"></span></h2>
     <div class="reading" id="tarot-text"></div>
   </section>
   `;
@@ -79,6 +79,7 @@ export function mountTarotView(root: HTMLElement): void {
   const interpretRow = root.querySelector("#interpret-row")!;
   const errBox = root.querySelector("#tarot-error")!;
   const readingPanel = root.querySelector("#tarot-reading")!;
+  const tarotBadge = root.querySelector("#tarot-badge")!;
   const tarotText = root.querySelector("#tarot-text")!;
 
   // Restore: when today's spread was already dealt, it comes back
@@ -301,6 +302,7 @@ export function mountTarotView(root: HTMLElement): void {
         birth,
         screen: approved ?? "",
       });
+      tarotBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
       tarotText.textContent = cleanGeneratedText(reading.text);
       // The displayed text is what restores — never regenerated.
       storedReading = {
@@ -344,6 +346,7 @@ export function mountTarotView(root: HTMLElement): void {
     errBox.textContent = "";
     renderSpread();
     if (storedReading) {
+      tarotBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
       tarotText.textContent = storedReading.text;
       readingPanel.classList.remove("hidden");
     } else if (revealed.size === cards.length && cards.length === 3) {

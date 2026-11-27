@@ -54,7 +54,7 @@ export function mountPalmView(root: HTMLElement): void {
   </section>
 
   <section class="panel hidden" id="palm-result" aria-label="Palm fortune">
-    <h2>Fortune</h2>
+    <h2>Fortune <span class="badge badge--on-device sm">ON_DEVICE</span></h2>
     <div class="reading" id="palm-text"></div>
   </section>
   `;

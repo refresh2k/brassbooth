@@ -243,7 +243,7 @@ export function mountChartView(root: HTMLElement): void {
   </section>
 
   <section class="panel hidden" id="chart-full" aria-labelledby="h-full">
-    <h2 id="h-full">Full reading</h2>
+    <h2 id="h-full">Full reading <span id="full-badge"></span></h2>
     <div class="reading" id="full-text"></div>
     <div class="row">
       <button type="button" class="gold" id="btn-full">Write full chart reading</button>
@@ -273,6 +273,7 @@ export function mountChartView(root: HTMLElement): void {
   let interpBusy = false;
   let fullBusy = false;
   const fullPanel = root.querySelector("#chart-full")!;
+  const fullBadge = root.querySelector("#full-badge")!;
   const fullText = root.querySelector("#full-text")!;
   const btnFull = root.querySelector<HTMLButtonElement>("#btn-full")!;
   const fullError = root.querySelector("#full-error")!;
@@ -441,11 +442,12 @@ export function mountChartView(root: HTMLElement): void {
       head +
       middle +
       `
-      <h3>Interpretation</h3>
+      <h3>Interpretation <span id="interp-badge"></span></h3>
       <div class="reading" id="interp-text"></div>
       <div class="row" id="interp-row"></div>
       <p class="form-error" id="interp-error" role="alert"></p>
     `;
+    const badge = detailBody.querySelector("#interp-badge")!;
     const interpText = detailBody.querySelector("#interp-text")!;
     const interpRow = detailBody.querySelector("#interp-row")!;
     const interpError = detailBody.querySelector("#interp-error")!;
@@ -456,6 +458,7 @@ export function mountChartView(root: HTMLElement): void {
         interpText.textContent = "";
         return;
       }
+      badge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
       interpText.textContent = cleanGeneratedText(r.text);
     }
 
@@ -555,6 +558,7 @@ export function mountChartView(root: HTMLElement): void {
   }
 
   function showFull(r: Reading): void {
+    fullBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
     fullText.textContent = cleanGeneratedText(r.text);
   }
 
@@ -655,6 +659,7 @@ export function mountChartView(root: HTMLElement): void {
     detail.classList.remove("hidden");
     fullPanel.classList.remove("hidden");
     fullText.textContent = "";
+    fullBadge.innerHTML = "";
     buildHouseMenu(computed);
     redraw();
     loadFullReading(computed);

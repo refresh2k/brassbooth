@@ -42,7 +42,7 @@ export function mountSummaryView(
         <ul id="scrubbed-list"></ul>
       </div>
       <div class="diff-side payload">
-        <h2>Your summary</h2>
+        <h2>Your summary <span id="payload-badge"></span></h2>
         <textarea id="summary-text" rows="8" aria-label="Profile summary"></textarea>
         <p class="payload-meta"><span id="word-count"></span></p>
         <p class="scrub-note" id="scrub-note"></p>
@@ -57,7 +57,7 @@ export function mountSummaryView(
   </section>
 
   <section class="panel hidden" id="reflection-card" aria-labelledby="h-refl">
-    <h2 id="h-refl">Today's reflection</h2>
+    <h2 id="h-refl">Today's reflection <span class="badge badge--on-device sm">ON_DEVICE</span></h2>
     <div class="row">
       <button type="button" class="gold" id="btn-reflect">Write today's reflection</button>
     </div>
@@ -78,6 +78,7 @@ export function mountSummaryView(
   const text = root.querySelector<HTMLTextAreaElement>("#summary-text")!;
   const wordCount = root.querySelector("#word-count")!;
   const scrubNote = root.querySelector("#scrub-note")!;
+  const payloadBadge = root.querySelector("#payload-badge")!;
   const btnGenerate = root.querySelector<HTMLButtonElement>("#btn-generate")!;
   const btnApprove = root.querySelector<HTMLButtonElement>("#btn-approve")!;
   const errBox = root.querySelector("#summary-error")!;
@@ -131,6 +132,10 @@ export function mountSummaryView(
         ? await askNanoStrict(input)
         : await askNano(input, false);
       text.value = reply.text;
+      payloadBadge.innerHTML =
+        reply.inferenceSource === "on_device"
+          ? `<span class="badge badge--on-device sm">ON_DEVICE</span>`
+          : `<span class="badge badge--in-cloud-fallback sm">IN_CLOUD (FALLBACK)</span>`;
       await saveSummary({
         text: reply.text,
         status: "draft",

@@ -165,6 +165,7 @@ export function mountOuijaView(root: HTMLElement): void {
     </div>
     <p class="brassmaster-speech" id="spelled" aria-live="polite"></p>
     <div id="tts-slot"></div>
+    <p class="source-line"><span id="ouija-badge"></span></p>
   </section>
   `
       : isCrystal
@@ -181,6 +182,7 @@ export function mountOuijaView(root: HTMLElement): void {
         <div class="crystal-base" aria-hidden="true"></div>
       </div>
     </div>
+    <p class="source-line"><span id="ouija-badge"></span></p>
   </section>
   `
       : `
@@ -195,6 +197,7 @@ export function mountOuijaView(root: HTMLElement): void {
       <div class="planchette hidden" id="planchette" aria-hidden="true"></div>
     </div>
     <p class="spelled" id="spelled" aria-live="polite"></p>
+    <p class="source-line"><span id="ouija-badge"></span></p>
   </section>
   `
   }
@@ -227,6 +230,7 @@ export function mountOuijaView(root: HTMLElement): void {
   const input = root.querySelector<HTMLInputElement>("#o-question")!;
   const errBox = root.querySelector("#ouija-error")!;
   const spelled = root.querySelector<HTMLElement>("#spelled")!;
+  const ouijaBadge = root.querySelector("#ouija-badge")!;
 
   const board = root.querySelector("#board");
   const planchette = root.querySelector<HTMLElement>("#planchette");
@@ -490,6 +494,7 @@ export function mountOuijaView(root: HTMLElement): void {
       highlightWeights = [];
     }
     errBox.textContent = "";
+    ouijaBadge.innerHTML = "";
     spelled.textContent = isBrassmaster
       ? "The Brassmaster clears his throat…"
       : isCrystal
@@ -536,6 +541,9 @@ export function mountOuijaView(root: HTMLElement): void {
         // departed plate (routes share one #view, so the token alone
         // cannot prove this mount is still up).
         if (token !== runToken || !spelled.isConnected) return;
+        ouijaBadge.innerHTML = onDevice
+          ? `<span class="badge badge--on-device sm">ON_DEVICE</span>`
+          : `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
         if (isBrassmaster) {
           // The Brassmaster reads his answer aloud through the shared
           // voice path (mute pref respected inside). Fire-and-forget:

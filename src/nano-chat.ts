@@ -3,8 +3,7 @@
  *
  * Every call here routes through the SDK — Chrome's built-in model when
  * present, cloud fallback otherwise. The response's `inferenceSource`
- * is recorded on saved readings; nothing user-facing names the tier.
- * No direct model calls.
+ * drives the ON_DEVICE / IN_CLOUD badges. No direct model calls.
  */
 
 import {

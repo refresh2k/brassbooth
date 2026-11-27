@@ -46,6 +46,7 @@ export function mountTodayView(root: HTMLElement): void {
 
   <section class="panel hidden" id="today-main" aria-label="Daily horoscope">
     <h2 id="today-title">Horoscope</h2>
+    <p><span id="today-badge"></span></p>
     <div class="reading" id="today-text"></div>
     <div id="tts-slot"></div>
     <p class="day-draw" id="today-draw"></p>
@@ -68,6 +69,7 @@ export function mountTodayView(root: HTMLElement): void {
   const main = root.querySelector("#today-main")!;
   const lede = root.querySelector("#transit-lede")!;
   const title = root.querySelector("#today-title")!;
+  const badge = root.querySelector("#today-badge")!;
   const text = root.querySelector<HTMLElement>("#today-text")!;
   const drawLine = root.querySelector("#today-draw")!;
   const pickLine = root.querySelector("#today-pick")!;
@@ -107,6 +109,7 @@ export function mountTodayView(root: HTMLElement): void {
     // tab, and the Oracle stage would animate for it.
     if (!text.isConnected) return;
     title.textContent = `Horoscope · ${readingDate(r)}`;
+    badge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
     const clean = cleanGeneratedText(r.text);
     highlightWeights = sentenceWeights(renderSpokenSentences(text, clean));
     // Rune-pouch tie-in: today's cast rides under the reading.

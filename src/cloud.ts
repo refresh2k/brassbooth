@@ -3,7 +3,8 @@
  *
  * Every prompt is leak-scanned against the stored birth data BEFORE
  * any SDK call: only the approved summary, computed positions, and
- * card names may travel. All calls are ONLY_IN_CLOUD.
+ * card names may travel. All calls are ONLY_IN_CLOUD with an
+ * IN_CLOUD badge on the result.
  */
 import { InferenceMode, getGenerativeModel } from "firebase/ai";
 import { cleanGeneratedText } from "./clean-text";
