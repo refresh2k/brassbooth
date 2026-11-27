@@ -15,8 +15,8 @@ const CRYSTALS_VIEW = src("crystals-view.ts");
 describe("Sara round 2: tab order", () => {
   it("follows the playtest menu order, Tarot first and Settings last", () => {
     // Scope to the .nav-links row: the desktop settings gear carries a
-    // second data-route="settings" outside it. The local-AI Setup tab
-    // sits just before Settings, so Settings stays last.
+    // second data-route="settings" outside it. Setup is no tab: the
+    // start screen and Settings link it instead, so Settings stays last.
     const links = MAIN.match(/<div class="nav-links">[\s\S]*?<\/div>/)?.[0] ?? "";
     const routes = [...links.matchAll(/data-route="(\w+)"/g)].map((m) => m[1]);
     expect(routes).toEqual([
@@ -29,7 +29,6 @@ describe("Sara round 2: tab order", () => {
       "calendar",
       "today",
       "crystals",
-      "setup",
       "settings",
     ]);
   });
@@ -44,7 +43,6 @@ describe("Sara round 2: tab order", () => {
       "diary",
       "calendar",
       "crystals",
-      "setup",
       "settings",
     ]);
   });

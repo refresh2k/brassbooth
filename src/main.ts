@@ -85,7 +85,6 @@ const NAV_ICONS = {
   ouija: `<svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   palm: `<svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9a6 6 0 0 0 12 0v-3a2 2 0 0 0-4 0"/></svg>`,
   settings: `<svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>`,
-  setup: `<svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>`,
   more: `<svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>`,
 };
 
@@ -95,7 +94,6 @@ const MORE_ROUTES = new Set<Route>([
   "calendar",
   "diary",
   "palm",
-  "setup",
   "settings",
 ]);
 
@@ -114,7 +112,6 @@ function renderAppNav(): string {
       <a href="#/calendar" data-route="calendar">Calendar</a>
       <a href="#/today" data-route="today">Today</a>
       <a href="#/crystals" data-route="crystals">Cabinet</a>
-      <a href="#/setup" data-route="setup">Setup</a>
       <a href="#/settings" data-route="settings">Settings</a>
     </div>
     <a id="settings-gear" class="nav-gear" href="#/settings" data-route="settings" aria-label="Settings">⚙</a>
@@ -127,7 +124,6 @@ function renderAppNav(): string {
     <a href="#/diary" data-route="diary">${NAV_ICONS.diary}<span>Diary</span></a>
     <a href="#/calendar" data-route="calendar">${NAV_ICONS.calendar}<span>Calendar</span></a>
     <a href="#/crystals" data-route="crystals">${NAV_ICONS.crystals}<span>Cabinet</span></a>
-    <a href="#/setup" data-route="setup">${NAV_ICONS.setup}<span>Setup</span></a>
     <a href="#/settings" data-route="settings">${NAV_ICONS.settings}<span>Settings</span></a>
   </nav>
   <nav class="mobile-dock" aria-label="Quick navigation">
@@ -206,6 +202,14 @@ function render(): void {
   if (stage === "wheel") {
     app.innerHTML = `<main id="view"></main>`;
     enterStage();
+    // Local-AI setup before starting: the start screen's setup
+    // button lands here, with a way back — no app nav yet.
+    if (window.location.hash.startsWith("#/setup")) {
+      mountSetupView(app.querySelector("#view")!, {
+        onBack: () => goTo("#/"),
+      });
+      return;
+    }
     mountWheelStage(app.querySelector("#view")!, () => {
       stage = "interview";
       goTo("#/interview");
@@ -328,7 +332,9 @@ async function boot(): Promise<void> {
   }
   if (!moment) {
     stage = "wheel";
-    goTo("#/");
+    // A reload on the pre-start setup page stays there.
+    if (window.location.hash.startsWith("#/setup")) render();
+    else goTo("#/");
     return;
   }
   const answers = (await getTurns()).filter((t) => t.role === "answer");

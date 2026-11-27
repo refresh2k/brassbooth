@@ -10,6 +10,8 @@ function src(name: string): string {
 const VIEW = src("setup-view.ts");
 const MAIN = src("main.ts");
 const STYLE = src("style.css");
+const WHEEL = src("wheel-stage.ts");
+const SETTINGS = src("settings-view.ts");
 
 const G = globalThis as Record<string, unknown>;
 const REAL_LM = G.LanguageModel;
@@ -148,32 +150,40 @@ describe("setup instructions page", () => {
     expect(page.badge.textContent).toBe("On this device");
   });
 
-  it("is linked from the main page: #/setup route, top-nav link, mount", () => {
-    // Router: the setup hash resolves and mounts the new view.
+  it("keeps the #/setup route and mount, but is no tab in the top nav", () => {
+    // Router: the setup hash resolves and mounts the view.
     expect(MAIN).toContain('if (hash.startsWith("#/setup")) return "setup";');
     expect(MAIN).toContain('import { mountSetupView } from "./setup-view";');
     expect(MAIN).toContain("mountSetupView(view);");
-    // Top nav: a Setup tab in the tab row, before Settings.
+    // No Setup tab: neither the desktop tab row…
     const links = MAIN.match(/<div class="nav-links">[\s\S]*?<\/div>/)?.[0] ?? "";
-    expect(links).toContain('<a href="#/setup" data-route="setup">Setup</a>');
-    expect(links.indexOf('data-route="setup"')).toBeLessThan(
-      links.indexOf('data-route="settings"'),
-    );
-  });
-
-  it("joins the mobile sheet, the More highlight, and the nav icons", () => {
-    // Mobile More sheet carries the same Setup destination.
+    expect(links).not.toContain('data-route="setup"');
+    // …nor the mobile More sheet…
     const sheet =
       MAIN.match(/<nav class="mobile-more-sheet"[\s\S]*?<\/nav>/)?.[0] ?? "";
-    expect(sheet).toContain('href="#/setup" data-route="setup"');
-    expect(sheet).toContain("${NAV_ICONS.setup}");
-    // The dock's More button lights up while on Setup.
-    expect(MAIN).toContain('"setup"');
-    expect(MAIN).toContain("MORE_ROUTES");
+    expect(sheet).not.toContain('data-route="setup"');
+    // …so Setup leaves the More highlight and the nav icons too.
     const more = MAIN.match(/const MORE_ROUTES[\s\S]*?\]\)/)?.[0] ?? "";
-    expect(more).toContain('"setup"');
-    // Desktop tabs get their icon from the shared table.
-    expect(MAIN).toContain("setup: `<svg");
+    expect(more).not.toContain('"setup"');
+    expect(MAIN).not.toContain("NAV_ICONS.setup");
+  });
+
+  it("is reached from the start screen and from Settings instead", () => {
+    // Start screen: a setup button next to the confirm, before starting.
+    expect(WHEEL).toContain('href="#/setup"');
+    expect(WHEEL).toContain("Set up local AI");
+    // The wheel stage routes that hash to the setup view with a way back.
+    expect(MAIN).toContain("onBack: () => goTo");
+    // Settings: the Private readings panel links the setup page.
+    const device =
+      SETTINGS.match(/aria-labelledby="h-device"[\s\S]*?<\/section>/)?.[0] ?? "";
+    expect(device).toContain('href="#/setup"');
+    expect(device).toContain("Set up local AI");
+  });
+
+  it("offers a back button only when the caller passes onBack", () => {
+    expect(VIEW).toContain("opts: { onBack?: () => void }");
+    expect(VIEW).toContain("Back to start");
   });
 
   it("styles the steps with the booth's own plates, pills, and badges", () => {

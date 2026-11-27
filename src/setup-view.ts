@@ -42,8 +42,12 @@ export function setupStatusCopy(report: NanoReport): {
   };
 }
 
-export function mountSetupView(root: HTMLElement): void {
+export function mountSetupView(
+  root: HTMLElement,
+  opts: { onBack?: () => void } = {},
+): void {
   root.innerHTML = `
+  ${opts.onBack ? `<div class="row split"><button type="button" class="ghost" id="btn-back">← Back to start</button></div>` : ""}
   <header class="masthead slim">
     <p class="eyebrow">Private readings</p>
     <h1>Set up local AI</h1>
@@ -152,5 +156,8 @@ export function mountSetupView(root: HTMLElement): void {
   }
 
   root.querySelector("#setup-recheck")!.addEventListener("click", check);
+  if (opts.onBack) {
+    root.querySelector("#btn-back")!.addEventListener("click", () => opts.onBack!());
+  }
   check();
 }

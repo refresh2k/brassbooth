@@ -52,6 +52,9 @@ export function mountSettingsView(
   <section class="panel" aria-labelledby="h-device">
     <h2 id="h-device">Private readings</h2>
     <p id="nano-note">Checking whether this device can create readings privately…</p>
+    <div class="row">
+      <a class="ghost-link" href="#/setup">Set up local AI</a>
+    </div>
   </section>
 
   <section class="panel" aria-labelledby="h-cloud">

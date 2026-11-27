@@ -38,6 +38,9 @@ export function mountWheelStage(
     <div class="row center">
       <button type="button" class="gold big" id="wheel-confirm">Confirm my birthday</button>
     </div>
+    <div class="row center">
+      <a class="ghost-link" href="#/setup">Set up local AI first</a>
+    </div>
   </div>
   `;
 
