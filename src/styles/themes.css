@@ -222,6 +222,17 @@ html[data-theme="classic"] {
   --well: #e3d5b4;
 }
 
+/* Classic is a light parchment theme, so the dark booth backdrop
+ * sits under a heavy parchment veil: faintly visible around the
+ * panels while dark-on-parchment text stays fully readable. */
+html[data-theme="classic"] body {
+  background:
+    linear-gradient(rgba(239, 228, 205, 0.88), rgba(239, 228, 205, 0.93)),
+    url("/booth-backdrop.jpg") center top / cover no-repeat,
+    var(--sky-bg);
+  background-attachment: fixed;
+}
+
 /* Classic keeps the gold gradient for buttons, so the dark-on-gold
  * lettering (token dual-use) is re-pinned to dark explicitly. */
 html[data-theme="classic"] button.gold,
