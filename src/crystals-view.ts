@@ -1,5 +1,5 @@
 /**
- * Crystals tab: a searchable reference for how to use
+ * Cabinet tab: a searchable reference for how to use
  * crystals and herbs. Free-text situation search ("sensitive
  * phone call") renders the Booth's suggestion as remedy cards,
  * and one dropdown holds the whole cabinet — picking a remedy
@@ -132,10 +132,9 @@ export function mountCrystalsView(root: HTMLElement): void {
   root.innerHTML = `
   <header class="masthead slim">
     <p class="eyebrow">Stones &amp; leaves · the Booth's cabinet</p>
-    <h1>Crystals</h1>
-    <p class="lede">Describe the situation — a sensitive phone call, a
-    restless night — and the Booth will suggest a crystal or herb. Or
-    pick one from the cabinet below.</p>
+    <h1>Cabinet</h1>
+    <p class="lede">Describe the situation, like a sensitive phone call or a restless night, and the Booth will pick a crystal or herb for you.</p>
+    <p class="lede">Pick one yourself from the cabinet below.</p>
   </header>
 
   <section class="panel" aria-label="Search">
@@ -148,8 +147,8 @@ export function mountCrystalsView(root: HTMLElement): void {
     <div id="ch-pick" aria-live="polite"></div>
   </section>
 
-  <section class="panel" aria-label="Crystals">
-    <h2 id="ch-count">Crystals</h2>
+  <section class="panel" aria-label="Cabinet">
+    <h2 id="ch-count">Cabinet</h2>
     <div class="form-grid">
       <label class="span">Choose a crystal or herb
         <select id="ch-select" aria-label="Choose a crystal or herb"></select>
@@ -166,9 +165,17 @@ export function mountCrystalsView(root: HTMLElement): void {
   const select = root.querySelector<HTMLSelectElement>("#ch-select")!;
   const card = root.querySelector("#ch-card")!;
   const emptyEl = root.querySelector<HTMLElement>("#ch-empty")!;
+  // The page opens full, never blank: the box holds the default
+  // situation (with its suggestions below) and the picker opens on
+  // a random remedy. Clicking into the untouched default blanks the
+  // box so the visitor can type their own.
+  const DEFAULT_SITUATION = "sensitive phone call";
+  search.value = DEFAULT_SITUATION;
   // The dropdown holds the whole cabinet; the card underneath shows
-  // the chosen remedy. Nothing is chosen until the visitor picks.
-  let selectedId: string | null = null;
+  // the chosen remedy. The visitor can still pick the blank option
+  // to clear the card.
+  let selectedId: string | null =
+    REMEDIES[Math.floor(Math.random() * REMEDIES.length)].id;
 
   function render(): void {
     const q = search.value;
@@ -186,7 +193,7 @@ export function mountCrystalsView(root: HTMLElement): void {
         pick.append(remedyDetail(r));
       }
     }
-    count.textContent = "Crystals";
+    count.textContent = "Cabinet";
     emptyEl.hidden = shown.length !== 0;
     // The dropdown always holds the whole cabinet — blank plus
     // all 20 remedies — whether or not a situation is typed. The
@@ -214,6 +221,14 @@ export function mountCrystalsView(root: HTMLElement): void {
   }
 
   search.addEventListener("input", render);
+  // First click into the untouched default: blank the box (and the
+  // suggestions with it). The visitor's own words are never cleared.
+  search.addEventListener("focus", () => {
+    if (search.value === DEFAULT_SITUATION) {
+      search.value = "";
+      render();
+    }
+  });
   select.addEventListener("change", (e) => {
     selectedId = select.value === "" ? null : select.value;
     render();

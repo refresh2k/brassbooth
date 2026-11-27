@@ -75,7 +75,7 @@ describe("targets exist in their views' templates", () => {
     expect(TAROT.indexOf('aria-label="Draw"')).toBeLessThan(TAROT.indexOf('id="tarot-reading"'));
     expect(CHART.indexOf('id="chart-result"')).toBeLessThan(CHART.indexOf('id="chart-detail"'));
     expect(CRYSTALS.indexOf('aria-label="Search"')).toBeLessThan(
-      CRYSTALS.indexOf('aria-label="Crystals"'),
+      CRYSTALS.indexOf('aria-label="Cabinet"'),
     );
     expect(DIARY.indexOf('aria-labelledby="h-compose"')).toBeLessThan(
       DIARY.indexOf('aria-labelledby="h-past"'),

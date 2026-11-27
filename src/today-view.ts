@@ -60,6 +60,7 @@ export function mountTodayView(root: HTMLElement): void {
   <section class="panel hidden" id="today-history" aria-labelledby="h-hist">
     <h2 id="h-hist">Past readings</h2>
     <ul id="history-list" class="diary-list"></ul>
+    <p class="history-more hidden" id="history-more"><a class="ghost-link" href="#/calendar">See all past readings in the calendar</a></p>
   </section>
   `;
 
@@ -76,6 +77,7 @@ export function mountTodayView(root: HTMLElement): void {
   const errBox = root.querySelector("#today-error")!;
   const historyPanel = root.querySelector("#today-history")!;
   const historyList = root.querySelector("#history-list")!;
+  const historyMore = root.querySelector("#history-more")!;
   let lastReading = "";
   const tts = mountTtsControl(root.querySelector("#tts-slot")!, {
     getText: () => lastReading,
@@ -129,7 +131,8 @@ export function mountTodayView(root: HTMLElement): void {
     historyList.replaceChildren();
     if (items.length === 0) return;
     historyPanel.classList.remove("hidden");
-    for (const r of items) {
+    // The plate shows only the last three — the calendar holds them all.
+    for (const r of items.slice(0, 3)) {
       const li = document.createElement("li");
       li.className = "diary-item";
       const head = document.createElement("button");
@@ -153,6 +156,7 @@ export function mountTodayView(root: HTMLElement): void {
       li.append(head, body);
       historyList.append(li);
     }
+    historyMore.classList.toggle("hidden", items.length <= 3);
   }
 
   async function generate(): Promise<void> {
@@ -201,7 +205,7 @@ export function mountTodayView(root: HTMLElement): void {
       };
       saved.id = await saveReading(saved);
       showReading(saved);
-      void listReadings("horoscope").then(renderHistory);
+      void listReadings("horoscope", 4).then(renderHistory);
     } catch (err) {
       text.textContent = "";
       errBox.textContent =
@@ -240,7 +244,7 @@ export function mountTodayView(root: HTMLElement): void {
         `<a class="ghost-link" href="#/settings">Allow online readings</a>`;
     }
     try {
-      const history = await listReadings("horoscope");
+      const history = await listReadings("horoscope", 4);
       const todays = history.find((r) => readingDate(r) === todayISO());
       if (todays) showReading(todays);
       else if (cloudOn) void generate();

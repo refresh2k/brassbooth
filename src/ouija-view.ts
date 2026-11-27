@@ -107,10 +107,10 @@ export function mountOuijaView(root: HTMLElement): void {
   const isBrassmaster = oracle === "brassmaster";
 
   const eyebrow = isBrassmaster
-    ? "Face to face · the Brassmaster himself"
+    ? "Face to face if you dare"
     : isCrystal
-      ? "The mist knows · the Brassmaster reveals"
-      : "The board knows · the Brassmaster spells";
+      ? "The mist knows and reveals"
+      : "The board knows and spells";
   const ledeTail = isBrassmaster
     ? "Ask one question. The Brassmaster answers himself, in his own voice — a few full sentences, face to face."
     : `Ask one question, and the answer appears in a single short phrase — ${

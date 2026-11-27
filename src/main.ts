@@ -101,14 +101,14 @@ function renderAppNav(): string {
     <button type="button" id="nav-toggle" aria-label="Menu" aria-expanded="false">☰</button>
     <div class="nav-links">
       <a href="#/tarot" data-route="tarot">Tarot</a>
-      <a href="#/chart" data-route="chart">Chart</a>
-      <a href="#/crystals" data-route="crystals">Crystals</a>
       <a href="#/runes" data-route="runes">Runes</a>
-      <a href="#/calendar" data-route="calendar">Calendar</a>
-      <a href="#/diary" data-route="diary">Diary</a>
       <a href="#/oracle" data-route="ouija">Oracle</a>
       <a href="#/palm" data-route="palm">Palm</a>
+      <a href="#/chart" data-route="chart">Chart</a>
+      <a href="#/diary" data-route="diary">Diary</a>
+      <a href="#/calendar" data-route="calendar">Calendar</a>
       <a href="#/today" data-route="today">Today</a>
+      <a href="#/crystals" data-route="crystals">Cabinet</a>
       <a href="#/settings" data-route="settings">Settings</a>
     </div>
     <a id="settings-gear" class="nav-gear" href="#/settings" data-route="settings" aria-label="Settings">⚙</a>
@@ -116,11 +116,11 @@ function renderAppNav(): string {
   <main id="view"></main>
   <div class="mobile-more-backdrop" id="mobile-more-backdrop" hidden></div>
   <nav class="mobile-more-sheet" id="mobile-more-sheet" aria-label="More destinations" hidden>
-    <a href="#/crystals" data-route="crystals">${NAV_ICONS.crystals}<span>Crystals</span></a>
     <a href="#/runes" data-route="runes">${NAV_ICONS.runes}<span>Runes</span></a>
-    <a href="#/calendar" data-route="calendar">${NAV_ICONS.calendar}<span>Calendar</span></a>
-    <a href="#/diary" data-route="diary">${NAV_ICONS.diary}<span>Diary</span></a>
     <a href="#/palm" data-route="palm">${NAV_ICONS.palm}<span>Palm</span></a>
+    <a href="#/diary" data-route="diary">${NAV_ICONS.diary}<span>Diary</span></a>
+    <a href="#/calendar" data-route="calendar">${NAV_ICONS.calendar}<span>Calendar</span></a>
+    <a href="#/crystals" data-route="crystals">${NAV_ICONS.crystals}<span>Cabinet</span></a>
     <a href="#/settings" data-route="settings">${NAV_ICONS.settings}<span>Settings</span></a>
   </nav>
   <nav class="mobile-dock" aria-label="Quick navigation">

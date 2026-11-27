@@ -187,6 +187,15 @@ describe("Brassmaster mode", () => {
     expect(OUIJA_VIEW).toContain("Face to face");
   });
 
+  it("strips the staging from every mode's eyebrow", () => {
+    expect(OUIJA_VIEW).toContain('"The board knows and spells"');
+    expect(OUIJA_VIEW).toContain('"The mist knows and reveals"');
+    expect(OUIJA_VIEW).toContain('"Face to face if you dare"');
+    expect(OUIJA_VIEW).not.toContain("the Brassmaster spells");
+    expect(OUIJA_VIEW).not.toContain("the Brassmaster reveals");
+    expect(OUIJA_VIEW).not.toContain("the Brassmaster himself");
+  });
+
   it("uses the strict ask path under strict mode", () => {
     const submit = OUIJA_VIEW.slice(OUIJA_VIEW.indexOf('addEventListener("submit"'));
     const builder = submit.indexOf("buildBrassmasterInput(question, prefs.roast)");

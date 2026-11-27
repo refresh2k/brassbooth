@@ -129,8 +129,8 @@ describe("dropdown always keeps the full cabinet", () => {
 });
 
 describe("cabinet kept behaviors", () => {
-  it("shows Crystals heading and the empty-search message", () => {
-    expect(VIEW).toContain('count.textContent = "Crystals"');
+  it("shows Cabinet heading and the empty-search message", () => {
+    expect(VIEW).toContain('count.textContent = "Cabinet"');
     expect(VIEW).toContain(
       "Nothing in the cabinet matches — try fewer words.",
     );
@@ -144,25 +144,50 @@ describe("cabinet kept behaviors", () => {
   });
 });
 
-describe("cabinet naming: the section reads Crystals", () => {
-  it("labels the nav tab Crystals, keeping the crystals route", () => {
+describe("cabinet naming: the section reads Cabinet", () => {
+  it("labels the nav tab Cabinet, keeping the crystals route", () => {
     expect(MAIN).toContain(
-      '<a href="#/crystals" data-route="crystals">Crystals</a>',
+      '<a href="#/crystals" data-route="crystals">Cabinet</a>',
     );
-    expect(MAIN).not.toContain(">Cabinet<");
+    expect(MAIN).not.toContain(">Crystals<");
     // Route, data-route, and mount point untouched — display only.
     expect(MAIN).toContain('if (hash.startsWith("#/crystals")) return "crystals";');
     expect(MAIN).toContain("mountCrystalsView(view);");
   });
 
-  it("heads the page Crystals, keeping item copy untouched", () => {
-    expect(VIEW).toContain("<h1>Crystals</h1>");
-    expect(VIEW).not.toContain("<h1>Cabinet</h1>");
+  it("heads the page Cabinet, keeping item copy untouched", () => {
+    expect(VIEW).toContain("<h1>Cabinet</h1>");
+    expect(VIEW).not.toContain("<h1>Crystals</h1>");
+    expect(VIEW).toContain('<h2 id="ch-count">Cabinet</h2>');
     // Items still name crystals: the dropdown prompt and the data.
     expect(VIEW).toContain('<label class="span">Choose a crystal or herb');
     expect(VIEW).toContain('aria-label="Choose a crystal or herb"');
     expect(VIEW).toContain("./data/crystals-herbs");
     expect(REMEDIES).toHaveLength(20);
+  });
+});
+
+describe("cabinet defaults: the page opens full, never blank", () => {
+  it("intros with the two exact lines", () => {
+    expect(VIEW).toContain(
+      "Describe the situation, like a sensitive phone call or a restless night, and the Booth will pick a crystal or herb for you.",
+    );
+    expect(VIEW).toContain("Pick one yourself from the cabinet below.");
+  });
+
+  it("opens with the sensitive-phone-call situation showing suggestions", () => {
+    expect(VIEW).toContain('const DEFAULT_SITUATION = "sensitive phone call"');
+    expect(VIEW).toContain("search.value = DEFAULT_SITUATION");
+  });
+
+  it("blanks the box when the visitor clicks into the default", () => {
+    expect(VIEW).toContain('search.addEventListener("focus"');
+    expect(VIEW).toContain("search.value === DEFAULT_SITUATION");
+    expect(VIEW).toContain('search.value = ""');
+  });
+
+  it("opens the picker on a random remedy instead of blank", () => {
+    expect(VIEW).toContain("Math.floor(Math.random() * REMEDIES.length)");
   });
 });
 

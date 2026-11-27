@@ -79,6 +79,7 @@ export function mountDiaryView(root: HTMLElement): void {
   <section class="panel" aria-labelledby="h-past">
     <h2 id="h-past">Past entries</h2>
     <ul id="diary-list" class="diary-list"></ul>
+    <p class="history-more hidden" id="diary-more"><a class="ghost-link" href="#/calendar">See all past entries in the calendar</a></p>
   </section>
   `;
 
@@ -94,6 +95,7 @@ export function mountDiaryView(root: HTMLElement): void {
   const textInput = root.querySelector<HTMLTextAreaElement>("#d-text")!;
   const savedNote = root.querySelector("#diary-saved")!;
   const list = root.querySelector("#diary-list")!;
+  const more = root.querySelector("#diary-more")!;
   const pick = root.querySelector("#diary-pick")!;
 
   dateInput.value = todayISO();
@@ -120,8 +122,10 @@ export function mountDiaryView(root: HTMLElement): void {
   }
 
   async function refreshList(): Promise<void> {
-    const entries = await getDiaryEntries(30);
+    // One past the cap, just to know the calendar link is due.
+    const entries = await getDiaryEntries(4);
     list.replaceChildren();
+    more.classList.add("hidden");
     if (entries.length === 0) {
       const li = document.createElement("li");
       li.className = "diary-empty";
@@ -129,7 +133,8 @@ export function mountDiaryView(root: HTMLElement): void {
       list.append(li);
       return;
     }
-    for (const e of entries) {
+    // The plate shows only the last three — the calendar holds them all.
+    for (const e of entries.slice(0, 3)) {
       const li = document.createElement("li");
       li.className = "diary-item";
       const head = document.createElement("button");
@@ -161,6 +166,7 @@ export function mountDiaryView(root: HTMLElement): void {
       li.append(head, body);
       list.append(li);
     }
+    if (entries.length > 3) more.classList.remove("hidden");
   }
 
   dateInput.addEventListener("change", () => {

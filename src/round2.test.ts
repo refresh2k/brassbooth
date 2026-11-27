@@ -13,21 +13,35 @@ const OUIJA_VIEW = src("ouija-view.ts");
 const CRYSTALS_VIEW = src("crystals-view.ts");
 
 describe("Sara round 2: tab order", () => {
-  it("lists Tarot first and Today last (before Settings)", () => {
+  it("follows the playtest menu order, Tarot first and Settings last", () => {
     // Scope to the .nav-links row: the desktop settings gear carries a
     // second data-route="settings" outside it.
     const links = MAIN.match(/<div class="nav-links">[\s\S]*?<\/div>/)?.[0] ?? "";
     const routes = [...links.matchAll(/data-route="(\w+)"/g)].map((m) => m[1]);
     expect(routes).toEqual([
       "tarot",
-      "chart",
-      "crystals",
       "runes",
-      "calendar",
-      "diary",
       "ouija",
       "palm",
+      "chart",
+      "diary",
+      "calendar",
       "today",
+      "crystals",
+      "settings",
+    ]);
+  });
+
+  it("keeps the mobile More sheet in the same relative order", () => {
+    const sheet =
+      MAIN.match(/<nav class="mobile-more-sheet"[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const routes = [...sheet.matchAll(/data-route="(\w+)"/g)].map((m) => m[1]);
+    expect(routes).toEqual([
+      "runes",
+      "palm",
+      "diary",
+      "calendar",
+      "crystals",
       "settings",
     ]);
   });
