@@ -1,5 +1,5 @@
 /**
- * Cabinet tab: a searchable reference for how to use
+ * Crystals tab: a searchable reference for how to use
  * crystals and herbs. Free-text situation search ("sensitive
  * phone call") renders the Booth's suggestion as remedy cards,
  * and one dropdown holds the whole cabinet — picking a remedy
@@ -47,7 +47,10 @@ function remedyDetail(r: Remedy): HTMLDivElement {
   forLine.textContent = `For: ${r.situations.join(" · ")}`;
   const howLine = document.createElement("p");
   howLine.className = "remedy-how";
-  howLine.textContent = `${r.howTo} (${r.uses.join(", ")})`;
+  howLine.textContent = r.howTo;
+  const usesLine = document.createElement("p");
+  usesLine.className = "remedy-uses";
+  usesLine.textContent = `Uses: ${r.uses.join(", ")}`;
   const ritual = document.createElement("div");
   ritual.className = "remedy-ritual";
   const ritualHead = document.createElement("h4");
@@ -76,6 +79,7 @@ function remedyDetail(r: Remedy): HTMLDivElement {
     remedyImg(r.id, `${r.name} specimen`, "remedy-img"),
     forLine,
     howLine,
+    usesLine,
     ritual,
   );
   if (r.teaNote) {
@@ -128,10 +132,10 @@ export function mountCrystalsView(root: HTMLElement): void {
   root.innerHTML = `
   <header class="masthead slim">
     <p class="eyebrow">Stones &amp; leaves · the Booth's cabinet</p>
-    <h1>Cabinet</h1>
+    <h1>Crystals</h1>
     <p class="lede">Describe the situation — a sensitive phone call, a
-    restless night — and the Booth points at a stone or a leaf. Or
-    pick one remedy from the cabinet below.</p>
+    restless night — and the Booth will suggest a crystal or herb. Or
+    pick one from the cabinet below.</p>
   </header>
 
   <section class="panel" aria-label="Search">
@@ -144,8 +148,8 @@ export function mountCrystalsView(root: HTMLElement): void {
     <div id="ch-pick" aria-live="polite"></div>
   </section>
 
-  <section class="panel" aria-label="Cabinet">
-    <h2 id="ch-count">Cabinet</h2>
+  <section class="panel" aria-label="Crystals">
+    <h2 id="ch-count">Crystals</h2>
     <div class="form-grid">
       <label class="span">Choose a crystal or herb
         <select id="ch-select" aria-label="Choose a crystal or herb"></select>
@@ -182,7 +186,7 @@ export function mountCrystalsView(root: HTMLElement): void {
         pick.append(remedyDetail(r));
       }
     }
-    count.textContent = "Cabinet";
+    count.textContent = "Crystals";
     emptyEl.hidden = shown.length !== 0;
     // The dropdown always holds the whole cabinet — blank plus
     // all 20 remedies — whether or not a situation is typed. The

@@ -259,7 +259,7 @@ describe("custom back persistence", () => {
 describe("generation failure behavior", () => {
   it("maps quota exhaustion to a plain sentence", () => {
     expect(friendlyCardBackError(new Error("429 RESOURCE_EXHAUSTED"))).toContain(
-      "quota spent",
+      "reached the limit for card-back designs",
     );
     expect(friendlyCardBackError(new Error("429 RESOURCE_EXHAUSTED"))).toContain(
       "unchanged",

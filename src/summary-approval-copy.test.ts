@@ -8,22 +8,20 @@ const VIEW = readFileSync(
 );
 
 // The approval click sends nothing: the button must not promise a
-// send, and the confirmation must state the real sequence — nothing
-// leaves at approval time, and later only the approved text goes.
+// send, and the confirmation stays short — no workflow explanation,
+// no view names, no em dash.
 describe("summary approval copy", () => {
   it("labels the approve button without a send promise", () => {
     expect(VIEW).toContain('id="btn-approve">Approve</button>');
     expect(VIEW).not.toContain("Approve &");
   });
 
-  it("confirms the real sequence at both sites, with no em dash", () => {
-    const confirmation =
-      "Approved. Your Today, Tarot, and Chart readings will be " +
-      "written from this text. Nothing leaves the device until a " +
-      "reading is written, and then only this approved text goes.";
+  it("confirms briefly at both sites, with no em dash", () => {
+    const confirmation = "Approved. Your readings will be based on this summary.";
     const hits = VIEW.split(confirmation).length - 1;
     expect(hits).toBe(2);
     expect(confirmation).not.toContain("—");
     expect(VIEW).not.toContain("nothing has left the device yet");
+    expect(VIEW).not.toContain("Nothing leaves the device until a reading is written");
   });
 });

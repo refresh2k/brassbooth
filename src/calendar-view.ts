@@ -33,10 +33,10 @@ function todayLocalISO(): string {
 export function mountCalendarView(root: HTMLElement): void {
   root.innerHTML = `
   <header class="masthead slim cal-masthead">
-    <p class="eyebrow">Timing · computed locally</p>
+    <p class="eyebrow">Timing</p>
     <h1>Calendar</h1>
-    <p class="lede">Moon phases and good days from the computed sky.
-    Tap a date for its transits, rune of the day, readings, and diary entry.</p>
+    <p class="lede">Moon phases and good days, month by month.
+    Tap a date to see its moon, rune, readings, and diary entry.</p>
   </header>
 
   <section class="panel" aria-label="Month">
@@ -151,7 +151,7 @@ export function mountCalendarView(root: HTMLElement): void {
     const diary = diaryByDate.get(iso);
     const rune = runeForDate(iso);
     body.innerHTML = `
-      <p>☽ ${t.moonPhaseName} · ${(t.moonIllumination * 100).toFixed(0)}% lit</p>
+      <p>☽ ${t.moonPhaseName} · ${(t.moonIllumination * 100).toFixed(0)}% illuminated</p>
       <p class="suggestion"></p>
       <h3>Rune of the day</h3>
       <div class="day-rune">
@@ -159,9 +159,9 @@ export function mountCalendarView(root: HTMLElement): void {
         <span class="rune-name sm"></span>
         <span class="rune-meaning sm"></span>
       </div>
-      <h3>Close aspects</h3>
+      <h3>In the sky</h3>
       <ul class="aspects">
-        ${tight.map((a) => `<li>${a.a.name} ${a.aspect.name.toLowerCase()} ${a.b.name} <span class="orb">(orb ${a.orb.toFixed(1)}°)</span></li>`).join("")}
+        ${tight.map((a) => `<li>${a.a.name} ${a.aspect.name.toLowerCase()} ${a.b.name}</li>`).join("")}
       </ul>
       <h3>Readings</h3>
       <div class="day-readings"></div>
@@ -175,7 +175,7 @@ export function mountCalendarView(root: HTMLElement): void {
       `— ${rune.meaning}`;
     const rWrap = body.querySelector(".day-readings")!;
     if (readings.length === 0) {
-      rWrap.innerHTML = "<p>No readings saved this day.</p>";
+      rWrap.innerHTML = "<p>No readings saved on this day.</p>";
     } else {
       for (const r of readings) {
         const item = document.createElement("div");
@@ -183,7 +183,7 @@ export function mountCalendarView(root: HTMLElement): void {
         const head = document.createElement("button");
         head.type = "button";
         head.className = "diary-head";
-        head.textContent = `${r.type} — ${r.title}`;
+        head.textContent = r.title;
         const full = document.createElement("p");
         full.hidden = true;
         full.textContent = cleanGeneratedText(r.text);
@@ -199,7 +199,10 @@ export function mountCalendarView(root: HTMLElement): void {
       dWrap.innerHTML = `<p>No diary entry — <a href="#/diary">write one</a>.</p>`;
     } else {
       const p = document.createElement("p");
-      p.textContent = `· ${diary.mood} — ${diary.text}`;
+      p.textContent =
+        diary.mood.trim() === ""
+          ? diary.text
+          : `${diary.mood} — ${diary.text}`;
       dWrap.append(p);
     }
     detail.scrollIntoView({ block: "nearest" });

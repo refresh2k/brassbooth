@@ -15,10 +15,43 @@ export type NanoStatus =
 
 export interface NanoReport {
   status: NanoStatus;
-  /** Human-readable detail for the status panel. */
+  /** Machine detail for logging — never shown to the user. */
   detail: string;
   /** Which API surface answered, if any. */
   api: "language-model" | "window.ai" | "none";
+}
+
+/**
+ * Strict on-device call with no on-device model available. The
+ * message is fixed user-safe copy; the probe detail rides on
+ * properties for logging, never in `message`.
+ */
+export class DeviceUnavailableError extends Error {
+  status: string;
+  detail: string;
+  constructor(status: string, detail: string) {
+    super("On-device model unavailable on this device.");
+    this.name = "DeviceUnavailableError";
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+/**
+ * The SDK answered a strict on-device call from the cloud. Refused
+ * client-side; the message is fixed user-safe copy, the reported
+ * source stays on a property for logging.
+ */
+export class CloudFallbackBlockedError extends Error {
+  source: string;
+  constructor(source: string) {
+    super(
+      "This reading has to stay on your device, so it can't use the cloud. " +
+        "Try it on a device that can run readings privately.",
+    );
+    this.name = "CloudFallbackBlockedError";
+    this.source = source;
+  }
 }
 
 interface LegacyCapabilities {

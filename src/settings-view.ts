@@ -3,7 +3,6 @@
  * local-data export, and booth reset. Cloud mode off is Strict mode:
  * everything stays on this device and cloud calls are refused.
  */
-import { isFirebaseConfigured } from "./firebase";
 import { checkNanoAvailability } from "./nano";
 import { mountVoiceToggle } from "./voice-toggle";
 import {
@@ -47,24 +46,19 @@ export function mountSettingsView(
     and everything stored on this device.</p>
     <div class="badges">
       <span id="badge-nano" class="badge badge--checking">Checking…</span>
-      <span id="badge-firebase" class="badge badge--checking">Firebase…</span>
     </div>
   </header>
 
   <section class="panel" aria-labelledby="h-device">
-    <h2 id="h-device">On-device check</h2>
-    <p>Gemini Nano availability on this browser
-    (<code class="inline">LanguageModel</code> / <code class="inline">window.ai</code>).
-    When Nano is missing the app routes to cloud inference and the intake
-    flow continues unchanged.</p>
-    <pre class="output" id="nano-output">Checking…</pre>
+    <h2 id="h-device">Private readings</h2>
+    <p id="nano-note">Checking whether this device can create readings privately…</p>
   </section>
 
   <section class="panel" aria-labelledby="h-cloud">
     <h2 id="h-cloud">Cloud mode</h2>
-    <p>On: readings generate in the cloud. Off: everything stays on
-    this device and cloud calls are refused. Needs Gemini Nano on
-    this device for on-device features.</p>
+    <p>On: readings are created in the cloud. Off: everything stays
+    on this device. Some features need a device that can run readings
+    privately — otherwise they'll ask you to turn cloud mode on.</p>
     <label class="toggle">
       <input type="checkbox" id="cloud-mode" />
       <span>Cloud mode</span>
@@ -74,16 +68,15 @@ export function mountSettingsView(
 
   <section class="panel" aria-labelledby="h-voice">
     <h2 id="h-voice">Fortune voice</h2>
-    <p>Normal is warm and playful. Roast is funny and mildly
-    offensive — opt-in only. Applies to the next reading.</p>
+    <p>Normal is warm and playful. Roast is funny and a little
+    sharp — your choice. Applies to your next reading and stays on
+    until you change it.</p>
     <div id="voice-mount"></div>
   </section>
 
   <section class="panel" aria-labelledby="h-style">
     <h2 id="h-style">Booth style</h2>
-    <p>Three whole-page styles, same layout. Brassworks is the
-    grimoire booth; Witchy is deep forest green and gold; Classic is
-    parchment, deep reds, and classic gold.</p>
+    <p>Three looks for the whole booth — same layout, different colors.</p>
     <div class="form-grid">
       <label class="span">Style
         <select id="theme-select" aria-label="Booth style"></select>
@@ -107,10 +100,8 @@ export function mountSettingsView(
 
   <section class="panel" aria-labelledby="h-cardback">
     <h2 id="h-cardback">Card back</h2>
-    <p>Don't like the deck backs? Describe the one you want and the
-    Booth generates it. A saved custom back replaces the deck backs
-    everywhere — the tarot spread and the interview card pick — and
-    stays on this device, working offline.</p>
+    <p>Describe the card back you want and the Booth will make it
+    for you. A saved custom back replaces the deck backs everywhere.</p>
     <div class="card-back-current">
       <img id="card-back-current" alt="Current card back" />
       <p class="card-back-state" id="card-back-state">Loading…</p>
@@ -153,7 +144,7 @@ export function mountSettingsView(
   </section>
 
   <aside class="privacy-note">
-    <strong>Privacy rule.</strong> Birth data, raw interview answers, and diary
+    <strong>Privacy rule.</strong> Birth data, interview answers, and diary
     entries never leave the device. Only a user-approved summary goes to the cloud.
   </aside>
 
@@ -162,37 +153,35 @@ export function mountSettingsView(
     <p>Clears all saved data on this device — birth data, interview
     answers, approved summary, diary entries, reading history, daily
     tarot and rune draws, custom card back, and preferences — and
-    returns to the wheel.</p>
+    takes you back to the start, so you can set the Booth up again.</p>
     <div class="row">
       <button id="btn-reset" type="button" class="ghost">Reset booth</button>
     </div>
   </section>
 
-  <footer>The Brass Booth · natal chart live · Apache-2.0</footer>
+  <footer>The Brass Booth</footer>
   `;
 
-  const firebaseBadge = root.querySelector("#badge-firebase")!;
-
-  if (isFirebaseConfigured()) {
-    firebaseBadge.className = "badge badge--linked";
-    firebaseBadge.textContent = "Firebase · Linked";
-  } else {
-    firebaseBadge.className = "badge badge--checking";
-    firebaseBadge.textContent = "Firebase · Awaiting project";
-  }
-
   const nanoBadge = root.querySelector("#badge-nano")!;
-  const nanoOutput = root.querySelector("#nano-output")!;
+  const nanoNote = root.querySelector("#nano-note")!;
 
   function renderNanoReport(report: Awaited<ReturnType<typeof checkNanoAvailability>>): void {
+    // Machine detail stays in the log — the panel shows one plain sentence.
+    console.debug("[brass-booth] private-readings check:", report.detail);
     if (report.status === "available") {
       nanoBadge.className = "badge badge--on-device";
-      nanoBadge.textContent = "ON_DEVICE";
-      nanoOutput.textContent = `ON_DEVICE — ${report.detail}`;
+      nanoBadge.textContent = "On this device";
+      nanoNote.textContent = "Your device can create readings privately.";
+    } else if (report.status === "downloadable") {
+      nanoBadge.className = "badge badge--checking";
+      nanoBadge.textContent = "Downloading…";
+      nanoNote.textContent =
+        "Your device is downloading what it needs to create readings privately — readings use the cloud until it's ready.";
     } else {
       nanoBadge.className = "badge badge--in-cloud-fallback";
-      nanoBadge.textContent = "IN_CLOUD (FALLBACK)";
-      nanoOutput.textContent = `IN_CLOUD (FALLBACK) — ${report.detail}`;
+      nanoBadge.textContent = "Using the cloud";
+      nanoNote.textContent =
+        "This device can't create readings privately, so readings are created in the cloud instead.";
     }
   }
 
@@ -272,7 +261,7 @@ export function mountSettingsView(
   function updateCloudNote(): void {
     cloudNote.textContent = cloudToggle.checked
       ? "On: readings generate in the cloud."
-      : "Off: everything stays on this device — readings will ask you to turn this on.";
+      : "Off: everything stays on this device. Turn cloud mode on to get cloud readings.";
   }
   cloudToggle.addEventListener("change", () => {
     updateCloudNote();
@@ -297,6 +286,24 @@ export function mountSettingsView(
     return li;
   }
 
+  /** Storage slugs never reach the rows — look up the display names. */
+  function deckDisplayName(id: string): string {
+    return DECKS.find((d) => d.id === id)?.name ?? id;
+  }
+
+  function themeDisplayName(id: string): string {
+    return THEMES.find((t) => t.id === id)?.name ?? id;
+  }
+
+  /** The preview mirrors the rows above it — never the raw document. */
+  function refreshPreview(): void {
+    const lines: string[] = [];
+    exportList.querySelectorAll("li").forEach((li) => {
+      lines.push(li.textContent ?? "");
+    });
+    exportPreview.textContent = lines.join("\n");
+  }
+
   void (async () => {
     try {
       const [moment, birth, turns, summary, diary, prefs] = await Promise.all([
@@ -307,12 +314,6 @@ export function mountSettingsView(
         getDiaryEntries(1000),
         getPrefs(),
       ]);
-      let deviceId: string | null = null;
-      try {
-        deviceId = localStorage.getItem("local-sky-device");
-      } catch {
-        // ignore
-      }
       const doc = {
         exportedAt: new Date().toISOString(),
         app: "The Brass Booth",
@@ -324,42 +325,48 @@ export function mountSettingsView(
         prefs,
         deck: getDeck(),
         theme: getTheme(),
-        deviceId,
       };
       exportText = JSON.stringify(doc, null, 2);
       const answers = turns.filter((t) => t.role === "answer").length;
-      row("Birth moment", moment ? `${moment.dateISO} ${moment.timeHHMM}` : "none yet");
+      row("Date and time of birth", moment ? `${moment.dateISO} ${moment.timeHHMM}` : "none yet");
       row("Birth data", birth ? birth.placeLabel : "none yet");
-      row("Interview turns", `${turns.length} (${answers} answers)`);
+      row("Interview answers", String(answers));
       row(
         "Summary",
-        summary ? `${summary.status} · ${summary.text.slice(0, 60)}…` : "none yet",
+        summary
+          ? `${summary.status === "approved" ? "Approved" : "Not yet approved"} · ${summary.text.slice(0, 60)}…`
+          : "none yet",
       );
       row("Diary entries", String(diary.length));
       row(
         "Preferences",
-        `cloud ${prefs.localOnly ? "off" : "on"} · voice ${prefs.roast ? "roast" : "normal"}`,
+        `Cloud ${prefs.localOnly ? "off" : "on"} · Voice: ${prefs.roast ? "Roast" : "Normal"}`,
       );
-      const deckRow = row("Deck", getDeck());
-      const styleRow = row("Style", getTheme());
-      exportPreview.textContent = exportText;
+      const deckRow = row("Deck", deckDisplayName(getDeck()));
+      const styleRow = row("Style", themeDisplayName(getTheme()));
+      refreshPreview();
       // Live style switches rewrite the exported style in place. A
       // switch before this load finishes needs no refresh: the rows
       // above already read the persisted new value. Same for deck.
       refreshExportedStyle = () => {
         doc.theme = theme;
         exportText = JSON.stringify(doc, null, 2);
-        exportPreview.textContent = exportText;
-        styleRow.textContent = `Style: ${theme}`;
+        styleRow.textContent = `Style: ${themeDisplayName(theme)}`;
+        exportPreview.textContent = [...exportList.querySelectorAll("li")]
+          .map((li) => li.textContent ?? "")
+          .join("\n");
       };
       refreshExportedDeck = () => {
         doc.deck = deck;
         exportText = JSON.stringify(doc, null, 2);
-        exportPreview.textContent = exportText;
-        deckRow.textContent = `Deck: ${deck}`;
+        deckRow.textContent = `Deck: ${deckDisplayName(deck)}`;
+        exportPreview.textContent = [...exportList.querySelectorAll("li")]
+          .map((li) => li.textContent ?? "")
+          .join("\n");
       };
     } catch (err) {
-      exportError.textContent = `Could not read local data: ${String(err)}`;
+      console.warn("[brass-booth] couldn't read local data:", err);
+      exportError.textContent = "Couldn't read your saved data — try again.";
       exportPreview.textContent = "";
     }
   })();
@@ -378,7 +385,8 @@ export function mountSettingsView(
       a.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 5000);
     } catch (err) {
-      exportError.textContent = `Export failed: ${String(err)}`;
+      console.warn("[brass-booth] export failed:", err);
+      exportError.textContent = "Export didn't work — try again.";
     }
   });
 
@@ -499,7 +507,8 @@ export function mountSettingsView(
       .catch((err: unknown) => {
         if (!root.isConnected) return;
         backBusy = false;
-        backError.textContent = `Couldn't save that back: ${String(err)}`;
+        console.warn("[brass-booth] couldn't save card back:", err);
+        backError.textContent = "Couldn't save that card back — try again.";
         renderBackSection();
       });
   });
@@ -518,7 +527,8 @@ export function mountSettingsView(
       .catch((err: unknown) => {
         if (!root.isConnected) return;
         backBusy = false;
-        backError.textContent = `Couldn't switch backs: ${String(err)}`;
+        console.warn("[brass-booth] couldn't switch card backs:", err);
+        backError.textContent = "Couldn't switch backs — try again.";
         renderBackSection();
       });
   });
@@ -537,7 +547,8 @@ export function mountSettingsView(
       .catch((err: unknown) => {
         if (!root.isConnected) return;
         backBusy = false;
-        backError.textContent = `Couldn't switch backs: ${String(err)}`;
+        console.warn("[brass-booth] couldn't switch card backs:", err);
+        backError.textContent = "Couldn't switch backs — try again.";
         renderBackSection();
       });
   });
@@ -557,7 +568,8 @@ export function mountSettingsView(
       .catch((err: unknown) => {
         if (!root.isConnected) return;
         backBusy = false;
-        backError.textContent = `Couldn't delete that back: ${String(err)}`;
+        console.warn("[brass-booth] couldn't delete card back:", err);
+        backError.textContent = "Couldn't delete that back — try again.";
         renderBackSection();
       });
   });

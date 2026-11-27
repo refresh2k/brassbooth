@@ -121,8 +121,9 @@ describe("failure fallback", () => {
       expect(msg.length).toBeGreaterThan(0);
       expect(msg.length).toBeLessThan(80);
     }
-    expect(ttsStatusMessage("unavailable")).toContain("text reading unaffected");
-    expect(ttsStatusMessage("failed")).toContain("text reading unaffected");
+    expect(ttsStatusMessage("unavailable")).toContain("you can still read everything");
+    expect(ttsStatusMessage("failed")).toContain("you can still read everything");
+    expect(ttsStatusMessage("blocked")).toContain("Tap Listen");
   });
 
   it("never throws and never blocks, even without browser audio", async () => {

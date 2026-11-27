@@ -129,8 +129,8 @@ describe("dropdown always keeps the full cabinet", () => {
 });
 
 describe("cabinet kept behaviors", () => {
-  it("shows Cabinet heading and the empty-search message", () => {
-    expect(VIEW).toContain('count.textContent = "Cabinet"');
+  it("shows Crystals heading and the empty-search message", () => {
+    expect(VIEW).toContain('count.textContent = "Crystals"');
     expect(VIEW).toContain(
       "Nothing in the cabinet matches — try fewer words.",
     );
@@ -144,20 +144,20 @@ describe("cabinet kept behaviors", () => {
   });
 });
 
-describe("cabinet naming: the section reads Cabinet", () => {
-  it("labels the nav tab Cabinet, keeping the crystals route", () => {
+describe("cabinet naming: the section reads Crystals", () => {
+  it("labels the nav tab Crystals, keeping the crystals route", () => {
     expect(MAIN).toContain(
-      '<a href="#/crystals" data-route="crystals">Cabinet</a>',
+      '<a href="#/crystals" data-route="crystals">Crystals</a>',
     );
-    expect(MAIN).not.toContain(">Crystals<");
+    expect(MAIN).not.toContain(">Cabinet<");
     // Route, data-route, and mount point untouched — display only.
     expect(MAIN).toContain('if (hash.startsWith("#/crystals")) return "crystals";');
     expect(MAIN).toContain("mountCrystalsView(view);");
   });
 
-  it("heads the page Cabinet, keeping item copy untouched", () => {
-    expect(VIEW).toContain("<h1>Cabinet</h1>");
-    expect(VIEW).not.toContain("Crystals &");
+  it("heads the page Crystals, keeping item copy untouched", () => {
+    expect(VIEW).toContain("<h1>Crystals</h1>");
+    expect(VIEW).not.toContain("<h1>Cabinet</h1>");
     // Items still name crystals: the dropdown prompt and the data.
     expect(VIEW).toContain('<label class="span">Choose a crystal or herb');
     expect(VIEW).toContain('aria-label="Choose a crystal or herb"');

@@ -21,20 +21,22 @@ export function mountWheelStage(
     <header class="masthead hero">
       <p class="eyebrow">Step right up · The Brass Booth</p>
       <h1>When were you born?</h1>
-      <p class="lede">Set your birth moment to enter. This is an
-      adults-only booth — your birthday never leaves this device.</p>
+      <p class="lede">Enter your date and time of birth to step
+      inside. This booth is for adults only — your birthday stays on
+      this device.</p>
+      <p class="hint">If you're under 18, you'll leave the booth.</p>
     </header>
     <div id="wheel-dial"></div>
     <div class="wheel-prefs">
       <div id="wheel-voice"></div>
       <label class="toggle">
         <input type="checkbox" id="wheel-local" />
-        <span>Keep my stuff on this device</span>
+        <span>Keep everything on this device</span>
       </label>
       <p class="toggle-note" id="wheel-local-note"></p>
     </div>
     <div class="row center">
-      <button type="button" class="gold big" id="wheel-confirm">Confirm birth moment</button>
+      <button type="button" class="gold big" id="wheel-confirm">Confirm my birthday</button>
     </div>
   </div>
   `;
@@ -53,8 +55,8 @@ export function mountWheelStage(
   const wheelLocalNote = root.querySelector("#wheel-local-note")!;
   function updateWheelLocalNote(): void {
     wheelLocalNote.textContent = wheelLocal.checked
-      ? "On: the interview runs fully on this device."
-      : "Off: the interview prefers on-device, cloud fallback when Nano is missing.";
+      ? "On: the interview stays private on this device."
+      : "Off: the interview uses this device when possible, otherwise runs securely online.";
   }
   wheelLocal.addEventListener("change", () => {
     updateWheelLocalNote();

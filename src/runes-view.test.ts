@@ -64,8 +64,8 @@ describe("runes result replaces pouch: the swap", () => {
     expect(RUNES_VIEW).toContain("meaning.textContent = rune.meaning");
     expect(RUNES_VIEW).toContain("use.textContent = `Carry ${crystal.name}: ${crystal.howTo}`");
     expect(RUNES_VIEW).toContain("rune-crystal-img");
-    // The block's own caption stays as is.
-    expect(RUNES_VIEW).toContain("Cast for today");
+    // The draw stands alone — no developer-note caption underneath.
+    expect(RUNES_VIEW).not.toContain("Cast for today");
   });
 
   it("no disabled-pouch presentation remains in the stylesheets", () => {

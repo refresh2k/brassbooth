@@ -47,8 +47,8 @@ describe("parseDialMoment", () => {
   });
 
   it("rejects bad times, naming the field", () => {
-    expect(() => parseDialMoment("06/15/1990 24:00", MAX)).toThrow("Hour must be 00–23");
-    expect(() => parseDialMoment("06/15/1990 12:60", MAX)).toThrow("Minute must be 00–59");
+    expect(() => parseDialMoment("06/15/1990 24:00", MAX)).toThrow("Hour must be between 00 and 23");
+    expect(() => parseDialMoment("06/15/1990 12:60", MAX)).toThrow("Minute must be between 00 and 59");
   });
 
   it("accepts leap day on leap years", () => {

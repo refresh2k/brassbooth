@@ -217,11 +217,10 @@ export function houseMenuEntries(chart: NatalChart): HouseMenuEntry[] {
 export function mountChartView(root: HTMLElement): void {
   root.innerHTML = `
   <header class="masthead slim">
-    <p class="eyebrow">Computed on this device · Whole Sign houses</p>
+    <p class="eyebrow">Your birth chart</p>
     <h1>Natal Chart</h1>
-    <p class="lede">Positions, Ascendant, aspects, and moon phase are
-    calculated locally with astronomy math. Interpretations are written
-    by the cloud from computed positions — birth data stays local.</p>
+    <p class="lede">Your chart is calculated from your birth details.
+    Tap a planet or a house to read what it means.</p>
   </header>
 
   <div id="chart-gate"></div>
@@ -235,6 +234,7 @@ export function mountChartView(root: HTMLElement): void {
     <div id="house-menu" class="house-menu hidden" role="listbox" aria-label="Choose a house"></div>
     <div id="wheel-wrap"></div>
     <p class="hint">Tap the wheel for houses, or a planet to highlight its aspects.</p>
+    <p class="hint">ASC — Ascendant · MC — Midheaven</p>
   </section>
 
   <section class="panel hidden" id="chart-detail" aria-labelledby="h-detail">
@@ -243,7 +243,7 @@ export function mountChartView(root: HTMLElement): void {
   </section>
 
   <section class="panel hidden" id="chart-full" aria-labelledby="h-full">
-    <h2 id="h-full">Full reading <span id="full-badge"></span></h2>
+    <h2 id="h-full">Full reading</h2>
     <div class="reading" id="full-text"></div>
     <div class="row">
       <button type="button" class="gold" id="btn-full">Write full chart reading</button>
@@ -273,7 +273,6 @@ export function mountChartView(root: HTMLElement): void {
   let interpBusy = false;
   let fullBusy = false;
   const fullPanel = root.querySelector("#chart-full")!;
-  const fullBadge = root.querySelector("#full-badge")!;
   const fullText = root.querySelector("#full-text")!;
   const btnFull = root.querySelector<HTMLButtonElement>("#btn-full")!;
   const fullError = root.querySelector("#full-error")!;
@@ -420,7 +419,7 @@ export function mountChartView(root: HTMLElement): void {
       const others = hits
         .map((h) => {
           const other = h.a.id === pos.planet.id ? h.b : h.a;
-          return `<li>${h.aspect.glyph} ${h.aspect.name} ${other.glyph} ${other.name} <span class="orb">(orb ${h.orb.toFixed(1)}°)</span></li>`;
+          return `<li>${h.aspect.glyph} ${h.aspect.name} ${other.glyph} ${other.name}</li>`;
         })
         .join("");
       head = `
@@ -433,21 +432,20 @@ export function mountChartView(root: HTMLElement): void {
       </div>`;
       middle = `
       <h3>Aspects</h3>
-      ${others ? `<ul class="aspects">${others}</ul>` : "<p>None within orb.</p>"}
+      ${others ? `<ul class="aspects">${others}</ul>` : "<p>No close aspects.</p>"}
       <h3>Moon</h3>
-      <p>☽ ${current.moonPhaseName} · ${(current.moonIllumination * 100).toFixed(0)}% lit</p>`;
+      <p>☽ ${current.moonPhaseName} · ${(current.moonIllumination * 100).toFixed(0)}% illuminated</p>`;
     }
 
     detailBody.innerHTML =
       head +
       middle +
       `
-      <h3>Interpretation <span id="interp-badge"></span></h3>
+      <h3>Interpretation</h3>
       <div class="reading" id="interp-text"></div>
       <div class="row" id="interp-row"></div>
       <p class="form-error" id="interp-error" role="alert"></p>
     `;
-    const badge = detailBody.querySelector("#interp-badge")!;
     const interpText = detailBody.querySelector("#interp-text")!;
     const interpRow = detailBody.querySelector("#interp-row")!;
     const interpError = detailBody.querySelector("#interp-error")!;
@@ -458,14 +456,13 @@ export function mountChartView(root: HTMLElement): void {
         interpText.textContent = "";
         return;
       }
-      badge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
       interpText.textContent = cleanGeneratedText(r.text);
     }
 
     function showCloudLink(): void {
       if (token !== interpToken) return;
       interpRow.innerHTML =
-        `<a class="ghost-link" href="#/settings">Turn on cloud mode for readings</a>`;
+        `<a class="ghost-link" href="#/settings">Allow online readings</a>`;
     }
 
     if (isFirebaseConfigured()) {
@@ -526,7 +523,7 @@ export function mountChartView(root: HTMLElement): void {
             type,
             title: `${title} interpretation`,
             text: reading.text,
-            model: reading.model,
+            model: "cloud",
             inferenceSource: reading.inferenceSource,
             meta: key === null ? {} : { key },
             createdAtMillis: Date.now(),
@@ -558,7 +555,6 @@ export function mountChartView(root: HTMLElement): void {
   }
 
   function showFull(r: Reading): void {
-    fullBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
     fullText.textContent = cleanGeneratedText(r.text);
   }
 
@@ -591,7 +587,7 @@ export function mountChartView(root: HTMLElement): void {
         type: "chart-full",
         title: "Full chart reading",
         text: reading.text,
-        model: reading.model,
+        model: "cloud",
         inferenceSource: reading.inferenceSource,
         meta: key === null ? {} : { key },
         createdAtMillis: Date.now(),
@@ -627,7 +623,7 @@ export function mountChartView(root: HTMLElement): void {
       }
       if (prefs.localOnly) {
         btnFull.outerHTML =
-          `<a class="ghost-link" href="#/settings">Turn on cloud mode for readings</a>`;
+          `<a class="ghost-link" href="#/settings">Allow online readings</a>`;
         return;
       }
       if (current) {
@@ -659,7 +655,6 @@ export function mountChartView(root: HTMLElement): void {
     detail.classList.remove("hidden");
     fullPanel.classList.remove("hidden");
     fullText.textContent = "";
-    fullBadge.innerHTML = "";
     buildHouseMenu(computed);
     redraw();
     loadFullReading(computed);
@@ -672,7 +667,7 @@ export function mountChartView(root: HTMLElement): void {
     if (!saved) {
       gate.innerHTML =
         `<section class="panel"><p>Finish the <a href="#/interview">interview</a> ` +
-        `first — your wheel casts from the birth data saved there.</p></section>`;
+        `first — your chart is based on the birth details you enter there.</p></section>`;
       return;
     }
     cast(

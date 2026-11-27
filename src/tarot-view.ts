@@ -53,9 +53,8 @@ export function mountTarotView(root: HTMLElement): void {
   <header class="masthead slim">
     <p class="eyebrow">Past · Present · Future</p>
     <h1>Tarot</h1>
-    <p class="lede">A seeded daily draw from the 78. Tap each card to
-    reveal it — with cloud mode on, the reading writes itself once
-    all three are up.</p>
+    <p class="lede">A daily draw from the 78. Tap each card to
+    reveal it — once all three are up, your reading appears.</p>
   </header>
 
   <section class="panel" aria-label="Draw">
@@ -69,7 +68,7 @@ export function mountTarotView(root: HTMLElement): void {
   </section>
 
   <section class="panel hidden" id="tarot-reading" aria-label="Interpretation">
-    <h2>Reading <span id="tarot-badge"></span></h2>
+    <h2>Reading</h2>
     <div class="reading" id="tarot-text"></div>
   </section>
   `;
@@ -80,7 +79,6 @@ export function mountTarotView(root: HTMLElement): void {
   const interpretRow = root.querySelector("#interpret-row")!;
   const errBox = root.querySelector("#tarot-error")!;
   const readingPanel = root.querySelector("#tarot-reading")!;
-  const tarotBadge = root.querySelector("#tarot-badge")!;
   const tarotText = root.querySelector("#tarot-text")!;
 
   // Restore: when today's spread was already dealt, it comes back
@@ -194,7 +192,7 @@ export function mountTarotView(root: HTMLElement): void {
             if (!root.isConnected) return;
             if (prefs.localOnly) {
               interpretRow.innerHTML =
-                `<a class="ghost-link" href="#/settings">Turn on cloud mode for readings</a>`;
+                `<a class="ghost-link" href="#/settings">Turn on readings in Settings</a>`;
               interpretRow.classList.remove("hidden");
             } else {
               void interpret();
@@ -282,7 +280,7 @@ export function mountTarotView(root: HTMLElement): void {
   async function interpret(): Promise<void> {
     if (busy || cards.length !== 3) return;
     if (!isFirebaseConfigured()) {
-      errBox.textContent = "Link Firebase to enable readings (see Settings).";
+      errBox.textContent = "Readings aren't available right now — check Settings.";
       return;
     }
     busy = true;
@@ -303,19 +301,18 @@ export function mountTarotView(root: HTMLElement): void {
         birth,
         screen: approved ?? "",
       });
-      tarotBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
       tarotText.textContent = cleanGeneratedText(reading.text);
       // The displayed text is what restores — never regenerated.
       storedReading = {
         text: cleanGeneratedText(reading.text),
-        model: reading.model,
+        model: "cloud",
       };
       persistSpread();
       await saveReading({
         type: "tarot",
         title: `Tarot ${todayISO()}: ${cards.map((c) => cardDisplayName(c)).join(" · ")}`,
         text: reading.text,
-        model: reading.model,
+        model: "cloud",
         inferenceSource: reading.inferenceSource,
         meta: {
           cards: tarotCardsMeta(cards),
@@ -347,7 +344,6 @@ export function mountTarotView(root: HTMLElement): void {
     errBox.textContent = "";
     renderSpread();
     if (storedReading) {
-      tarotBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
       tarotText.textContent = storedReading.text;
       readingPanel.classList.remove("hidden");
     } else if (revealed.size === cards.length && cards.length === 3) {
@@ -355,7 +351,7 @@ export function mountTarotView(root: HTMLElement): void {
         if (!root.isConnected) return;
         if (prefs.localOnly) {
           interpretRow.innerHTML =
-            `<a class="ghost-link" href="#/settings">Turn on cloud mode for readings</a>`;
+            `<a class="ghost-link" href="#/settings">Turn on readings in Settings</a>`;
           interpretRow.classList.remove("hidden");
         } else if (!restoreFired) {
           // Once per mount: the flag plus interpret()'s busy guard

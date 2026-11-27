@@ -8,7 +8,7 @@
  */
 import { showStageAnimated, showStageStill } from "./brassmaster-stage";
 import { cleanGeneratedText } from "./clean-text";
-import { assertNoLeaks, FLASH_MODEL, friendlyCloudError } from "./cloud";
+import { assertNoLeaks, friendlyCloudError } from "./cloud";
 
 import { isFirebaseConfigured } from "./firebase";
 import { askNano, askNanoStrict } from "./nano-chat";
@@ -112,8 +112,8 @@ export function mountOuijaView(root: HTMLElement): void {
       ? "The mist knows · the Brassmaster reveals"
       : "The board knows · the Brassmaster spells";
   const ledeTail = isBrassmaster
-    ? "The Brassmaster answers himself, in his own voice — a few full sentences, face to face."
-    : `The on-device model answers in a single short phrase — then ${
+    ? "Ask one question. The Brassmaster answers himself, in his own voice — a few full sentences, face to face."
+    : `Ask one question, and the answer appears in a single short phrase — ${
       isCrystal
         ? "the mists part and the crystal ball shows it."
         : "the planchette moves itself to spell it."
@@ -128,7 +128,7 @@ export function mountOuijaView(root: HTMLElement): void {
   <header class="masthead slim">
     <p class="eyebrow">${eyebrow}</p>
     <h1>Oracle</h1>
-    <p class="lede">Ask one question. ${ledeTail}</p>
+    <p class="lede">${ledeTail}</p>
   </header>
 
   <section class="panel" aria-label="Oracle">
@@ -165,7 +165,6 @@ export function mountOuijaView(root: HTMLElement): void {
     </div>
     <p class="brassmaster-speech" id="spelled" aria-live="polite"></p>
     <div id="tts-slot"></div>
-    <p class="source-line"><span id="ouija-badge"></span></p>
   </section>
   `
       : isCrystal
@@ -182,7 +181,6 @@ export function mountOuijaView(root: HTMLElement): void {
         <div class="crystal-base" aria-hidden="true"></div>
       </div>
     </div>
-    <p class="source-line"><span id="ouija-badge"></span></p>
   </section>
   `
       : `
@@ -197,7 +195,6 @@ export function mountOuijaView(root: HTMLElement): void {
       <div class="planchette hidden" id="planchette" aria-hidden="true"></div>
     </div>
     <p class="spelled" id="spelled" aria-live="polite"></p>
-    <p class="source-line"><span id="ouija-badge"></span></p>
   </section>
   `
   }
@@ -230,7 +227,6 @@ export function mountOuijaView(root: HTMLElement): void {
   const input = root.querySelector<HTMLInputElement>("#o-question")!;
   const errBox = root.querySelector("#ouija-error")!;
   const spelled = root.querySelector<HTMLElement>("#spelled")!;
-  const ouijaBadge = root.querySelector("#ouija-badge")!;
 
   const board = root.querySelector("#board");
   const planchette = root.querySelector<HTMLElement>("#planchette");
@@ -481,7 +477,7 @@ export function mountOuijaView(root: HTMLElement): void {
       return;
     }
     if (!isFirebaseConfigured()) {
-      errBox.textContent = "Link Firebase to enable readings (see Settings).";
+      errBox.textContent = "Readings aren't available right now — check Settings.";
       return;
     }
     busy = true;
@@ -494,7 +490,6 @@ export function mountOuijaView(root: HTMLElement): void {
       highlightWeights = [];
     }
     errBox.textContent = "";
-    ouijaBadge.innerHTML = "";
     spelled.textContent = isBrassmaster
       ? "The Brassmaster clears his throat…"
       : isCrystal
@@ -530,9 +525,9 @@ export function mountOuijaView(root: HTMLElement): void {
             : "The board stayed silent — ask again.");
         await saveReading({
           type: "ouija",
-          title: `${isBrassmaster ? "Brassmaster" : "Ouija"}: ${question.slice(0, 80)}`,
+          title: `${isBrassmaster ? "Brassmaster" : "Oracle"}: ${question.slice(0, 80)}`,
           text: `${question}\n→ ${answer}`,
-          model: onDevice ? "on-device" : FLASH_MODEL,
+          model: onDevice ? "on-device" : "cloud",
           inferenceSource: reply.inferenceSource,
           meta: {},
         });
@@ -541,9 +536,6 @@ export function mountOuijaView(root: HTMLElement): void {
         // departed plate (routes share one #view, so the token alone
         // cannot prove this mount is still up).
         if (token !== runToken || !spelled.isConnected) return;
-        ouijaBadge.innerHTML = onDevice
-          ? `<span class="badge badge--on-device sm">ON_DEVICE</span>`
-          : `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
         if (isBrassmaster) {
           // The Brassmaster reads his answer aloud through the shared
           // voice path (mute pref respected inside). Fire-and-forget:
@@ -565,7 +557,13 @@ export function mountOuijaView(root: HTMLElement): void {
         else await spell(answer, token);
       } catch (err) {
         if (token === runToken) {
-          errBox.textContent = friendlyCloudError(err);
+          // The empty-answer notes below are already plain user copy —
+          // they bypass the error translator, which only handles
+          // service failures.
+          const msg = err instanceof Error ? err.message : String(err);
+          errBox.textContent = /ask again\.$/.test(msg)
+            ? msg
+            : friendlyCloudError(err);
         }
       } finally {
         if (token === runToken) busy = false;

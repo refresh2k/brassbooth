@@ -225,7 +225,7 @@ export function mountInterviewView(
 ): void {
   root.innerHTML = `
   <header class="masthead slim">
-    <p class="eyebrow">On-device intake · the Brassmaster hosts</p>
+    <p class="eyebrow">Private intake · the Brassmaster hosts</p>
     <h1>Interview</h1>
     <p class="lede">Step right up — one question at a time. Birth facts
     stay on this device.</p>
@@ -268,8 +268,8 @@ export function mountInterviewView(
 
   function updateToggleNote(): void {
     toggleNote.textContent = localOnly
-      ? "On: on-device only — background replies need Gemini Nano on this device."
-      : "Off: background replies prefer on-device, cloud fallback when Nano is missing.";
+      ? "On: replies are written privately on this device."
+      : "Off: replies are written on this device when possible, otherwise securely online.";
   }
 
   toggle.addEventListener("change", () => {
@@ -369,7 +369,7 @@ export function mountInterviewView(
         <p class="hint">Interview complete — the booth is ready for you.</p>
         <div class="row">
           <button type="button" class="gold" id="btn-enter">Enter the booth →</button>
-          <button type="button" class="ghost" id="btn-summary">Review your cloud summary</button>
+          <button type="button" class="ghost" id="btn-summary">Review your summary</button>
         </div>`;
       ask.querySelector("#btn-enter")!.addEventListener("click", () => {
         if (opts.onComplete) opts.onComplete();
@@ -850,7 +850,7 @@ export function mountInterviewView(
       // Local acknowledgment only — birth facts are never sent anywhere.
       await record(
         "reply",
-        "Noted — kept on this device.",
+        "Noted.",
         undefined,
         "birth-moment",
       );
@@ -875,7 +875,7 @@ export function mountInterviewView(
       );
       await record(
         "reply",
-        "The cards are noted — kept on this device.",
+        "The cards are noted.",
         undefined,
         "tarot",
       );
@@ -897,7 +897,7 @@ export function mountInterviewView(
       const chips = ask.querySelector("#ask-chips")!;
       chips.replaceChildren();
       if (hits.length === 0) {
-        askError("No matching place — add custom coordinates on the Chart screen.");
+        askError("No matching place — try another spelling, or pick a nearby city.");
         return;
       }
       // An exact 5-digit ZIP is unambiguous — confirm it and move on
@@ -951,7 +951,7 @@ export function mountInterviewView(
       );
       await record(
         "reply",
-        "Birth data saved on this device.",
+        "Birth details saved.",
         undefined,
         "birth-place",
       );
@@ -1020,7 +1020,7 @@ export function mountInterviewView(
     }));
     renderThread(turns);
     if (!isFirebaseConfigured()) {
-      ask.innerHTML = `<p class="hint">Link Firebase to enable replies (see Settings).</p>`;
+      ask.innerHTML = `<p class="hint">Replies aren't available right now — check Settings.</p>`;
       return;
     }
     renderAsk();

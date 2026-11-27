@@ -87,7 +87,7 @@ describe("remedy art wiring in views", () => {
     expect(RUNES_SRC).toContain('from "./remedy-art"');
     expect(RUNES_SRC).toContain('"rune-crystal-img"');
     expect(RUNES_SRC).toContain(
-      "host.append(glyph, name, crystalImg, meaning, use, note)",
+      "host.append(glyph, name, crystalImg, meaning, use)",
     );
   });
 

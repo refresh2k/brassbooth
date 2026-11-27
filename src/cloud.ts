@@ -3,12 +3,15 @@
  *
  * Every prompt is leak-scanned against the stored birth data BEFORE
  * any SDK call: only the approved summary, computed positions, and
- * card names may travel. All calls are ONLY_IN_CLOUD with an
- * IN_CLOUD badge on the result.
+ * card names may travel. All calls are ONLY_IN_CLOUD.
  */
 import { InferenceMode, getGenerativeModel } from "firebase/ai";
 import { cleanGeneratedText } from "./clean-text";
 import { getFirebase } from "./firebase";
+import {
+  CloudFallbackBlockedError,
+  DeviceUnavailableError,
+} from "./nano";
 import { getPrefs, type BirthData } from "./store";
 import { findLeaks } from "./summary";
 
@@ -30,7 +33,8 @@ export interface CloudReading {
 export class StrictModeError extends Error {
   constructor() {
     super(
-      "Strict mode is on — turn off “Keep everything on this device” for cloud readings.",
+      "Cloud mode is off, so this reading can't be created in the cloud. " +
+        "Turn cloud mode on in Settings to continue.",
     );
   }
 }
@@ -39,9 +43,19 @@ export class StrictModeError extends Error {
  * Human-readable cloud errors. Quota exhaustion becomes a plain
  * sentence with the reset wait; timeouts and fetch/network failures
  * become plain sentences too. Raw SDK URLs and "(AI/...)" strings
- * never reach the UI; anything else passes through.
+ * never reach the UI: anything unrecognised becomes one fixed
+ * sentence and the raw message goes to the log. Only errors whose
+ * messages are already fixed user-safe copy pass through.
  */
 export function friendlyCloudError(err: unknown): string {
+  if (
+    err instanceof StrictModeError ||
+    err instanceof LeakyInputError ||
+    err instanceof DeviceUnavailableError ||
+    err instanceof CloudFallbackBlockedError
+  ) {
+    return err.message;
+  }
   const msg = err instanceof Error ? err.message : String(err);
   if (/429|quota|QuotaFailure|RESOURCE_EXHAUSTED/i.test(msg)) {
     const hours = msg.match(/retry in (\d+)h(\d+)m/i);
@@ -49,8 +63,8 @@ export function friendlyCloudError(err: unknown): string {
       ? `about ${hours[1]}h${hours[2] === "00" ? "" : hours[2] + "m"}`
       : "a few hours";
     return (
-      `Free daily quota spent — resets in ${wait}. ` +
-      "On-device features (interview, summary, reflection, palm, chart, calendar) keep working."
+      `You've used today's free readings — more will be available in ${wait}. ` +
+      "Your interview, summary, diary, palm reading and calendar still work."
     );
   }
   if (err instanceof CloudTimeoutError || /\btimed?\s?out\b/i.test(msg)) {
@@ -63,7 +77,8 @@ export function friendlyCloudError(err: unknown): string {
   ) {
     return "Couldn't reach the reading service — check your connection and try again.";
   }
-  return msg;
+  console.warn("[brass-booth] cloud error:", msg);
+  return "Something went wrong creating this reading — check your connection and try again.";
 }
 
 /** Refuse cloud work when strict mode is on. Zero requests sent. */
@@ -76,8 +91,9 @@ export class LeakyInputError extends Error {
   leaks: string[];
   constructor(leaks: string[]) {
     super(
-      `Cloud input blocked: possible identifiers (${leaks.join(", ")}). ` +
-        "Edit the approved summary first.",
+      "Something in your summary looks like personal details, so this reading " +
+        "was stopped before anything was sent. Check your summary in the Summary " +
+        "tab and try again.",
     );
     this.leaks = leaks;
   }
@@ -188,8 +204,8 @@ export async function cloudGenerate(
 
 /**
  * Full chart reading: Pro when the project allows it, Flash otherwise.
- * Pro needs Blaze billing; Spark projects fall back openly and the UI
- * says which model wrote the reading. ANY Pro failure falls back —
+ * Pro needs Blaze billing; Spark projects fall back openly.
+ * ANY Pro failure falls back —
  * billing/access, fetch/network, timeout, or anything else the SDK
  * throws — because Flash is the known-good path. If the Flash attempt
  * also fails, ITS error surfaces. The leak screen runs first and is

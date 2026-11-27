@@ -124,11 +124,11 @@ export function ttsStatusMessage(result: SpeakResult): string {
     case "skipped":
       return "";
     case "unavailable":
-      return "Voice unavailable — text reading unaffected.";
+      return "The voice isn't available right now — you can still read everything.";
     case "blocked":
-      return "Tap the voice button to hear the Brassmaster.";
+      return "Tap Listen to hear the Brassmaster.";
     case "failed":
-      return "Voice failed — text reading unaffected.";
+      return "The voice didn't load — you can still read everything.";
   }
 }
 

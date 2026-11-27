@@ -36,10 +36,10 @@ function downscale(file: File): Promise<{ mimeType: string; data: string }> {
 export function mountPalmView(root: HTMLElement): void {
   root.innerHTML = `
   <header class="masthead slim">
-    <p class="eyebrow">On-device only · photo never leaves</p>
+    <p class="eyebrow">Private · photo never leaves</p>
     <h1>Palm</h1>
-    <p class="lede">Show the Brassmaster your palm. The photo is read
-    on this device and never stored anywhere.</p>
+    <p class="lede">Show the Brassmaster your palm. Your photo is
+    never stored or sent anywhere.</p>
   </header>
 
   <section class="panel" aria-label="Palm photo">
@@ -54,7 +54,7 @@ export function mountPalmView(root: HTMLElement): void {
   </section>
 
   <section class="panel hidden" id="palm-result" aria-label="Palm fortune">
-    <h2>Fortune <span class="badge badge--on-device sm">ON_DEVICE</span></h2>
+    <h2>Fortune</h2>
     <div class="reading" id="palm-text"></div>
   </section>
   `;
@@ -123,9 +123,13 @@ export function mountPalmView(root: HTMLElement): void {
       })
       .catch((err: unknown) => {
         text.textContent = "";
-        errBox.textContent = isDeviceUnavailable(err)
-          ? "On-device model unavailable — palm reading needs Nano on this device, and your photo will never be sent to the cloud instead."
-          : `Reading failed: ${String(err)}`;
+        if (isDeviceUnavailable(err)) {
+          errBox.textContent =
+            "Palm reading isn't available on this phone right now — please try again later. Your photo was never sent anywhere.";
+        } else {
+          console.warn("[brass-booth] palm reading failed:", err);
+          errBox.textContent = "Reading failed — please try again.";
+        }
       })
       .finally(() => {
         busy = false;

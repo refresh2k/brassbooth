@@ -77,7 +77,7 @@ describe("booth style selector dropdown", () => {
 
   it("keeps the Booth style heading and paragraph", () => {
     expect(SETTINGS_VIEW).toContain("Booth style");
-    expect(SETTINGS_VIEW).toContain("Three whole-page styles, same layout.");
+    expect(SETTINGS_VIEW).toContain("Three looks for the whole booth — same layout, different colors.");
   });
 
   it("refreshes the bottom Style row on a live switch, no stale style", () => {

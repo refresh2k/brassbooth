@@ -62,9 +62,8 @@ export function getFirebase(): FirebaseHandles {
 
   const config = readConfig();
   if (!config) {
-    throw new Error(
-      "Firebase is not configured. Copy .env.example to .env and fill in VITE_FIREBASE_* from the Firebase console.",
-    );
+    // Setup instructions stay in comments/dev docs — see .env.example.
+    throw new Error("The cloud service isn't set up on this device.");
   }
 
   const app = initializeApp(config);

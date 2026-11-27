@@ -37,7 +37,7 @@ function readingDate(r: Reading): string {
 export function mountTodayView(root: HTMLElement): void {
   root.innerHTML = `
   <header class="masthead slim">
-    <p class="eyebrow">Daily horoscope · cloud-written</p>
+    <p class="eyebrow">Daily horoscope</p>
     <h1>Today</h1>
     <p class="lede ephemeris-readout" id="transit-lede">Computing today's sky…</p>
   </header>
@@ -46,7 +46,6 @@ export function mountTodayView(root: HTMLElement): void {
 
   <section class="panel hidden" id="today-main" aria-label="Daily horoscope">
     <h2 id="today-title">Horoscope</h2>
-    <p><span id="today-badge"></span></p>
     <div class="reading" id="today-text"></div>
     <div id="tts-slot"></div>
     <p class="day-draw" id="today-draw"></p>
@@ -68,7 +67,6 @@ export function mountTodayView(root: HTMLElement): void {
   const main = root.querySelector("#today-main")!;
   const lede = root.querySelector("#transit-lede")!;
   const title = root.querySelector("#today-title")!;
-  const badge = root.querySelector("#today-badge")!;
   const text = root.querySelector<HTMLElement>("#today-text")!;
   const drawLine = root.querySelector("#today-draw")!;
   const pickLine = root.querySelector("#today-pick")!;
@@ -94,7 +92,7 @@ export function mountTodayView(root: HTMLElement): void {
 
   const transit = computeTransits(new Date());
   lede.textContent =
-    `☽ ${(transit.moonIllumination * 100).toFixed(0)}% lit · ` +
+    `☽ ${(transit.moonIllumination * 100).toFixed(0)}% illuminated · ` +
     transitNote(transit);
 
   let busy = false;
@@ -107,7 +105,6 @@ export function mountTodayView(root: HTMLElement): void {
     // tab, and the Oracle stage would animate for it.
     if (!text.isConnected) return;
     title.textContent = `Horoscope · ${readingDate(r)}`;
-    badge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
     const clean = cleanGeneratedText(r.text);
     highlightWeights = sentenceWeights(renderSpokenSentences(text, clean));
     // Rune-pouch tie-in: today's cast rides under the reading.
@@ -147,7 +144,7 @@ export function mountTodayView(root: HTMLElement): void {
       const view = document.createElement("button");
       view.type = "button";
       view.className = "ghost";
-      view.textContent = "Show above";
+      view.textContent = "Read this one";
       view.addEventListener("click", () => showReading(r));
       body.append(full, view);
       head.addEventListener("click", () => {
@@ -173,7 +170,9 @@ export function mountTodayView(root: HTMLElement): void {
         getPrefs(),
       ]);
       if (!summary || summary.status !== "approved") {
-        throw new Error("Approve your summary first.");
+        errBox.textContent = "Approve your summary first.";
+        text.textContent = "";
+        return;
       }
       const cast = getDayDraw(todayISO());
       const input = buildHoroscopeInput(
@@ -192,7 +191,7 @@ export function mountTodayView(root: HTMLElement): void {
         type: "horoscope",
         title: `Horoscope ${todayISO()}`,
         text: reading.text,
-        model: reading.model,
+        model: "cloud",
         inferenceSource: reading.inferenceSource,
         meta: {
           moon: transit.moonPhaseName,
@@ -219,7 +218,7 @@ export function mountTodayView(root: HTMLElement): void {
 
   void (async () => {
     if (!isFirebaseConfigured()) {
-      gate.innerHTML = `<section class="panel"><p>Link Firebase to enable readings (see Settings).</p></section>`;
+      gate.innerHTML = `<section class="panel"><p>Readings aren't available right now — check Settings.</p></section>`;
       return;
     }
     const [summary, prefs] = await Promise.all([getSummary(), getPrefs()]);
@@ -238,7 +237,7 @@ export function mountTodayView(root: HTMLElement): void {
       btnRow.classList.add("hidden");
     } else {
       btnRow.innerHTML =
-        `<a class="ghost-link" href="#/settings">Turn on cloud mode for readings</a>`;
+        `<a class="ghost-link" href="#/settings">Allow online readings</a>`;
     }
     try {
       const history = await listReadings("horoscope");
@@ -247,7 +246,8 @@ export function mountTodayView(root: HTMLElement): void {
       else if (cloudOn) void generate();
       renderHistory(history);
     } catch (err) {
-      errBox.textContent = `History unavailable: ${String(err)}`;
+      console.warn("[brass-booth] reading history unavailable:", err);
+      errBox.textContent = "Past readings aren't available right now.";
     }
   })();
 }

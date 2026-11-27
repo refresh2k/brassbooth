@@ -50,7 +50,7 @@ function daysIn(year: number, month: number): number {
 
 export function parseDialMoment(s: string, maxYear: number): DialValue {
   const m = s.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{1,2})$/);
-  if (!m) throw new Error("Use MM/DD/YYYY HH:MM (24-hour).");
+  if (!m) throw new Error("Type your date and time of birth as MM/DD/YYYY HH:MM.");
   const month = Number(m[1]);
   const day = Number(m[2]);
   const year = Number(m[3]);
@@ -59,13 +59,13 @@ export function parseDialMoment(s: string, maxYear: number): DialValue {
   if (year < MIN_YEAR || year > maxYear) {
     throw new Error(`Year must be ${MIN_YEAR}–${maxYear}.`);
   }
-  if (month < 1 || month > 12) throw new Error("Month must be 01–12.");
+  if (month < 1 || month > 12) throw new Error("Month must be between 01 and 12.");
   const max = daysIn(year, month);
   if (day < 1 || day > max) {
     throw new Error(`${MONTHS[month - 1]} ${year} has ${max} days.`);
   }
-  if (hour < 0 || hour > 23) throw new Error("Hour must be 00–23.");
-  if (minute < 0 || minute > 59) throw new Error("Minute must be 00–59.");
+  if (hour < 0 || hour > 23) throw new Error("Hour must be between 00 and 23.");
+  if (minute < 0 || minute > 59) throw new Error("Minute must be between 00 and 59.");
   return { year, month, day, hour, minute };
 }
 
@@ -177,7 +177,7 @@ export function mountStargateDial(
 
   function refreshReadout(): void {
     dateSpan.textContent =
-      `${value.year}-${pad(value.month)}-${pad(value.day)}`;
+      `${pad(value.month)}/${pad(value.day)}/${value.year}`;
     timeSpan.textContent = `${pad(value.hour)}:${pad(value.minute)}`;
   }
 
@@ -442,7 +442,7 @@ export function mountStargateDial(
   typeWrap.className = "dial-type hidden";
   typeWrap.innerHTML = `
     <input class="dial-input" inputmode="numeric" placeholder="MM/DD/YYYY HH:MM"
-      aria-label="Type birth moment as MM/DD/YYYY HH:MM" maxlength="16" />
+      aria-label="Type your date and time of birth as MM/DD/YYYY HH:MM" maxlength="16" />
     <p class="dial-type-error" role="alert"></p>
   `;
   const typeInput = typeWrap.querySelector<HTMLInputElement>(".dial-input")!;
@@ -593,8 +593,8 @@ function mountTouchDial(
     { key: "month", cap: "Month", label: "Month", count: () => 12, format: (i) => MONTHS[i], toIndex: (v) => v - 1, toValue: (i) => i + 1 },
     { key: "day", cap: "Day", label: "Day", count: () => daysIn(value.year, value.month), format: (i) => String(i + 1), toIndex: (v) => v - 1, toValue: (i) => i + 1 },
     { key: "year", cap: "Year", label: "Year", count: () => maxYear - MIN_YEAR + 1, format: (i) => String(MIN_YEAR + i), toIndex: (v) => v - MIN_YEAR, toValue: (i) => MIN_YEAR + i },
-    { key: "hour", cap: "Hour", label: "Hour, 24-hour", count: () => 24, format: (i) => pad(i), toIndex: (v) => v, toValue: (i) => i },
-    { key: "minute", cap: "Min", label: "Minute", count: () => 60, format: (i) => pad(i), toIndex: (v) => v, toValue: (i) => i },
+    { key: "hour", cap: "Hour", label: "Hour", count: () => 24, format: (i) => pad(i), toIndex: (v) => v, toValue: (i) => i },
+    { key: "minute", cap: "Minute", label: "Minute", count: () => 60, format: (i) => pad(i), toIndex: (v) => v, toValue: (i) => i },
   ];
 
   const wrap = document.createElement("div");
@@ -616,7 +616,7 @@ function mountTouchDial(
   function paint(): void {
     readout.replaceChildren();
     const d = document.createElement("div");
-    d.textContent = `${value.year}-${pad(value.month)}-${pad(value.day)}`;
+    d.textContent = `${pad(value.month)}/${pad(value.day)}/${value.year}`;
     const t = document.createElement("div");
     t.className = "dim";
     t.textContent = `${pad(value.hour)}:${pad(value.minute)}`;

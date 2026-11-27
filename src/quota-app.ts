@@ -68,17 +68,16 @@ let cached: QuotaHandles | null = null;
  * first and degrade gracefully (TTS never blocks a reading). A
  * missing App Check site key, or a non-DOM caller (Node, tests)
  * where reCAPTCHA cannot run, never throws either: the handle comes
- * back with `appCheck: null` and TTS degrades to its "Voice failed"
- * note if the backend rejects the call.
+ * back with `appCheck: null` and TTS degrades to its voice note
+ * if the backend rejects the call.
  */
 export function getQuotaAI(): QuotaHandles {
   if (cached) return cached;
 
   const config = readLiveConfig();
   if (!config) {
-    throw new Error(
-      "Brassmaster TTS is not configured. Fill in VITE_FIREBASE_* from the Firebase console (see TTS-POINTBACK.md).",
-    );
+    // Setup instructions stay in comments/dev docs — see TTS-POINTBACK.md.
+    throw new Error("The voice service isn't set up.");
   }
 
   // Named instance: the default app (local-sky-horoscope) is owned

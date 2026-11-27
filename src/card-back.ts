@@ -81,7 +81,7 @@ export async function generateCardBackImage(
     p.inlineData?.mimeType.startsWith("image/"),
   );
   if (!image?.inlineData) {
-    throw new Error("The model returned no image — try again.");
+    throw new Error("That design didn't come out — try again with different words.");
   }
   return `data:${image.inlineData.mimeType};base64,${image.inlineData.data}`;
 }
@@ -96,7 +96,7 @@ export function friendlyCardBackError(err: unknown): string {
   if (/offline/i.test(msg)) return msg;
   if (/429|quota|QuotaFailure|RESOURCE_EXHAUSTED/i.test(msg)) {
     return (
-      "Free generation quota spent — try again after it resets. " +
+      "You've reached the limit for card-back designs for now — try again later. " +
       "Your current card back is unchanged."
     );
   }

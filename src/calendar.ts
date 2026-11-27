@@ -88,11 +88,11 @@ export function daySuggestion(day: DaySky): string {
   );
   if (hard && hard.orb <= 1.5) {
     return (
-      `Friction to work with, not against — ${hard.a.name} ` +
+      `A tense day — work with it, not against it — ${hard.a.name} ` +
       `${hard.aspect.name.toLowerCase()} ${hard.b.name}.`
     );
   }
-  return "A steady-routine day — the sky keeps its own counsel.";
+  return "A quiet, steady day — nothing pressing in the sky.";
 }
 
 export type MonthWeek = (string | null)[];

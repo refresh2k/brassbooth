@@ -19,7 +19,7 @@ export const THEMES: ThemeMeta[] = [
   {
     id: "brassworks",
     name: "Brassworks",
-    blurb: "The grimoire booth, brass and oxblood.",
+    blurb: "Dark brass and deep red.",
   },
   {
     id: "witchy",

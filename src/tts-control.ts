@@ -49,7 +49,7 @@ export function mountTtsControl(
 ): TtsControlHandle {
   container.innerHTML = `
     <div class="tts-control">
-      <button type="button" class="ghost tts-toggle" data-tts-state="idle">🔊 Voice on</button>
+      <button type="button" class="ghost tts-toggle" data-tts-state="idle">Mute voice</button>
       <p class="tts-note" role="status"></p>
     </div>`;
   const btn = container.querySelector<HTMLButtonElement>(".tts-toggle")!;
@@ -63,16 +63,16 @@ export function mountTtsControl(
     const prefs = await getPrefs().catch(() => ({ ttsMuted: false }));
     const muted = prefs.ttsMuted === true;
     if (needsGesture && !muted) {
-      btn.textContent = "▶ Listen";
+      btn.textContent = "Listen";
       btn.dataset.ttsState = "blocked";
     } else if (muted) {
-      btn.textContent = "🔇 Voice off";
+      btn.textContent = "Unmute voice";
       btn.dataset.ttsState = "muted";
     } else if (isSpeaking()) {
-      btn.textContent = "⏹ Stop";
+      btn.textContent = "Stop";
       btn.dataset.ttsState = "playing";
     } else {
-      btn.textContent = "🔊 Voice on";
+      btn.textContent = "Mute voice";
       btn.dataset.ttsState = "idle";
     }
   }

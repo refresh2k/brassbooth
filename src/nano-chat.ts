@@ -3,7 +3,8 @@
  *
  * Every call here routes through the SDK — Chrome's built-in model when
  * present, cloud fallback otherwise. The response's `inferenceSource`
- * drives the ON_DEVICE / IN_CLOUD badges. No direct model calls.
+ * is recorded on saved readings; nothing user-facing names the tier.
+ * No direct model calls.
  */
 
 import {
@@ -12,22 +13,18 @@ import {
   type GenerativeModel,
   type Part,
 } from "firebase/ai";
-import { CLOUD_TEST_MODEL } from "./ai-test";
+import { FLASH_MODEL } from "./cloud";
 import { getFirebase } from "./firebase";
-import { checkNanoAvailability } from "./nano";
+import {
+  checkNanoAvailability,
+  CloudFallbackBlockedError,
+  DeviceUnavailableError,
+} from "./nano";
 
 export interface NanoReply {
   text: string;
   inferenceSource: string;
 }
-
-export class DeviceUnavailableError extends Error {}
-export class CloudFallbackBlockedError extends Error {}
-
-/** Fixed, data-free prompt for the on-device test call. */
-export const ONDEVICE_TEST_PROMPT =
-  "Reply with exactly this sentence and nothing else: " +
-  "'Nano is live on this device.'";
 
 const models = new Map<string, GenerativeModel>();
 
@@ -40,7 +37,7 @@ function modelFor(localOnly: boolean): GenerativeModel {
     ? getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE })
     : getGenerativeModel(ai, {
         mode: InferenceMode.PREFER_ON_DEVICE,
-        inCloudParams: { model: CLOUD_TEST_MODEL },
+        inCloudParams: { model: FLASH_MODEL },
       });
   models.set(key, model);
   return model;
@@ -96,9 +93,12 @@ export async function askNanoStrictParts(
 ): Promise<NanoReply> {
   const availability = await checkNanoAvailability();
   if (availability.status !== "available") {
-    throw new DeviceUnavailableError(
-      `On-device model ${availability.status}: ${availability.detail}`,
+    console.warn(
+      "[brass-booth] on-device model unavailable:",
+      availability.status,
+      availability.detail,
     );
+    throw new DeviceUnavailableError(availability.status, availability.detail);
   }
   const result = await modelFor(true).generateContent(parts);
   const reply: NanoReply = {
@@ -106,9 +106,11 @@ export async function askNanoStrictParts(
     inferenceSource: result.response.inferenceSource ?? "unknown",
   };
   if (reply.inferenceSource !== "on_device") {
-    throw new CloudFallbackBlockedError(
-      `Strict mode blocked a cloud fallback (source: ${reply.inferenceSource}).`,
+    console.warn(
+      "[brass-booth] strict call answered from the cloud; refusing:",
+      reply.inferenceSource,
     );
+    throw new CloudFallbackBlockedError(reply.inferenceSource);
   }
   return reply;
 }

@@ -18,9 +18,9 @@ describe("decks", () => {
 
   it("carries the picker blurbs", () => {
     expect(Object.fromEntries(DECKS.map((d) => [d.id, d.blurb]))).toEqual({
-      "rider-waite": "Public-domain 1909 art.",
-      brassworks: "Custom Firefly deck - dark navy and gold.",
-      burlesque: "Custom Firefly deck - burlesque.",
+      "rider-waite": "Classic 1909 artwork.",
+      brassworks: "Dark navy and gold.",
+      burlesque: "Bold, theatrical, deep red and black.",
     });
   });
 

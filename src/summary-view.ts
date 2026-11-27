@@ -4,7 +4,6 @@
  * approved explicitly. Nothing is sent anywhere in step 3.
  */
 import { isFirebaseConfigured } from "./firebase";
-import { friendlyCloudError } from "./cloud";
 import { askNano, askNanoStrict, isDeviceUnavailable } from "./nano-chat";
 import {
   getBirthData,
@@ -30,8 +29,8 @@ export function mountSummaryView(
   <header class="masthead slim">
     <p class="eyebrow">Your review · nothing sent yet</p>
     <h1>Your Summary</h1>
-    <p class="lede">The left panel stays on this device. The right panel is
-    exactly what the cloud will see — after you approve it.</p>
+    <p class="lede">Nothing has been sent yet. Review the summary
+    below and approve it before anything is shared.</p>
   </header>
 
   <div id="summary-empty"></div>
@@ -43,7 +42,7 @@ export function mountSummaryView(
         <ul id="scrubbed-list"></ul>
       </div>
       <div class="diff-side payload">
-        <h2>Cloud payload <span id="payload-badge"></span></h2>
+        <h2>Your summary</h2>
         <textarea id="summary-text" rows="8" aria-label="Profile summary"></textarea>
         <p class="payload-meta"><span id="word-count"></span></p>
         <p class="scrub-note" id="scrub-note"></p>
@@ -58,9 +57,7 @@ export function mountSummaryView(
   </section>
 
   <section class="panel hidden" id="reflection-card" aria-labelledby="h-refl">
-    <h2 id="h-refl">Offline reflection</h2>
-    <p>Strict mode is on: this 2-sentence reflection is written entirely
-    on-device. <span class="badge badge--on-device sm">ON_DEVICE</span></p>
+    <h2 id="h-refl">Today's reflection</h2>
     <div class="row">
       <button type="button" class="gold" id="btn-reflect">Write today's reflection</button>
     </div>
@@ -81,7 +78,6 @@ export function mountSummaryView(
   const text = root.querySelector<HTMLTextAreaElement>("#summary-text")!;
   const wordCount = root.querySelector("#word-count")!;
   const scrubNote = root.querySelector("#scrub-note")!;
-  const payloadBadge = root.querySelector("#payload-badge")!;
   const btnGenerate = root.querySelector<HTMLButtonElement>("#btn-generate")!;
   const btnApprove = root.querySelector<HTMLButtonElement>("#btn-approve")!;
   const errBox = root.querySelector("#summary-error")!;
@@ -95,17 +91,17 @@ export function mountSummaryView(
   let busy = false;
 
   function refreshMeta(): void {
-    wordCount.textContent = `${countWords(text.value)} words (target: under 120)`;
+    wordCount.textContent = `${countWords(text.value)} words`;
     const leaks = findLeaks(text.value, birth);
     if (leaks.length === 0) {
       scrubNote.className = "scrub-note clean";
       scrubNote.textContent =
-        "Zero identifying timestamps, locations, or raw diary inputs included in cloud payload.";
+        "No dates, places, or diary details are included.";
     } else {
       scrubNote.className = "scrub-note warn";
       scrubNote.textContent =
-        `Possible identifiers in the payload: ${leaks.join(", ")}. ` +
-        "Edit the text or regenerate before approving.";
+        `This draft mentions ${leaks.join(", ")}. ` +
+        "Edit it or regenerate it before approving.";
     }
   }
 
@@ -118,7 +114,7 @@ export function mountSummaryView(
     // Loading state lives inside the payload box; the previous text is
     // restored if generation fails.
     const prev = text.value;
-    text.value = "Generating your cloud payload…";
+    text.value = "Writing your summary…";
     text.disabled = true;
     text.setAttribute("aria-busy", "true");
     btnGenerate.disabled = true;
@@ -135,10 +131,6 @@ export function mountSummaryView(
         ? await askNanoStrict(input)
         : await askNano(input, false);
       text.value = reply.text;
-      payloadBadge.innerHTML =
-        reply.inferenceSource === "on_device"
-          ? `<span class="badge badge--on-device sm">ON_DEVICE</span>`
-          : `<span class="badge badge--in-cloud-fallback sm">IN_CLOUD (FALLBACK)</span>`;
       await saveSummary({
         text: reply.text,
         status: "draft",
@@ -149,9 +141,13 @@ export function mountSummaryView(
       refreshMeta();
     } catch (err) {
       text.value = prev;
-      errBox.textContent = isDeviceUnavailable(err)
-        ? "On-device model unavailable — turn off strict mode for cloud fallback, or retry on a Nano device."
-        : `Generation failed: ${friendlyCloudError(err)}`;
+      if (isDeviceUnavailable(err)) {
+        errBox.textContent =
+          "This isn't available on this device right now — try again later.";
+      } else {
+        console.warn("[brass-booth] summary generation failed:", err);
+        errBox.textContent = "Couldn't write your summary — try again.";
+      }
     } finally {
       busy = false;
       btnGenerate.disabled = false;
@@ -177,7 +173,7 @@ export function mountSummaryView(
           updatedAt: Date.now(),
         });
         approvedNote.textContent =
-          "Approved. Your Today, Tarot, and Chart readings will be written from this text. Nothing leaves the device until a reading is written, and then only this approved text goes.";
+          "Approved. Your readings will be based on this summary.";
         updateReflectionCard();
         opts.onApproved?.();
       } finally {
@@ -197,7 +193,7 @@ export function mountSummaryView(
     if (busy) return;
     busy = true;
     btnReflect.disabled = true;
-    reflectionOut.textContent = "Writing on-device…";
+    reflectionOut.textContent = "Writing…";
     void (async () => {
       try {
         const s = await getSummary();
@@ -205,9 +201,14 @@ export function mountSummaryView(
         const reply = await askNanoStrict(reflectionPrompt(s.text));
         reflectionOut.textContent = reply.text;
       } catch (err) {
-        reflectionOut.textContent = isDeviceUnavailable(err)
-          ? "On-device model unavailable on this device."
-          : `Reflection failed: ${String(err)}`;
+        if (isDeviceUnavailable(err)) {
+          reflectionOut.textContent =
+            "This reflection isn't available on this device right now.";
+        } else {
+          console.warn("[brass-booth] reflection failed:", err);
+          reflectionOut.textContent =
+            "Couldn't write the reflection — try again.";
+        }
       } finally {
         busy = false;
         btnReflect.disabled = false;
@@ -239,11 +240,11 @@ export function mountSummaryView(
       items.push(`Birthplace ${birth.placeLabel}`);
     }
     items.push(
-      `${openAnswers.length} raw interview answer${openAnswers.length === 1 ? "" : "s"}`,
+      `${openAnswers.length} interview answer${openAnswers.length === 1 ? "" : "s"}`,
     );
     items.push(
       diaryCount > 0
-        ? `${diaryCount} diary ${diaryCount === 1 ? "entry" : "entries"} (themes only in payload)`
+        ? `${diaryCount} diary ${diaryCount === 1 ? "entry" : "entries"} (themes only)`
         : "Diary entries (none yet — add some on the Diary screen)",
     );
     scrubbedList.innerHTML = items.map(() => `<li></li>`).join("");
@@ -254,11 +255,11 @@ export function mountSummaryView(
       text.value = saved.text;
       if (saved.status === "approved") {
         approvedNote.textContent =
-          "Approved. Your Today, Tarot, and Chart readings will be written from this text. Nothing leaves the device until a reading is written, and then only this approved text goes.";
+          "Approved. Your readings will be based on this summary.";
       }
     }
     if (!isFirebaseConfigured()) {
-      errBox.textContent = "Link Firebase to enable generation (see Settings).";
+      errBox.textContent = "Summary writing isn't available right now — check Settings.";
       btnGenerate.disabled = true;
     }
     refreshMeta();

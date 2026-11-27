@@ -37,9 +37,6 @@ function renderDraw(host: HTMLElement, draw: DayDraw): void {
   const use = document.createElement("p");
   use.className = "rune-crystal-use";
   use.textContent = `Carry ${crystal.name}: ${crystal.howTo}`;
-  const note = document.createElement("p");
-  note.className = "hint";
-  note.textContent = "Cast for today — your daily reading will speak of this draw.";
   // Companion crystal portrait; a missing file self-removes and the
   // result reads exactly as before (see remedy-art.ts). Glyph untouched.
   const crystalImg = remedyImg(
@@ -47,13 +44,13 @@ function renderDraw(host: HTMLElement, draw: DayDraw): void {
     `${crystal.name} specimen`,
     "rune-crystal-img",
   );
-  host.append(glyph, name, crystalImg, meaning, use, note);
+  host.append(glyph, name, crystalImg, meaning, use);
 }
 
 export function mountRunesView(root: HTMLElement): void {
   root.innerHTML = `
   <header class="masthead slim">
-    <p class="eyebrow">Cast the bones · one draw a day</p>
+    <p class="eyebrow">Cast the runes · one draw a day</p>
     <h1>Rune Pouch</h1>
     <p class="lede">Shake the pouch and draw: one rune of the Elder
     Futhark and one companion crystal for the day.</p>

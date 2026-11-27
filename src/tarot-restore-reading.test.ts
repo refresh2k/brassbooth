@@ -110,9 +110,9 @@ describe("restore with a null reading rejoins the fresh-draw flow", () => {
     const restoring = TAROT_VIEW.slice(TAROT_VIEW.indexOf("if (restoring) {"));
     const prefs = restoring.slice(restoring.indexOf("void getPrefs()"));
     expect(prefs).toContain("if (prefs.localOnly) {");
-    expect(prefs).toContain("Turn on cloud mode for readings");
+    expect(prefs).toContain("Turn on readings in Settings");
     // The link branch and the retry branch are exclusive.
-    expect(prefs.indexOf("Turn on cloud mode")).toBeLessThan(
+    expect(prefs.indexOf("Turn on readings in Settings")).toBeLessThan(
       prefs.indexOf("} else if (!restoreFired) {"),
     );
   });
@@ -144,7 +144,7 @@ describe("reading panel on the retry", () => {
     expect(body).toContain("tarotText.textContent = cleanGeneratedText(reading.text);");
     expect(body).toContain("storedReading = {");
     expect(body).toContain("text: cleanGeneratedText(reading.text),");
-    expect(body).toContain("model: reading.model,");
+    expect(body).toContain('model: "cloud",');
     expect(body).toContain("persistSpread()");
   });
 

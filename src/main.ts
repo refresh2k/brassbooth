@@ -60,8 +60,9 @@ function currentRoute(): Route {
   if (hash.startsWith("#/runes")) return "runes";
   if (hash.startsWith("#/calendar")) return "calendar";
   if (hash.startsWith("#/diary")) return "diary";
-  if (hash.startsWith("#/ouija")) return "ouija";
   if (hash.startsWith("#/oracle")) return "ouija";
+  // #/ouija is a retired alias: the tab is named Oracle everywhere.
+  if (hash.startsWith("#/ouija")) return "ouija";
   if (hash.startsWith("#/palm")) return "palm";
   // #/status is a retired alias: Status merged into Settings.
   if (hash.startsWith("#/status")) return "settings";
@@ -101,11 +102,11 @@ function renderAppNav(): string {
     <div class="nav-links">
       <a href="#/tarot" data-route="tarot">Tarot</a>
       <a href="#/chart" data-route="chart">Chart</a>
-      <a href="#/crystals" data-route="crystals">Cabinet</a>
+      <a href="#/crystals" data-route="crystals">Crystals</a>
       <a href="#/runes" data-route="runes">Runes</a>
       <a href="#/calendar" data-route="calendar">Calendar</a>
       <a href="#/diary" data-route="diary">Diary</a>
-      <a href="#/ouija" data-route="ouija">Oracle</a>
+      <a href="#/oracle" data-route="ouija">Oracle</a>
       <a href="#/palm" data-route="palm">Palm</a>
       <a href="#/today" data-route="today">Today</a>
       <a href="#/settings" data-route="settings">Settings</a>
@@ -115,7 +116,7 @@ function renderAppNav(): string {
   <main id="view"></main>
   <div class="mobile-more-backdrop" id="mobile-more-backdrop" hidden></div>
   <nav class="mobile-more-sheet" id="mobile-more-sheet" aria-label="More destinations" hidden>
-    <a href="#/crystals" data-route="crystals">${NAV_ICONS.crystals}<span>Cabinet</span></a>
+    <a href="#/crystals" data-route="crystals">${NAV_ICONS.crystals}<span>Crystals</span></a>
     <a href="#/runes" data-route="runes">${NAV_ICONS.runes}<span>Runes</span></a>
     <a href="#/calendar" data-route="calendar">${NAV_ICONS.calendar}<span>Calendar</span></a>
     <a href="#/diary" data-route="diary">${NAV_ICONS.diary}<span>Diary</span></a>
@@ -126,7 +127,7 @@ function renderAppNav(): string {
     <a href="#/today" data-route="today">${NAV_ICONS.today}<span>Today</span></a>
     <a href="#/tarot" data-route="tarot">${NAV_ICONS.tarot}<span>Tarot</span></a>
     <a href="#/chart" data-route="chart">${NAV_ICONS.chart}<span>Chart</span></a>
-    <a href="#/ouija" data-route="ouija">${NAV_ICONS.ouija}<span>Oracle</span></a>
+    <a href="#/oracle" data-route="ouija">${NAV_ICONS.ouija}<span>Oracle</span></a>
     <button type="button" id="dock-more" aria-label="More destinations" aria-expanded="false" aria-controls="mobile-more-sheet">${NAV_ICONS.more}<span>More</span></button>
   </nav>
   `;

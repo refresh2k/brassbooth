@@ -35,13 +35,23 @@ function todayISO(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+const SAVED_MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+/** "2026-11-26" → "26 November 2026", parsed directly (no timezone). Pure. */
+function formatSavedDate(dateISO: string): string {
+  const [y, m, d] = dateISO.split("-").map(Number);
+  return `${d} ${SAVED_MONTHS[m - 1]} ${y}`;
+}
+
 export function mountDiaryView(root: HTMLElement): void {
   root.innerHTML = `
   <header class="masthead slim">
     <p class="eyebrow">Daily diary · local only</p>
     <h1>Diary</h1>
-    <p class="lede">Your diary never leaves your device. Its themes —
-    never its words — shape your profile summary.</p>
+    <p class="lede">Your diary never leaves your device.</p>
   </header>
 
   <section class="panel" aria-labelledby="h-compose">
@@ -55,7 +65,7 @@ export function mountDiaryView(root: HTMLElement): void {
           placeholder="How does today feel?" list="d-mood-list" />
         <datalist id="d-mood-list"></datalist>
       </label>
-      <label class="span">Words
+      <label class="span">Your entry
         <textarea id="d-text" rows="5" placeholder="A few honest lines…"></textarea>
       </label>
       <p class="booth-pick span" id="diary-pick" aria-live="polite"></p>
@@ -142,7 +152,7 @@ export function mountDiaryView(root: HTMLElement): void {
       const edit = document.createElement("button");
       edit.type = "button";
       edit.className = "ghost";
-      edit.textContent = "Edit in composer";
+      edit.textContent = "Edit this entry";
       edit.addEventListener("click", () => void loadIntoComposer(e.dateISO));
       body.append(full, entryPick, edit);
       head.addEventListener("click", () => {
@@ -183,7 +193,7 @@ export function mountDiaryView(root: HTMLElement): void {
       mood: moodInput.value.trim(),
       updatedAt: Date.now(),
     }).then(() => {
-      savedNote.textContent = `Saved on this device · ${dateISO}`;
+      savedNote.textContent = `Saved · ${formatSavedDate(dateISO)}`;
       void refreshList();
     });
   });

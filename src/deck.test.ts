@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { cloudGenerate, friendlyCloudError, LeakyInputError } from "./cloud";
+import {
+  cloudGenerate,
+  friendlyCloudError,
+  LeakyInputError,
+  StrictModeError,
+} from "./cloud";
 import { DECK, drawCards } from "./deck";
+import {
+  CloudFallbackBlockedError,
+  DeviceUnavailableError,
+} from "./nano";
 import type { BirthData } from "./store";
 
 const BIRTH: BirthData = {
@@ -60,11 +69,37 @@ describe("cloud guard", () => {
     expect(
       friendlyCloudError(new Error("[429] quota exceeded. Please retry in 8h59m12s. blah")),
     ).toBe(
-      "Free daily quota spent — resets in about 8h59m. " +
-        "On-device features (interview, summary, reflection, palm, chart, calendar) keep working.",
+      "You've used today's free readings — more will be available in about 8h59m. " +
+        "Your interview, summary, diary, palm reading and calendar still work.",
     );
-    expect(friendlyCloudError(new Error("boom"))).toBe("boom");
-    expect(friendlyCloudError("plain")).toBe("plain");
+  });
+
+  it("renders unknown errors as one fixed sentence, never verbatim", () => {
+    const fixed =
+      "Something went wrong creating this reading — check your connection and try again.";
+    expect(friendlyCloudError(new Error("boom"))).toBe(fixed);
+    expect(friendlyCloudError("plain")).toBe(fixed);
+    expect(
+      friendlyCloudError(new Error("AI: Error fetching from https://x (AI/err)")),
+    ).not.toContain("https://");
+  });
+
+  it("passes through errors whose messages are already plain copy", () => {
+    // Cloud-off guidance, the leak block, and the strict on-device
+    // failures all carry fixed user-safe messages — the translator
+    // must not swallow them into the generic sentence.
+    expect(friendlyCloudError(new StrictModeError())).toContain(
+      "Turn cloud mode on in Settings",
+    );
+    const leaky = new LeakyInputError(["Carencro"]);
+    expect(friendlyCloudError(leaky)).toBe(leaky.message);
+    expect(leaky.message).not.toContain("Carencro");
+    expect(
+      friendlyCloudError(new DeviceUnavailableError("unavailable", "detail")),
+    ).toContain("unavailable on this device");
+    expect(
+      friendlyCloudError(new CloudFallbackBlockedError("in_cloud")),
+    ).toContain("stay on your device");
   });
 
   it("screens only the user-controlled portion", async () => {
