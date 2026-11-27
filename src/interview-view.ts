@@ -7,7 +7,7 @@
  */
 import {
   cardDisplayName,
-  drawRandom,
+  drawCards,
   SPREAD_POSITIONS,
   type Card,
 } from "./deck";
@@ -26,6 +26,13 @@ import {
 } from "./interview-steps";
 import { loadGeo, searchGeo, type GeoHit } from "./geo";
 import { askNano, askNanoStrict } from "./nano-chat";
+import { getDeviceId } from "./readings";
+import {
+  cardsFromState,
+  getTarotState,
+  saveTarotState,
+  todayISO,
+} from "./tarot-state";
 import {
   addTurn,
   clearTurns,
@@ -419,11 +426,57 @@ export function mountInterviewView(
       ask.querySelector(".ask-tarot-heading")!.textContent = step.prompt;
       const spread = ask.querySelector("#ask-spread")!;
       const cont = ask.querySelector<HTMLButtonElement>("#ask-continue")!;
-      const deck = getDeck();
+      // Same-day carry-through: the interview and the Tarot tab share
+      // the daily spread store. When today's spread is already on the
+      // table — dealt here or on the Tarot tab — the interview reuses
+      // its cards and deck; otherwise it deals the same seeded daily
+      // draw the Tarot tab's DRAW button deals, and persists it at
+      // once so the Tarot tab restores these exact cards later today.
+      const stored = getTarotState(todayISO());
+      const restored = stored ? cardsFromState(stored) : null;
+      const deck = stored && restored ? stored.deck : getDeck();
       // No-crop frames: the stylesheet's per-deck aspects key off this.
       root.dataset.deck = deck;
-      const drawn: Card[] = drawRandom(3);
+      const drawn: Card[] =
+        restored ?? drawCards(`${getDeviceId()}:${todayISO()}`, 3);
+      if (!stored || !restored) {
+        saveTarotState({
+          date: todayISO(),
+          deck,
+          cards: drawn.map((c) => ({ id: c.id, reversed: c.reversed })),
+          revealed: [],
+          reading: null,
+        });
+      }
+      // The ritual always starts face-down, even when the stored
+      // spread is already revealed — each reveal merges back into the
+      // store (a union), never wiping what the Tarot tab saved.
       const revealed = new Set<number>();
+      function persistInterviewReveal(index: number): void {
+        const cur = getTarotState(todayISO());
+        if (!cur) {
+          saveTarotState({
+            date: todayISO(),
+            deck,
+            cards: drawn.map((c) => ({ id: c.id, reversed: c.reversed })),
+            revealed: [...revealed].sort(),
+            reading: null,
+          });
+          return;
+        }
+        // Only this deal merges back; a newer deal shuffled elsewhere
+        // wins and is left alone.
+        const sameDeal =
+          cur.cards.length === drawn.length &&
+          cur.cards.every(
+            (c, j) => c.id === drawn[j].id && c.reversed === drawn[j].reversed,
+          );
+        if (!sameDeal) return;
+        saveTarotState({
+          ...cur,
+          revealed: [...new Set([...cur.revealed, index])].sort(),
+        });
+      }
       drawn.forEach((card, i) => {
         const slot = document.createElement("div");
         slot.className = "card-slot";
@@ -473,6 +526,7 @@ export function mountInterviewView(
             return;
           }
           revealed.add(i);
+          persistInterviewReveal(i);
           flip.classList.add("revealed");
           // Revealed frame follows the front's exact aspect.
           fitFrameToImage(inner, front);

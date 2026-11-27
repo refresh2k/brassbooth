@@ -225,12 +225,18 @@ describe("tarot view restore wiring", () => {
   });
 });
 
-describe("interview flow untouched", () => {
-  it("keeps its own unseeded draw and local reveal state", () => {
-    expect(INTERVIEW_VIEW).toContain("drawRandom(3)");
-    expect(INTERVIEW_VIEW).not.toContain("tarot-state");
-    expect(INTERVIEW_VIEW).not.toContain("getTarotState");
-    expect(INTERVIEW_VIEW).not.toContain("saveTarotState");
+describe("interview shares the daily spread", () => {
+  it("reuses today's stored cards instead of dealing its own", () => {
+    expect(INTERVIEW_VIEW).toContain("tarot-state");
+    expect(INTERVIEW_VIEW).toContain("getTarotState(todayISO())");
+    expect(INTERVIEW_VIEW).toContain("cardsFromState(stored)");
+    expect(INTERVIEW_VIEW).toContain("saveTarotState");
+    // No more private unseeded deal: a fresh interview deal is the
+    // same seeded daily draw the Tarot tab deals.
+    expect(INTERVIEW_VIEW).not.toContain("drawRandom(3)");
+    expect(INTERVIEW_VIEW).toContain(
+      "drawCards(`${getDeviceId()}:${todayISO()}`, 3)",
+    );
   });
 });
 
