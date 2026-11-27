@@ -1471,12 +1471,12 @@ button.chip {
 /* Spoken-sentence glow: while the Brassmaster talks, JS wraps the
  * reading's sentences in .s spans and moves .saying along with his
  * voice. Scoped to the speaking plates, and one rule serves every
- * theme — the gold pill reads on dark brass and on the classic
- * parchment alike. */
+ * theme — a translucent gold wash that lets the plate show through,
+ * so the engraved text keeps its own color on dark brass, witchy
+ * green, and classic parchment alike. */
 .reading .s.saying,
 .brassmaster-speech .s.saying {
-  background: var(--sky-gold);
-  color: #1a1206;
+  background: var(--sky-gold-soft);
   border-radius: 4px;
   padding: 0 2px;
   margin: 0 -2px;
