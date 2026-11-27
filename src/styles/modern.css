@@ -25,6 +25,10 @@
     radial-gradient(ellipse 80% 50% at 15% -5%, rgba(164, 114, 42, 0.2), transparent 60%),
     radial-gradient(ellipse 65% 45% at 88% 10%, rgba(128, 36, 62, 0.22), transparent 58%),
     radial-gradient(ellipse 70% 50% at 50% 100%, rgba(92, 58, 22, 0.16), transparent 65%);
+  /* Veil over the booth backdrop photo: dark tints track --m-bg so the
+   * photo stays clearly visible; Classic's parchment veil keeps
+   * dark-on-light text readable instead. */
+  --m-backdrop-veil: linear-gradient(rgba(8, 7, 11, 0.45), rgba(8, 7, 11, 0.55));
   --m-surface: rgba(21, 18, 24, 0.76);
   --m-surface-solid: #151218;
   --m-surface-elevated: rgba(31, 26, 35, 0.84);
@@ -77,6 +81,7 @@ html[data-theme="witchy"] {
     radial-gradient(ellipse 80% 52% at 18% -8%, rgba(28, 122, 74, 0.28), transparent 60%),
     radial-gradient(ellipse 65% 45% at 88% 12%, rgba(204, 168, 72, 0.16), transparent 58%),
     radial-gradient(ellipse 75% 50% at 50% 100%, rgba(16, 78, 48, 0.22), transparent 65%);
+  --m-backdrop-veil: linear-gradient(rgba(5, 15, 10, 0.45), rgba(5, 15, 10, 0.55));
   --m-surface: rgba(11, 28, 19, 0.74);
   --m-surface-solid: #0b1c13;
   --m-surface-elevated: rgba(16, 40, 27, 0.84);
@@ -112,6 +117,7 @@ html[data-theme="classic"] {
     radial-gradient(ellipse 80% 55% at 15% -10%, rgba(182, 138, 62, 0.14), transparent 60%),
     radial-gradient(ellipse 65% 45% at 88% 8%, rgba(132, 30, 46, 0.1), transparent 58%),
     radial-gradient(ellipse 75% 50% at 50% 100%, rgba(196, 162, 104, 0.12), transparent 65%);
+  --m-backdrop-veil: linear-gradient(rgba(246, 241, 231, 0.88), rgba(246, 241, 231, 0.93));
   --m-surface: rgba(255, 252, 246, 0.84);
   --m-surface-solid: #fffcf6;
   --m-surface-elevated: rgba(255, 254, 250, 0.94);
@@ -161,7 +167,15 @@ html {
 
 body {
   background-color: var(--m-bg);
-  background-image: var(--m-bg-mesh);
+  /* Generated booth backdrop (public/booth-backdrop.jpg) under the mesh
+   * and a per-theme veil, fixed while scrolling. This is the winning
+   * body rule (modern.css loads last), so the photo must live here —
+   * the copy in style.css is only a fallback. Sizes list one entry per
+   * mesh layer (3) + veil + photo; keep in step if the mesh changes. */
+  background-image: var(--m-bg-mesh), var(--m-backdrop-veil), url("/booth-backdrop.jpg");
+  background-position: center top;
+  background-size: auto, auto, auto, auto, cover;
+  background-repeat: no-repeat;
   background-attachment: fixed;
   color: var(--m-text);
   font-family: var(--m-font-sans);
