@@ -39,10 +39,10 @@ describe("Sara round 2: tab order", () => {
       MAIN.match(/<nav class="mobile-more-sheet"[\s\S]*?<\/nav>/)?.[0] ?? "";
     const routes = [...sheet.matchAll(/data-route="(\w+)"/g)].map((m) => m[1]);
     expect(routes).toEqual([
-      "runes",
-      "palm",
+      "chart",
       "diary",
       "calendar",
+      "today",
       "crystals",
       "settings",
     ]);
@@ -52,7 +52,23 @@ describe("Sara round 2: tab order", () => {
     const dock =
       MAIN.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] ?? "";
     const routes = [...dock.matchAll(/data-route="(\w+)"/g)].map((m) => m[1]);
-    expect(routes).toEqual(["tarot", "ouija", "chart", "today"]);
+    expect(routes).toEqual(["tarot", "runes", "ouija", "palm"]);
+  });
+
+  it("reads dock-then-sheet in the full desktop menu order", () => {
+    // The whole mobile menu is one sequence in desktop order: the
+    // dock holds the first four tabs, the More sheet the rest.
+    const links = MAIN.match(/<div class="nav-links">[\s\S]*?<\/div>/)?.[0] ?? "";
+    const desktop = [...links.matchAll(/data-route="(\w+)"/g)].map((m) => m[1]);
+    const dock =
+      MAIN.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const sheet =
+      MAIN.match(/<nav class="mobile-more-sheet"[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const mobile = [
+      ...dock.matchAll(/data-route="(\w+)"/g),
+      ...sheet.matchAll(/data-route="(\w+)"/g),
+    ].map((m) => m[1]);
+    expect(mobile).toEqual(desktop);
   });
 
   it("applies no desktop-only visual reorder to the menu tabs", () => {
