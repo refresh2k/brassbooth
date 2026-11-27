@@ -127,10 +127,10 @@ function renderAppNav(): string {
     <a href="#/settings" data-route="settings">${NAV_ICONS.settings}<span>Settings</span></a>
   </nav>
   <nav class="mobile-dock" aria-label="Quick navigation">
-    <a href="#/today" data-route="today">${NAV_ICONS.today}<span>Today</span></a>
     <a href="#/tarot" data-route="tarot">${NAV_ICONS.tarot}<span>Tarot</span></a>
-    <a href="#/chart" data-route="chart">${NAV_ICONS.chart}<span>Chart</span></a>
     <a href="#/oracle" data-route="ouija">${NAV_ICONS.ouija}<span>Oracle</span></a>
+    <a href="#/chart" data-route="chart">${NAV_ICONS.chart}<span>Chart</span></a>
+    <a href="#/today" data-route="today">${NAV_ICONS.today}<span>Today</span></a>
     <button type="button" id="dock-more" aria-label="More destinations" aria-expanded="false" aria-controls="mobile-more-sheet">${NAV_ICONS.more}<span>More</span></button>
   </nav>
   `;

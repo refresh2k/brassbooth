@@ -46,6 +46,13 @@ describe("Sara round 2: tab order", () => {
       "settings",
     ]);
   });
+
+  it("keeps the mobile dock in the same relative order", () => {
+    const dock =
+      MAIN.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const routes = [...dock.matchAll(/data-route="(\w+)"/g)].map((m) => m[1]);
+    expect(routes).toEqual(["tarot", "ouija", "chart", "today"]);
+  });
 });
 
 describe("Sara round 2: ritual rendering", () => {
