@@ -14,8 +14,8 @@ import { isFirebaseConfigured } from "./firebase";
 import { listReadings, saveReading, type Reading } from "./readings";
 import {
   mountSpeechHighlight,
-  renderSpokenWords,
-  wordWeights,
+  renderSpokenSentences,
+  sentenceWeights,
 } from "./speech-highlight";
 import { getBirthData, getPrefs, getSummary } from "./store";
 import { mountSummaryView } from "./summary-view";
@@ -82,12 +82,12 @@ export function mountTodayView(root: HTMLElement): void {
   const tts = mountTtsControl(root.querySelector("#tts-slot")!, {
     getText: () => lastReading,
   });
-  // Karaoke glow: while the Brassmaster reads the horoscope, the
-  // word he is saying lights up on the plate.
+  // Sentence glow: while the Brassmaster reads the horoscope, the
+  // sentence he is saying lights up on the plate.
   let highlightWeights: number[] = [];
   mountSpeechHighlight(
     text,
-    () => [...text.querySelectorAll(".w")],
+    () => [...text.querySelectorAll(".s")],
     () => highlightWeights,
     speechProgress,
   );
@@ -109,7 +109,7 @@ export function mountTodayView(root: HTMLElement): void {
     title.textContent = `Horoscope · ${readingDate(r)}`;
     badge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
     const clean = cleanGeneratedText(r.text);
-    highlightWeights = wordWeights(renderSpokenWords(text, clean));
+    highlightWeights = sentenceWeights(renderSpokenSentences(text, clean));
     // Rune-pouch tie-in: today's cast rides under the reading.
     const stored = getDayDraw(readingDate(r));
     drawLine.textContent = stored ? `Today's cast — ${drawNote(stored)}` : "";
@@ -122,7 +122,7 @@ export function mountTodayView(root: HTMLElement): void {
     btnGenerate.classList.add("hidden");
     btnRegen.classList.remove("hidden");
     // The Brassmaster reads the fortune aloud — the cleaned text
-    // on the plate, so the word glow tracks exactly what he says.
+    // on the plate, so the sentence glow tracks exactly what he says.
     // Fire-and-forget: TTS failures never touch the text above.
     lastReading = clean;
     tts.speak(clean);

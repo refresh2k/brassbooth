@@ -143,7 +143,7 @@ export function isSpeaking(): boolean {
 }
 
 /**
- * Live playback position for the word highlight: the current
+ * Live playback position for the sentence highlight: the current
  * time and duration of whatever the Brassmaster is saying. Null
  * whenever he is idle (muted, blocked, stopped, finished, or the
  * duration is not known yet), so the glow clears instead of

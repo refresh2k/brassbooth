@@ -1,43 +1,116 @@
 /**
- * Karaoke highlight for the Brassmaster voice: while he talks, the
- * word he is saying glows on the plate, tracking playback as the
- * words go by.
+ * Sentence highlight for the Brassmaster voice: while he talks, the
+ * sentence he is saying glows on the plate, tracking playback as the
+ * sentences go by.
  *
  * Gemini TTS returns plain audio with no word timestamps, so timing
- * is estimated: words share the audio duration weighted by length
- * (a long word holds the spotlight longer than "a"), and the
- * controller repaints the current word off the audio clock. The
- * estimate drifts on dramatic pauses, but it never misleads for
- * long — every repaint re-anchors to the true playback position.
+ * is estimated: sentences share the audio duration weighted by length
+ * (a long sentence holds the spotlight longer than "Encore!"), and the
+ * controller repaints the current sentence off the audio clock. Word
+ * timing drifted visibly on dramatic pauses; sentence granularity
+ * absorbs that drift so the glow never feels out of step. Every
+ * repaint still re-anchors to the true playback position.
  *
  * Wiring per reading view: render the spoken text with
- * `renderSpokenWords`, then `mountSpeechHighlight` with the live
+ * `renderSpokenSentences`, then `mountSpeechHighlight` with the live
  * `speechProgress` clock from `tts.ts`. The controller retires
  * itself when the view unmounts and clears the glow whenever speech
  * is idle (muted, blocked, stopped, finished), so stale highlights
  * never linger.
  */
 
-export interface SpokenToken {
+export interface SpokenSentence {
   text: string;
-  isWord: boolean;
+  isSentence: boolean;
+}
+
+/** Short forms whose trailing period never ends a sentence. */
+const ABBREVIATIONS = new Set([
+  "mr",
+  "mrs",
+  "ms",
+  "dr",
+  "sr",
+  "jr",
+  "st",
+  "vs",
+  "etc",
+  "approx",
+  "no",
+  "fig",
+]);
+
+/**
+ * True when a period at `termStart` is an abbreviation or initial
+ * rather than a sentence end: "Mr.", "Dr.", "J.", "e.g.", "i.e.".
+ * Only periods abbreviate — `!` and `?` always end a sentence. Pure.
+ */
+function isAbbreviationBoundary(
+  text: string,
+  termStart: number,
+  termText: string,
+): boolean {
+  if (!termText.includes(".")) return false;
+  const before = text.slice(0, termStart);
+  if (/\b(e\.g|i\.e)$/i.test(before)) return true;
+  const m = before.match(/([A-Za-z]{1,4})$/);
+  if (!m) return false;
+  const word = m[1];
+  if (ABBREVIATIONS.has(word.toLowerCase())) return true;
+  // A lone capital initial: "J. Smith" stays one sentence.
+  return word.length === 1 && /[A-Z]/.test(word);
 }
 
 /**
- * Split text into word and whitespace runs, preserving every gap
+ * Split text into sentence and whitespace runs, preserving every gap
  * and newline so the rendered plate reads exactly like the plain
- * text it replaces. Pure.
+ * text it replaces. A sentence ends at `.`, `!`, `?` (runs and
+ * ellipsis included, closing quotes/parens kept) followed by
+ * whitespace or the end of text; periods inside abbreviations,
+ * initials, and decimals ("3.14") never split. A terminator-less
+ * tail is one sentence. Pure.
  */
-export function tokenizeSpoken(text: string): SpokenToken[] {
-  const parts = text.match(/\S+|\s+/g) ?? [];
-  return parts.map((text) => ({ text, isWord: /\S/.test(text) }));
+export function tokenizeSpokenSentences(text: string): SpokenSentence[] {
+  if (text === "") return [];
+  const tokens: SpokenSentence[] = [];
+  let pos = 0;
+  const lead = text.match(/^\s+/);
+  if (lead) {
+    tokens.push({ text: lead[0], isSentence: false });
+    pos = lead[0].length;
+  }
+  if (pos >= text.length) return tokens;
+  const ender = /([.!?…]+)(["'”’)\]}]*)(\s+|$)/g;
+  ender.lastIndex = pos;
+  let m: RegExpExecArray | null;
+  while ((m = ender.exec(text)) !== null) {
+    if (isAbbreviationBoundary(text, m.index, m[1])) continue;
+    const sentenceEnd = m.index + m[1].length + m[2].length;
+    const sentence = text.slice(pos, sentenceEnd);
+    if (sentence.length > 0) {
+      tokens.push({ text: sentence, isSentence: true });
+    }
+    const gap = m[3];
+    if (gap.length > 0) {
+      tokens.push({ text: gap, isSentence: false });
+    }
+    pos = sentenceEnd + gap.length;
+    ender.lastIndex = pos;
+    if (gap === "") break;
+  }
+  if (pos < text.length) {
+    const tail = text.slice(pos);
+    if (/^\s+$/.test(tail)) tokens.push({ text: tail, isSentence: false });
+    else if (tail.length > 0) tokens.push({ text: tail, isSentence: true });
+  }
+  return tokens;
 }
 
 /**
  * Minimal span surface the painter needs; real elements satisfy
  * this (their wider `scrollIntoView` accepts our options).
  */
-export interface WordSpan {
+export interface SentenceSpan {
   readonly classList: {
     add(cls: string): void;
     remove(cls: string): void;
@@ -53,52 +126,52 @@ function escapeHtml(s: string): string {
 }
 
 /**
- * Plate HTML for spoken text: each word wrapped in a `.w` span,
+ * Plate HTML for spoken text: each sentence wrapped in an `.s` span,
  * whitespace runs passed through untouched (the plate's `pre-wrap`
  * keeps newlines). Escaped — generated prose can carry `&`, `<`,
  * `>` that must show literally. Pure.
  */
-export function spokenWordsHtml(text: string): string {
-  return tokenizeSpoken(text)
+export function spokenSentencesHtml(text: string): string {
+  return tokenizeSpokenSentences(text)
     .map((t) =>
-      t.isWord ? `<span class="w">${escapeHtml(t.text)}</span>` : escapeHtml(t.text),
+      t.isSentence ? `<span class="s">${escapeHtml(t.text)}</span>` : escapeHtml(t.text),
     )
     .join("");
 }
 
 /**
- * Render spoken text into a plate and return its words in order
+ * Render spoken text into a plate and return its sentences in order
  * (the timing weights). A plain `textContent`-style reset for
  * non-spoken states — callers set `textContent` directly there.
  */
-export function renderSpokenWords(
+export function renderSpokenSentences(
   container: { innerHTML: string },
   text: string,
 ): string[] {
-  container.innerHTML = spokenWordsHtml(text);
-  return tokenizeSpoken(text)
-    .filter((t) => t.isWord)
+  container.innerHTML = spokenSentencesHtml(text);
+  return tokenizeSpokenSentences(text)
+    .filter((t) => t.isSentence)
     .map((t) => t.text);
 }
 
 /**
- * Timing weight per word: its characters plus one for the gap after
- * it, so the spotlight lingers on long words and never sticks on
- * empty ones. Pure.
+ * Timing weight per sentence: its characters plus one for the gap
+ * after it, so the spotlight lingers on long sentences and the
+ * between-sentence beat. Pure.
  */
-export function wordWeights(words: string[]): number[] {
-  return words.map((w) => Math.max(1, w.length) + 1);
+export function sentenceWeights(sentences: string[]): number[] {
+  return sentences.map((s) => Math.max(1, s.length) + 1);
 }
 
 /**
- * Index of the word under the audio clock: words share `duration`
- * in proportion to their weights, and the clock lands inside one
- * word's slice. Returns -1 when there is nothing to highlight —
- * no words, no (valid) duration, or a clock outside playback.
- * Clamped and total-order safe: never NaN, never out of range.
- * Pure.
+ * Index of the sentence under the audio clock: sentences share
+ * `duration` in proportion to their weights, and the clock lands
+ * inside one sentence's slice. Returns -1 when there is nothing to
+ * highlight — no sentences, no (valid) duration, or a clock outside
+ * playback. Clamped and total-order safe: never NaN, never out of
+ * range. Pure.
  */
-export function wordIndexAtTime(
+export function sentenceIndexAtTime(
   weights: number[],
   currentTime: number,
   duration: number,
@@ -118,17 +191,17 @@ export function wordIndexAtTime(
 }
 
 /**
- * Move the `.saying` glow to word `index` (-1 clears it). The lit
- * word is eased into view only when it sits outside the viewport
- * (`block: "nearest"` never yanks a reading the seeker is already
- * looking at). Idempotent — repeat calls just re-apply.
+ * Move the `.saying` glow to sentence `index` (-1 clears it). The
+ * lit sentence is eased into view only when it sits outside the
+ * viewport (`block: "nearest"` never yanks a reading the seeker is
+ * already looking at). Idempotent — repeat calls just re-apply.
  */
-export function paintSpokenWord(words: WordSpan[], index: number): void {
-  for (let i = 0; i < words.length; i++) {
-    if (i === index) words[i].classList.add("saying");
-    else words[i].classList.remove("saying");
+export function paintSpokenSentence(sentences: SentenceSpan[], index: number): void {
+  for (let i = 0; i < sentences.length; i++) {
+    if (i === index) sentences[i].classList.add("saying");
+    else sentences[i].classList.remove("saying");
   }
-  const lit = words[index];
+  const lit = sentences[index];
   if (lit && typeof lit.scrollIntoView === "function") {
     try {
       lit.scrollIntoView({ block: "nearest" });
@@ -145,19 +218,19 @@ export interface SpeechClockReading {
 
 /**
  * Follow live speech on a plate: every animation frame, read the
- * audio clock and move the glow to the word under it; when the
+ * audio clock and move the glow to the sentence under it; when the
  * clock reports idle (muted, blocked, stopped, finished), clear
  * the glow. The loop retires itself when the view unmounts, like
  * the TTS control tick — no cross-route leak.
  *
- * `wordsOf` is consulted fresh each frame so progressively
- * revealed text (the oracle's word-by-word arrival) highlights
- * correctly mid-reveal; the index clamps to the spans on the
- * plate. `weightsOf` must list one weight per eventual word.
+ * `sentencesOf` is consulted fresh each frame so progressively
+ * revealed text (the oracle's arrival) highlights correctly
+ * mid-reveal; the index clamps to the spans on the plate.
+ * `weightsOf` must list one weight per eventual sentence.
  */
 export function mountSpeechHighlight(
   container: { readonly isConnected: boolean },
-  wordsOf: () => WordSpan[],
+  sentencesOf: () => SentenceSpan[],
   weightsOf: () => number[],
   clock: () => SpeechClockReading | null,
 ): { destroy: () => void } {
@@ -174,22 +247,22 @@ export function mountSpeechHighlight(
       return;
     }
     const reading = clock();
-    const words = wordsOf();
+    const sentences = sentencesOf();
     let index = -1;
-    if (reading && words.length > 0) {
+    if (reading && sentences.length > 0) {
       // Timed against the FULL text, then clamped to the spans on
       // the plate: timing against the rendered prefix instead would
       // run the glow ahead while a reveal is still arriving.
-      index = wordIndexAtTime(
+      index = sentenceIndexAtTime(
         weightsOf(),
         reading.currentTime,
         reading.duration,
       );
-      if (index >= words.length) index = words.length - 1;
+      if (index >= sentences.length) index = sentences.length - 1;
     }
     if (index !== lastIndex) {
       lastIndex = index;
-      paintSpokenWord(words, index);
+      paintSpokenSentence(sentences, index);
     }
     frame(tick);
   }

@@ -16,9 +16,9 @@ import { ORACLES, getOracle, setOracle, type OracleId } from "./oracle";
 import { saveReading } from "./readings";
 import {
   mountSpeechHighlight,
-  renderSpokenWords,
-  tokenizeSpoken,
-  wordWeights,
+  renderSpokenSentences,
+  sentenceWeights,
+  tokenizeSpokenSentences,
 } from "./speech-highlight";
 import { getBirthData, getPrefs } from "./store";
 import { mountTtsControl, type TtsControlHandle } from "./tts-control";
@@ -288,11 +288,11 @@ export function mountOuijaView(root: HTMLElement): void {
     tts = mountTtsControl(root.querySelector("#tts-slot")!, {
       getText: () => lastAnswer,
     });
-    // Karaoke glow: while the Brassmaster speaks his answer, the
-    // word he is saying lights up in the speech panel.
+    // Sentence glow: while the Brassmaster speaks his answer, the
+    // sentence he is saying lights up in the speech panel.
     mountSpeechHighlight(
       spelled,
-      () => [...spelled.querySelectorAll(".w")],
+      () => [...spelled.querySelectorAll(".s")],
       () => highlightWeights,
       speechProgress,
     );
@@ -434,31 +434,31 @@ export function mountOuijaView(root: HTMLElement): void {
   }
 
   // Brassmaster reveal: neither board nor orb. The answer
-  // arrives in the speech panel word by word at a readable pace —
-  // the same spotlight spans the voice glow moves along, so the
-  // reveal and the highlight share one plate; reduced motion lands
-  // the whole answer at once.
+  // arrives in the speech panel sentence by sentence at a readable
+  // pace — the same spotlight spans the voice glow moves along, so
+  // the reveal and the highlight share one plate; reduced motion
+  // lands the whole answer at once.
   async function revealSpeech(answer: string, token: number): Promise<void> {
     spelled.scrollIntoView({
       behavior: reducedMotion ? "auto" : "smooth",
       block: "center",
     });
     spelled.replaceChildren();
-    const tokens = tokenizeSpoken(answer);
-    highlightWeights = wordWeights(
-      tokens.filter((t) => t.isWord).map((t) => t.text),
+    const tokens = tokenizeSpokenSentences(answer);
+    highlightWeights = sentenceWeights(
+      tokens.filter((t) => t.isSentence).map((t) => t.text),
     );
     if (reducedMotion) {
-      if (token === runToken) renderSpokenWords(spelled, answer);
+      if (token === runToken) renderSpokenSentences(spelled, answer);
       return;
     }
     await sleep(600);
     if (token !== runToken) return;
     for (const t of tokens) {
       if (token !== runToken) return;
-      if (t.isWord) {
+      if (t.isSentence) {
         const span = document.createElement("span");
-        span.className = "w";
+        span.className = "s";
         span.textContent = t.text;
         spelled.append(span);
       } else {
