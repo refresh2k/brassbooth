@@ -1,10 +1,23 @@
 # TTS Point-Back: quota project → `local-sky-horoscope`
 
-The Sprint 2 quota project **`fbailogic26vrt-3063` is DELETED Mon Nov 23,
-2026 at midnight PT**. After that, Brassmaster TTS must run against the
-live project `local-sky-horoscope` (its free-tier quota) or it degrades
-to the "Voice unavailable" note. Hosting and everything else already
-stay on `local-sky-horoscope` — only the TTS backend moves.
+## Current window: `fb-ailogic26vrt-3326` (active)
+
+Brassmaster TTS + card-back image run against the quota project
+**`fb-ailogic26vrt-3326`** through the second FirebaseApp in
+`src/quota-app.ts` (config: `quota-firebase-config.json`, App Check:
+`VITE_QUOTA_APPCHECK_SITE_KEY`). Text generation, Firestore, and
+hosting stay on `local-sky-horoscope`. When this window ends, the
+switch-back steps below apply again with the new ids substituted
+(`fb-ailogic26vrt-3326` → `local-sky-horoscope`, and the quota App
+Check block removed).
+
+## History: Sprint 2 window (over)
+
+The Sprint 2 quota project **`fbailogic26vrt-3063` was DELETED Mon Nov 23,
+2026 at midnight PT**. After that, Brassmaster TTS ran against the
+live project `local-sky-horoscope` (its free-tier quota) until the new
+window above opened. Hosting and everything else already
+stay on `local-sky-horoscope` — only the TTS/image backend moves.
 
 ## What points at the quota project today
 
@@ -33,7 +46,7 @@ stay on `local-sky-horoscope` — only the TTS backend moves.
      `appCheck` from the live handle instead.
    - Update the header comment (quota window is over).
 2. Update `src/tts.test.ts`:
-   - `"fbailogic26vrt-3063"` → `"local-sky-horoscope"` (both spots).
+   - `"fb-ailogic26vrt-3326"` → `"local-sky-horoscope"` (both spots).
    - The "never hard-coded" test: replace the quota apiKey assertion
      with the live key redaction or drop the literal check.
 3. Update `src/quota-app.test.ts`: repoint the App Check assertions at
@@ -42,7 +55,7 @@ stay on `local-sky-horoscope` — only the TTS backend moves.
 4. Delete from `.env`: `VITE_QUOTA_APPCHECK_SITE_KEY` (and its
    `.env.example` block). Delete `quota-firebase-config.json` (dead
    project config).
-5. Verify: `npx tsc`, `npx vitest run` (expect 166/166 minus any
+5. Verify: `npx tsc`, `npx vitest run` (full suite green minus any
    tests removed in steps 2–3), `npm run build`.
 6. Headless spot-check (see `brass-booth-tts-quota-prompt.md` step 8):
    TTS request URL must contain

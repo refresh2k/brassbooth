@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-  TTS_PROJECT_ID,
+  QUOTA_PROJECT_ID,
   getQuotaAI,
   isQuotaConfigured,
 } from "./quota-app";
@@ -36,29 +36,27 @@ const STORE_SRC = src("store.ts");
 const STYLE = src("style.css");
 
 describe("quota project wiring", () => {
-  it("uses a second FirebaseApp on the live project (quota window over)", () => {
-    expect(TTS_PROJECT_ID).toBe("local-sky-horoscope");
+  it("uses a second FirebaseApp on the quota project", () => {
+    expect(QUOTA_PROJECT_ID).toBe("fb-ailogic26vrt-3326");
     expect(isQuotaConfigured()).toBe(true);
     const { app, ai } = getQuotaAI();
-    expect(app.options.projectId).toBe("local-sky-horoscope");
+    expect(app.options.projectId).toBe("fb-ailogic26vrt-3326");
     expect(app.name).toBe("quota");
     expect(ai).toBeDefined();
   });
 
-  it("reads config from the live env vars, never hard-coded", () => {
-    expect(QUOTA_SRC).toContain("VITE_FIREBASE_API_KEY");
-    expect(QUOTA_SRC).toContain("VITE_FIREBASE_PROJECT_ID");
-    expect(QUOTA_SRC).not.toContain("quota-firebase-config.json");
-    expect(QUOTA_SRC).not.toContain("fbailogic26vrt-3063");
-    expect(QUOTA_SRC).not.toContain("AIzaSyBhihsAO5SSpV6pZXUv0l3lC_Vpms2VOqw");
-    expect(TTS_SRC).not.toContain("AIzaSyBhihsAO5SSpV6pZXUv0l3lC_Vpms2VOqw");
+  it("reads config from the staged file, never hard-coded", () => {
+    expect(QUOTA_SRC).toContain("quota-firebase-config.json");
+    expect(QUOTA_SRC).not.toContain("AIzaSyAV9Hxj38fx47fNTs3Sb_prmOuaxmtIvI4");
+    expect(TTS_SRC).not.toContain("AIzaSyAV9Hxj38fx47fNTs3Sb_prmOuaxmtIvI4");
   });
 
-  it("leaves the default app module owning text generation", () => {
-    // TTS goes through the quota handle only; tts.ts never imports
-    // the default app module directly.
+  it("leaves the live app and hosting project untouched", () => {
+    // TTS goes through the quota handle only; the default app module
+    // still owns local-sky-horoscope and is never imported by tts.ts.
     expect(TTS_SRC).toContain("getQuotaAI");
     expect(TTS_SRC).not.toContain("getFirebase");
+    expect(TTS_SRC).not.toContain("local-sky-horoscope");
     expect(src("firebase.ts")).toContain("VITE_FIREBASE_PROJECT_ID");
   });
 });
