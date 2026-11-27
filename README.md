@@ -36,7 +36,7 @@ where their words went.
 > Onboarding overhaul done: wheel-first first-run (Stargate dial /
 > native inputs), computed 18+ check with Disney redirect for minors,
 > interview → 8-screen main app, Settings Reset, hamburger mobile nav.
-> TTS pending (Sprint 2 decision due Nov 18).
+> TTS shipped: readings play aloud and stop when you switch tabs.
 
 All AI inference goes through the Firebase AI Logic SDK at runtime — there
 are no direct model calls anywhere in this codebase. See
