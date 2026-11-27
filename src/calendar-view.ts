@@ -67,6 +67,7 @@ export function mountCalendarView(root: HTMLElement): void {
   let readingsByDate = new Map<string, Reading[]>();
   let diaryByDate = new Map<string, DiaryEntry>();
   let firebaseOn = false;
+  let selectedISO: string | null = null;
 
   function computeMonth(): void {
     skies = new Map();
@@ -134,9 +135,10 @@ export function mountCalendarView(root: HTMLElement): void {
     }
   }
 
-  function showDay(iso: string): void {
+  function showDay(iso: string, opts: { scroll?: boolean } = {}): void {
     const sky = skies.get(iso);
     if (!sky) return;
+    selectedISO = iso;
     detail.classList.remove("hidden");
     const d = new Date(`${iso}T12:00:00Z`);
     dateTitle.textContent = d.toLocaleDateString("en-US", {
@@ -205,7 +207,7 @@ export function mountCalendarView(root: HTMLElement): void {
           : `${diary.mood} — ${diary.text}`;
       dWrap.append(p);
     }
-    detail.scrollIntoView({ block: "nearest" });
+    if (opts.scroll !== false) detail.scrollIntoView({ block: "nearest" });
   }
 
   function shiftMonth(delta: number): void {
@@ -217,6 +219,7 @@ export function mountCalendarView(root: HTMLElement): void {
       month = 1;
       year++;
     }
+    selectedISO = null;
     detail.classList.add("hidden");
     computeMonth();
     renderGrid();
@@ -227,10 +230,14 @@ export function mountCalendarView(root: HTMLElement): void {
 
   computeMonth();
   renderGrid();
+  // Today by default: the right column shows its detail immediately
+  // instead of the empty "choose a day" plate.
+  showDay(todayLocalISO(), { scroll: false });
 
   void getDiaryEntries(400).then((entries) => {
     diaryByDate = new Map(entries.map((e) => [e.dateISO, e]));
     renderGrid();
+    if (selectedISO) showDay(selectedISO, { scroll: false });
   });
 
   firebaseOn = isFirebaseConfigured();
@@ -245,6 +252,7 @@ export function mountCalendarView(root: HTMLElement): void {
           readingsByDate.set(iso, list);
         }
         renderGrid();
+        if (selectedISO) showDay(selectedISO, { scroll: false });
       })
       .catch(() => {
         // History unavailable — transits still render.
