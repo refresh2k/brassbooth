@@ -1534,6 +1534,24 @@ pre.output {
     padding-left: 36px;
   }
 
+  /* Every tab header mirrors Today on desktop: the section pill and
+   * big title sit left while the lede rides right in the same
+   * rounded info strip (dark inset, hairline border, mono readout
+   * type), centered beside the title. Interview, Setup, and Summary
+   * are flows rather than tabs, so they keep their own headers. */
+  #view:not(:has(> .brass-stage)):not(:has(#setup-badge)):not(:has(#summary-empty)) > .masthead.slim > .lede {
+    font-family: var(--m-font-mono);
+    font-size: 0.95rem;
+    color: var(--m-secondary);
+    background: var(--m-surface-input);
+    border: 1px solid var(--m-border);
+    border-radius: 12px;
+    padding: 14px 24px;
+    align-self: center;
+    justify-content: center;
+    text-align: center;
+  }
+
   .panel {
     padding: 28px 32px;
   }
