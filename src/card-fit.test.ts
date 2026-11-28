@@ -209,10 +209,10 @@ describe("no-crop: views wire the mechanism", () => {
 });
 
 describe("oracle desktop layout", () => {
-  it("stages the oracle on top, picker left and ask right below", () => {
-    // The Oracle grid: title and divider span, the oracle's stage
-    // (board, crystal, or Brassmaster) spans both columns on top,
-    // and the picker sits on the left beside the question.
+  it("stacks picker and ask on the left, stages the oracle on the right", () => {
+    // The Oracle grid: title and divider span, the picker and the
+    // question stack on the left, and the oracle's stage (board,
+    // crystal, or Brassmaster) holds the right column beside both.
     expect(DESKTOP).toContain("#app:has(#oracle-select)");
     // The left rail is gone: no rail width anywhere.
     expect(DESKTOP).not.toContain("--dk-rail");
@@ -229,8 +229,8 @@ describe("oracle desktop layout", () => {
     const stage = DESKTOP.slice(stageAt, DESKTOP.indexOf("}", stageAt));
     expect(stage).toContain('section[aria-label="Crystal ball"]');
     expect(stage).toContain('section[aria-label="The Brassmaster"]');
-    expect(stage).toContain("grid-column: 1 / -1;");
-    expect(stage).toContain("grid-row: 3;");
+    expect(stage).toContain("grid-column: 2;");
+    expect(stage).toContain("grid-row: 3 / span 2;");
     expect(stage).not.toContain("position: sticky");
     expect(stage).not.toContain("max-height");
     const pickerAt = DESKTOP.indexOf(
@@ -239,13 +239,13 @@ describe("oracle desktop layout", () => {
     expect(pickerAt).toBeGreaterThanOrEqual(0);
     const picker = DESKTOP.slice(pickerAt, DESKTOP.indexOf("}", pickerAt));
     expect(picker).toContain("grid-column: 1;");
-    expect(picker).toContain("grid-row: 4;");
+    expect(picker).toContain("grid-row: 3;");
     const askAt = DESKTOP.indexOf(
       '#view:has(#oracle-select) > section[aria-label="Ask"] {',
     );
     expect(askAt).toBeGreaterThanOrEqual(0);
     const ask = DESKTOP.slice(askAt, DESKTOP.indexOf("}", askAt));
-    expect(ask).toContain("grid-column: 2;");
+    expect(ask).toContain("grid-column: 1;");
     expect(ask).toContain("grid-row: 4;");
     expect(DESKTOP).toContain("#view:has(#oracle-select) .brassmaster-stage img {");
   });

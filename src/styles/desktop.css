@@ -34,8 +34,8 @@
     min-height: 100vh;
   }
 
-  /* The Oracle stacks tall (stage, then picker + ask), so the
-   * housing keeps a short foot instead of the tall one. */
+  /* The Oracle stacks tall on the left (picker, then ask), so
+   * the housing keeps a short foot instead of the tall one. */
   #app:has(#oracle-select) {
     padding-bottom: 20px;
   }
@@ -460,16 +460,16 @@
     border-bottom: var(--border-brass-hairline);
   }
 
-  /* ---- Oracle: a title plate, a stage, then picker + ask.
+  /* ---- Oracle: a title plate, then controls left and stage right.
    *
    * The Oracle title plate spans both columns on top, in the shared
-   * split composition; below it the oracle itself — the crystal
-   * ball, the board, or the Brassmaster — takes the full width as
-   * its stage; and below that the "Choose your oracle" picker sits
-   * on the left beside the question on the right. The page scrolls
-   * naturally: no sticky stage, no viewport caps. --dk-stage-top
-   * is the viewport allowance above the fold: the sticky bar plus
-   * the housing's top padding (the Brassmaster card clamps to it). */
+   * split composition; below it the "Choose your oracle" picker and
+   * the question stack on the left while the oracle itself — the
+   * crystal ball, the board, or the Brassmaster — holds the right
+   * column as its stage. The page scrolls naturally: no sticky
+   * stage, no viewport caps. --dk-stage-top is the viewport
+   * allowance above the fold: the sticky bar plus the housing's top
+   * padding (the Brassmaster card clamps to it). */
 
   :root {
     --dk-stage-top: 100px;
@@ -477,8 +477,9 @@
 
   #view:has(#oracle-select) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    /* Rows: title (span), divider (span), the stage (span), then
-     * the picker on the left and the question on the right. */
+    /* Rows: title (span), divider (span), then the picker on the
+     * left beside the stage on the right, then the question on the
+     * left with the stage still spanning beside it. */
     grid-template-rows: auto auto auto auto;
   }
 
@@ -495,11 +496,11 @@
     margin: 8px auto -6px;
   }
 
-  /* The "Choose your oracle" plate sits on the left, beside the
+  /* The "Choose your oracle" plate sits on the left, above the
    * question. The select stretches across its half of the grid. */
   #view:has(#oracle-select) > section:has(#oracle-select) {
     grid-column: 1;
-    grid-row: 4;
+    grid-row: 3;
     margin-top: 20px;
     padding: 16px 30px 18px;
   }
@@ -729,12 +730,12 @@
     line-height: 1.7;
   }
 
-  /* ---- Oracle: the stage on top spanning both columns, the
-   * picker on the left and the question on the right below it.
+  /* ---- Oracle: the picker and the question stack on the left,
+   * the stage holds the right column beside both of them.
    * (Shared title rules are just above.) */
 
   #view:has(#oracle-select) > section[aria-label="Ask"] {
-    grid-column: 2;
+    grid-column: 1;
     grid-row: 4;
     margin-top: 20px;
     padding: 22px 30px 20px;
@@ -747,8 +748,8 @@
   #view:has(#oracle-select) > section[aria-label="Board"],
   #view:has(#oracle-select) > section[aria-label="Crystal ball"],
   #view:has(#oracle-select) > section[aria-label="The Brassmaster"] {
-    grid-column: 1 / -1;
-    grid-row: 3;
+    grid-column: 2;
+    grid-row: 3 / span 2;
     margin-top: 20px;
   }
 

@@ -32,13 +32,14 @@ describe("oracle answer box expansion", () => {
     expect(rule).not.toContain("max-height");
   });
 
-  it("desktop: the shared stage spans the top with no viewport cap", () => {
+  it("desktop: the shared stage holds the right column with no viewport cap", () => {
     const sharedAt = DESKTOP.indexOf(PANEL_SEL);
     expect(sharedAt).toBeGreaterThanOrEqual(0);
-    // The Board/Crystal/Brassmaster stage spans both columns on top
-    // with no viewport cap: the page scrolls naturally.
+    // The Board/Crystal/Brassmaster stage holds the right column
+    // beside the picker and question, with no viewport cap: the
+    // page scrolls naturally.
     const shared = block(DESKTOP, PANEL_SEL, sharedAt);
-    expect(shared).toContain("grid-column: 1 / -1");
+    expect(shared).toContain("grid-column: 2;");
     expect(shared).not.toContain("position: sticky");
     expect(shared).not.toContain("max-height");
     // No Brassmaster-only override remains: nothing left to uncap.
