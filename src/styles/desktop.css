@@ -383,28 +383,15 @@
   }
 
   /* Side columns follow the reader down the page. */
-  #today-history,
   #cal-detail,
   #view:has(#diary-form) > section:has(#diary-list) {
     position: sticky;
     top: var(--dk-sticky);
   }
 
-  /* ---- Today: the horoscope reads wide, past readings ride along. */
+  /* ---- Today: the horoscope plate centers on its own. */
 
   #view:has(> #today-main) > #today-main {
-    grid-column: 1;
-  }
-
-  #view:has(> #today-main) > #today-history {
-    grid-column: 2;
-    max-height: calc(100vh - var(--dk-sticky) - 24px);
-    overflow-y: auto;
-    scrollbar-width: thin;
-  }
-
-  /* Without history, the reading plate centers instead of hugging. */
-  #view:has(> #today-history.hidden) > #today-main {
     grid-column: 1 / -1;
     justify-self: center;
     width: min(100%, 920px);

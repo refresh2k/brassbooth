@@ -1309,6 +1309,30 @@ pre.output {
   justify-content: center;
 }
 
+/* The Today horoscope block gets the same treatment as the tarot
+ * reading: the capped block centered in the panel, left-aligned
+ * lines inside it, heading centered over the block. */
+#today-main .reading {
+  text-align: left;
+  margin-inline: auto;
+}
+
+#today-main h2 {
+  text-align: center;
+  justify-content: center;
+}
+
+/* The chart full reading: same centered block, same centered heading. */
+#chart-full .reading {
+  text-align: left;
+  margin-inline: auto;
+}
+
+#chart-full h2 {
+  text-align: center;
+  justify-content: center;
+}
+
 @keyframes tarot-shuffle-modern {
   0% {
     transform: none;

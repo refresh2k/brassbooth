@@ -83,7 +83,9 @@ describe("targets exist in their views' templates", () => {
     expect(CALENDAR.indexOf('aria-label="Month"')).toBeLessThan(
       CALENDAR.indexOf('id="cal-detail"'),
     );
-    expect(TODAY.indexOf('id="today-main"')).toBeLessThan(TODAY.indexOf('id="today-history"'));
+    // Today is a single working section now — no history panel follows it.
+    expect(TODAY).toContain('id="today-main"');
+    expect(TODAY).not.toContain('id="today-history"');
     expect(SETTINGS.indexOf('aria-labelledby="h-device"')).toBeLessThan(
       SETTINGS.indexOf('aria-labelledby="h-cloud"'),
     );

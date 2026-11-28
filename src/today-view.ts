@@ -57,12 +57,6 @@ export function mountTodayView(root: HTMLElement): void {
     </div>
     <p class="form-error" id="today-error" role="alert"></p>
   </section>
-
-  <section class="panel hidden" id="today-history" aria-labelledby="h-hist">
-    <h2 id="h-hist">Past readings</h2>
-    <ul id="history-list" class="diary-list"></ul>
-    <p class="history-more hidden" id="history-more"><a class="ghost-link" href="#/calendar">See all past readings in the calendar</a></p>
-  </section>
   `;
 
   const gate = root.querySelector("#today-gate")!;
@@ -77,9 +71,6 @@ export function mountTodayView(root: HTMLElement): void {
   const btnGenerate = root.querySelector<HTMLButtonElement>("#btn-generate")!;
   const btnRegen = root.querySelector<HTMLButtonElement>("#btn-regen")!;
   const errBox = root.querySelector("#today-error")!;
-  const historyPanel = root.querySelector("#today-history")!;
-  const historyList = root.querySelector("#history-list")!;
-  const historyMore = root.querySelector("#history-more")!;
   let lastReading = "";
   const tts = mountTtsControl(root.querySelector("#tts-slot")!, {
     getText: () => lastReading,
@@ -130,38 +121,6 @@ export function mountTodayView(root: HTMLElement): void {
     tts.speak(clean);
   }
 
-  function renderHistory(items: Reading[]): void {
-    historyList.replaceChildren();
-    if (items.length === 0) return;
-    historyPanel.classList.remove("hidden");
-    // The plate shows only the last three — the calendar holds them all.
-    for (const r of items.slice(0, 3)) {
-      const li = document.createElement("li");
-      li.className = "diary-item";
-      const head = document.createElement("button");
-      head.type = "button";
-      head.className = "diary-head";
-      head.textContent = `${readingDate(r)} — ${cleanGeneratedText(r.text).slice(0, 80)}…`;
-      const body = document.createElement("div");
-      body.className = "diary-body";
-      body.hidden = true;
-      const full = document.createElement("p");
-      full.textContent = cleanGeneratedText(r.text);
-      const view = document.createElement("button");
-      view.type = "button";
-      view.className = "ghost";
-      view.textContent = "Read this one";
-      view.addEventListener("click", () => showReading(r));
-      body.append(full, view);
-      head.addEventListener("click", () => {
-        body.hidden = !body.hidden;
-      });
-      li.append(head, body);
-      historyList.append(li);
-    }
-    historyMore.classList.toggle("hidden", items.length <= 3);
-  }
-
   async function generate(): Promise<void> {
     if (busy) return;
     busy = true;
@@ -208,7 +167,6 @@ export function mountTodayView(root: HTMLElement): void {
       };
       saved.id = await saveReading(saved);
       showReading(saved);
-      void listReadings("horoscope", 4).then(renderHistory);
     } catch (err) {
       text.textContent = "";
       errBox.textContent =
@@ -247,14 +205,15 @@ export function mountTodayView(root: HTMLElement): void {
         `<a class="ghost-link" href="#/settings">Allow online readings</a>`;
     }
     try {
-      const history = await listReadings("horoscope", 4);
-      const todays = history.find((r) => readingDate(r) === todayISO());
+      // The calendar holds the full history — Today only re-serves
+      // this morning's reading when it is already saved.
+      const recent = await listReadings("horoscope", 4);
+      const todays = recent.find((r) => readingDate(r) === todayISO());
       if (todays) showReading(todays);
       else if (cloudOn) void generate();
-      renderHistory(history);
     } catch (err) {
-      console.warn("[brass-booth] reading history unavailable:", err);
-      errBox.textContent = "Past readings aren't available right now.";
+      console.warn("[brass-booth] today's reading unavailable:", err);
+      errBox.textContent = "Today's reading isn't available right now.";
     }
   })();
 }

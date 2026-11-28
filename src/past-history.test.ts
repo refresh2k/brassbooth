@@ -9,16 +9,17 @@ function src(name: string): string {
 const TODAY = src("today-view.ts");
 const DIARY = src("diary-view.ts");
 
-describe("today: past readings stay short, the calendar holds the rest", () => {
-  it("renders at most the last three readings", () => {
-    expect(TODAY).toContain("items.slice(0, 3)");
-    // The read fetches one past the cap, just to know the link is due.
-    expect(TODAY).toContain('listReadings("horoscope", 4)');
+describe("today: no past-readings box, the calendar holds the history", () => {
+  it("renders no history panel, list, or overflow link", () => {
+    expect(TODAY).not.toContain("today-history");
+    expect(TODAY).not.toContain("history-list");
+    expect(TODAY).not.toContain("history-more");
+    expect(TODAY).not.toContain("renderHistory");
   });
 
-  it("links overflow to the calendar tab", () => {
-    expect(TODAY).toContain('id="history-more"');
-    expect(TODAY).toContain('href="#/calendar"');
+  it("still re-serves this morning's saved reading", () => {
+    expect(TODAY).toContain('listReadings("horoscope", 4)');
+    expect(TODAY).toContain("readingDate(r) === todayISO()");
   });
 });
 
