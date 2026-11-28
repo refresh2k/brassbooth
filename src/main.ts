@@ -7,6 +7,7 @@ import { mountCalendarView } from "./calendar-view";
 import { mountChartView } from "./chart-view";
 import { mountCrystalsView } from "./crystals-view";
 import { mountDiaryView } from "./diary-view";
+import { INTERVIEW_OPEN_QUESTIONS } from "./interview-steps";
 import { mountInterviewView } from "./interview-view";
 import { mountOuijaView } from "./ouija-view";
 import { mountPalmView } from "./palm-view";
@@ -219,8 +220,8 @@ function render(): void {
   if (stage === "interview") {
     app.innerHTML = `<main id="view"></main>`;
     enterStage();
-    // The completion screen's summary button: review within the
-    // interview stage, with a way back — no app nav until entry.
+    // Direct #/summary visits during the interview stage: review
+    // within the stage, with a way back — no app nav until entry.
     if (window.location.hash.startsWith("#/summary")) {
       mountSummaryView(app.querySelector("#view")!, {
         onBack: () => goTo("#/interview"),
@@ -288,7 +289,14 @@ function render(): void {
   else if (route === "diary") mountDiaryView(view);
   else if (route === "ouija") mountOuijaView(view);
   else if (route === "palm") mountPalmView(view);
-  else if (route === "settings") mountSettingsView(view, { onReset: rebootToWheel });
+  else if (route === "settings")
+    mountSettingsView(view, {
+      onReset: rebootToWheel,
+      onResetInterview: () => {
+        interviewDone = false;
+        goTo("#/interview");
+      },
+    });
   else if (route === "setup") mountSetupView(view);
   else mountTodayView(view);
   // First-interaction scroll, armed per route from the shared target
@@ -338,7 +346,9 @@ async function boot(): Promise<void> {
     return;
   }
   const answers = (await getTurns()).filter((t) => t.role === "answer");
-  interviewDone = answers.filter((t) => (t.step ?? "open") === "open").length >= 6;
+  interviewDone =
+    answers.filter((t) => (t.step ?? "open") === "open").length >=
+    INTERVIEW_OPEN_QUESTIONS.length;
   if (!interviewDone && answers.length === 0) {
     // Fresh moment, interview untouched: start the interview.
     stage = "interview";

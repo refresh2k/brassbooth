@@ -1,7 +1,7 @@
 /**
  * Pre-recorded interview prompt clips (Nov 20, 2026).
  *
- * The nine static interview prompts never change, so each is recorded
+ * The five static interview prompts never change, so each is recorded
  * once with the Brassmaster voice (Fenrir, `gemini-3.8-flash-tts`) and
  * shipped as a static asset under `public/prompts/`. Playing a file
  * costs zero TTS quota; anything not in this map (quips, readings, a
@@ -24,13 +24,9 @@ export const PROMPT_CLIP_FILES: Record<string, string> = {
   [BIRTH_PLACE_PROMPT]: "birth-place.mp3",
   [INTERVIEW_OPEN_QUESTIONS[0]]: "open-1.mp3",
   [INTERVIEW_OPEN_QUESTIONS[1]]: "open-2.mp3",
-  [INTERVIEW_OPEN_QUESTIONS[2]]: "open-3.mp3",
-  [INTERVIEW_OPEN_QUESTIONS[3]]: "open-4.mp3",
-  [INTERVIEW_OPEN_QUESTIONS[4]]: "open-5.mp3",
-  [INTERVIEW_OPEN_QUESTIONS[5]]: "open-6.mp3",
 };
 
-/** All nine static prompt texts, in interview ask order. */
+/** All five static prompt texts, in interview ask order. */
 export const STATIC_PROMPTS: string[] = [
   BIRTH_MOMENT_PROMPT,
   TAROT_STEP_HEADING,

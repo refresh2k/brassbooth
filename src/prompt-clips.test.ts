@@ -39,10 +39,6 @@ const EXACT_PROMPTS = [
   "Where were you born?",
   "What's been on your mind most lately?",
   "How are your closest relationships right now?",
-  "How is work — or whatever fills your days — feeling?",
-  "In a word or two, how would you describe your mood this week?",
-  "Is there a decision you're circling around?",
-  "What would you most want the next month to bring?",
 ];
 
 function clipPath(file: string): string {
@@ -123,9 +119,9 @@ afterEach(() => {
 });
 
 describe("static prompt clip map", () => {
-  it("covers exactly the nine static prompts, worded verbatim", () => {
+  it("covers exactly the five static prompts, worded verbatim", () => {
     expect(STATIC_PROMPTS).toEqual(EXACT_PROMPTS);
-    expect(Object.keys(PROMPT_CLIP_FILES)).toHaveLength(9);
+    expect(Object.keys(PROMPT_CLIP_FILES)).toHaveLength(5);
     for (const prompt of EXACT_PROMPTS) {
       expect(clipUrlForPrompt(prompt)).toBe(
         `/prompts/${PROMPT_CLIP_FILES[prompt]}`,
@@ -135,7 +131,7 @@ describe("static prompt clip map", () => {
 
   it("maps each prompt to a distinct, obvious clip file", () => {
     const files = Object.values(PROMPT_CLIP_FILES);
-    expect(new Set(files).size).toBe(9);
+    expect(new Set(files).size).toBe(5);
     for (const file of files) {
       expect(file).toMatch(/^[a-z0-9-]+\.mp3$/);
     }

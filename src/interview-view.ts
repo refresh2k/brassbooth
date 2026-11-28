@@ -242,6 +242,7 @@ export function mountInterviewView(
     <div id="ask"></div>
     <div class="row">
       <button type="button" class="ghost" id="btn-restart">Restart interview</button>
+      <button type="button" class="ghost" id="btn-enter-booth">Enter Booth</button>
     </div>
   </section>
   `;
@@ -369,14 +370,9 @@ export function mountInterviewView(
         <p class="hint">Interview complete — the booth is ready for you.</p>
         <div class="row">
           <button type="button" class="gold" id="btn-enter">Enter the booth →</button>
-          <button type="button" class="ghost" id="btn-summary">Review your summary</button>
         </div>`;
       ask.querySelector("#btn-enter")!.addEventListener("click", () => {
-        if (opts.onComplete) opts.onComplete();
-        else window.location.hash = "#/today";
-      });
-      ask.querySelector("#btn-summary")!.addEventListener("click", () => {
-        window.location.hash = "#/summary";
+        enterBooth();
       });
       revealAskControl("complete");
       return;
@@ -963,6 +959,19 @@ export function mountInterviewView(
       busy = false;
     }
   }
+
+  // Leave the interview for the booth at any point — from the
+  // persistent footer button mid-flow or the completion screen.
+  // Answers given so far stay saved.
+  function enterBooth(): void {
+    replyToken++;
+    if (opts.onComplete) opts.onComplete();
+    else window.location.hash = "#/today";
+  }
+
+  root.querySelector("#btn-enter-booth")!.addEventListener("click", () => {
+    enterBooth();
+  });
 
   root.querySelector("#btn-restart")!.addEventListener("click", () => {
     if (busy) return;

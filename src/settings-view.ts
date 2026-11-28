@@ -12,6 +12,8 @@ import {
 } from "./card-back";
 import {
   clearAllLocalData,
+  clearSummary,
+  clearTurns,
   deleteCustomBackImage,
   getActiveBack,
   getBirthData,
@@ -36,7 +38,7 @@ import { applyTheme, getTheme, setTheme, THEMES, type ThemeId } from "./theme";
 
 export function mountSettingsView(
   root: HTMLElement,
-  opts: { onReset?: () => void } = {},
+  opts: { onReset?: () => void; onResetInterview?: () => void } = {},
 ): void {
   root.innerHTML = `
   <header class="masthead slim">
@@ -150,6 +152,17 @@ export function mountSettingsView(
     <strong>Privacy rule.</strong> Birth data, interview answers, and diary
     entries never leave the device. Only a user-approved summary goes to the cloud.
   </aside>
+
+  <section class="panel" aria-labelledby="h-reset-interview">
+    <h2 id="h-reset-interview">Reset interview</h2>
+    <p>Clears only your interview answers and summary on this device —
+    nothing else. Birth data, diary entries, reading history, daily
+    tarot and rune draws, custom card back, and preferences stay put —
+    and takes you back to the interview, so you can answer again.</p>
+    <div class="row">
+      <button id="btn-reset-interview" type="button" class="ghost">Reset interview</button>
+    </div>
+  </section>
 
   <section class="panel" aria-labelledby="h-reset">
     <h2 id="h-reset">Reset booth</h2>
@@ -602,6 +615,31 @@ export function mountSettingsView(
       if (opts.onReset) opts.onReset();
     });
   });
+
+  const resetInterviewButton =
+    root.querySelector<HTMLButtonElement>("#btn-reset-interview")!;
+  let resetInterviewArmed = false;
+  resetInterviewButton.addEventListener("click", () => {
+    if (!resetInterviewArmed) {
+      resetInterviewArmed = true;
+      resetInterviewButton.textContent = "Tap again to confirm reset";
+      return;
+    }
+    resetInterviewButton.disabled = true;
+    resetInterviewButton.textContent = "Resetting…";
+    void resetInterviewData().then(() => {
+      if (opts.onResetInterview) opts.onResetInterview();
+    });
+  });
+}
+
+/**
+ * Clear only the interview answers (all turns) and the summary,
+ * leaving birth data, diary, prefs, and everything else untouched.
+ */
+export async function resetInterviewData(): Promise<void> {
+  await clearTurns();
+  await clearSummary();
 }
 
 /**

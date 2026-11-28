@@ -3,7 +3,7 @@ import { getDayDraw, saveDayDraw } from "./data/runes";
 import { getDeck, setDeck } from "./decks";
 import { getOracle, setOracle } from "./oracle";
 import { getDeviceId } from "./readings";
-import { resetBoothData } from "./settings-view";
+import { resetBoothData, resetInterviewData } from "./settings-view";
 import {
   addTurn,
   getBirthData,
@@ -206,5 +206,71 @@ describe("resetBoothData", () => {
     expect(getOracle()).toBe("crystal");
     expect(localStorage.length).toBe(0);
     expect(getDeviceId()).not.toBe(oldDeviceId);
+  });
+});
+
+describe("resetInterviewData", () => {
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", makeLocalStorageStub());
+    vi.stubGlobal("indexedDB", makeIndexedDBStub());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("clears only the interview turns and summary, leaving the rest of the booth alone", async () => {
+    await saveBirthMoment({ dateISO: "1990-06-15", timeHHMM: "12:00", confirmedAt: 1 });
+    await saveBirthData({
+      dateISO: "1990-06-15",
+      timeHHMM: "12:00",
+      utcISO: "1990-06-15T17:00:00Z",
+      offsetHours: -5,
+      latitude: 30.3,
+      longitude: -92.0,
+      placeLabel: "Carencro, LA",
+    });
+    await addTurn({ id: "t1", role: "question", text: "What's been on your mind?", ts: 1 });
+    await addTurn({ id: "t2", role: "answer", text: "hello", ts: 2 });
+    await saveSummary({ text: "- summary", status: "approved", diaryEntriesIncluded: 1, updatedAt: 1 });
+    await saveDiaryEntry({ dateISO: "2026-11-25", text: "good day", mood: "calm", updatedAt: 1 });
+    await savePrefs({ localOnly: true, roast: true, ttsMuted: true });
+    await saveCustomBackImage("data:image/png;base64,AAA");
+
+    const oldDeviceId = getDeviceId();
+    saveDayDraw({ dateISO: "2026-11-25", runeId: "fehu", crystalId: "amethyst" });
+    saveTarotState({
+      date: "2026-11-25",
+      deck: "brassworks",
+      cards: [
+        { id: "major-0", reversed: false },
+        { id: "major-1", reversed: true },
+        { id: "major-2", reversed: false },
+      ],
+      revealed: [0, 1, 2],
+      reading: { text: "A reading.", model: "gemini" },
+    });
+    setTheme("classic");
+    setDeck("brassworks");
+    setOracle("brassmaster");
+
+    await resetInterviewData();
+
+    // Gone: the interview thread and the summary built from it.
+    expect(await getTurns()).toEqual([]);
+    expect(await getSummary()).toBeNull();
+
+    // Untouched: birth records, diary, prefs, card back, draws, and settings.
+    expect(await getBirthMoment()).not.toBeNull();
+    expect(await getBirthData()).not.toBeNull();
+    expect(await getDiaryEntries()).toHaveLength(1);
+    expect(await getPrefs()).toEqual({ localOnly: true, roast: true, ttsMuted: true });
+    expect(await getCustomBackImage()).toBe("data:image/png;base64,AAA");
+    expect(getDayDraw("2026-11-25")).not.toBeNull();
+    expect(getTarotState("2026-11-25")).not.toBeNull();
+    expect(getTheme()).toBe("classic");
+    expect(getDeck()).toBe("brassworks");
+    expect(getOracle()).toBe("brassmaster");
+    expect(getDeviceId()).toBe(oldDeviceId);
   });
 });
