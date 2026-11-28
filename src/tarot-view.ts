@@ -1,6 +1,7 @@
 /**
  * Step 4 Tarot screen: seeded 3-card draw (past/present/future),
- * tap-to-reveal, one cloud interpretation (per-card + overall).
+ * tap-to-reveal, one cloud interpretation (per-card + overall),
+ * read aloud by the Brassmaster.
  */
 import {
   buildTarotInput,
@@ -24,6 +25,7 @@ import { awaitTarotWarmup } from "./entry-warmup";
 import { isFirebaseConfigured } from "./firebase";
 import { getDeviceId, saveReading, tarotCardsMeta } from "./readings";
 import { getBirthData, getPrefs, getSummary } from "./store";
+import { mountTtsControl } from "./tts-control";
 import {
   cardsFromState,
   getTarotState,
@@ -54,6 +56,7 @@ export function mountTarotView(root: HTMLElement): void {
   <section class="panel hidden" id="tarot-reading" aria-label="Interpretation">
     <h2>Reading <span id="tarot-badge"></span></h2>
     <div class="reading" id="tarot-text"></div>
+    <div id="tts-slot"></div>
   </section>
   `;
 
@@ -65,6 +68,22 @@ export function mountTarotView(root: HTMLElement): void {
   const readingPanel = root.querySelector("#tarot-reading")!;
   const tarotBadge = root.querySelector("#tarot-badge")!;
   const tarotText = root.querySelector("#tarot-text")!;
+  let lastReading = "";
+  const tts = mountTtsControl(root.querySelector("#tts-slot")!, {
+    getText: () => lastReading,
+  });
+
+  // Mount-time speech waits out departed views' teardown: every TTS
+  // control stops the shared audio element when its view unmounts (a
+  // 500 ms tick), so a reading that speaks in the first beat after a
+  // route change would be cut off. Readings that finish generating
+  // later speak at once.
+  function speakAfterSettle(text: string): void {
+    window.setTimeout(() => {
+      if (!root.isConnected) return;
+      void tts.speak(text);
+    }, 650);
+  }
 
   // Restore: when today's spread was already dealt, it comes back
   // exactly as left — same cards, same face-up positions, same
@@ -288,6 +307,10 @@ export function mountTarotView(root: HTMLElement): void {
       });
       tarotBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
       tarotText.textContent = cleanGeneratedText(reading.text);
+      // The Brassmaster reads the fresh fortune aloud —
+      // fire-and-forget: TTS failures never touch the text above.
+      lastReading = cleanGeneratedText(reading.text);
+      tts.speak(lastReading);
       // The displayed text is what restores — never regenerated.
       storedReading = {
         text: cleanGeneratedText(reading.text),
@@ -335,6 +358,8 @@ export function mountTarotView(root: HTMLElement): void {
       tarotBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
       tarotText.textContent = storedReading.text;
       readingPanel.classList.remove("hidden");
+      lastReading = storedReading.text;
+      speakAfterSettle(lastReading);
     } else if (revealed.size === cards.length && cards.length === 3) {
       void getPrefs().then((prefs) => {
         if (!root.isConnected) return;
@@ -366,6 +391,8 @@ export function mountTarotView(root: HTMLElement): void {
               tarotBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
               tarotText.textContent = warmed.reading.text;
               readingPanel.classList.remove("hidden");
+              lastReading = warmed.reading.text;
+              speakAfterSettle(lastReading);
               return;
             }
             // Same deal, still no reading: retry like a fresh draw.

@@ -14,7 +14,7 @@ import {
 import { backArt, getDeck, resolveArt } from "./decks";
 import { backSrc } from "./card-back";
 import { fitFrameToImage } from "./card-fit";
-import { startEntryWarmup } from "./entry-warmup";
+import { startEntryWarmup, startTarotPregeneration } from "./entry-warmup";
 import { tarotMeaning } from "./data/tarot-meanings";
 import { isFirebaseConfigured } from "./firebase";
 import {
@@ -449,6 +449,9 @@ export function mountInterviewView(
       // spread is already revealed — each reveal merges back into the
       // store (a union), never wiping what the Tarot tab saved.
       const revealed = new Set<number>();
+      // The Tarot tab's reading starts generating on the first flip,
+      // once per mount — later flips never re-fire it.
+      let pregenStarted = false;
       function persistInterviewReveal(index: number): void {
         const cur = getTarotState(todayISO());
         if (!cur) {
@@ -524,6 +527,14 @@ export function mountInterviewView(
           }
           revealed.add(i);
           persistInterviewReveal(i);
+          // The Tarot tab opens on this reading: its text and voice
+          // start generating on the first flip — while the ritual and
+          // the rest of the interview run — instead of waiting for
+          // Enter Booth. Enter Booth shares this same run.
+          if (!pregenStarted) {
+            pregenStarted = true;
+            void startTarotPregeneration(drawn);
+          }
           flip.classList.add("revealed");
           // Revealed frame follows the front's exact aspect.
           fitFrameToImage(inner, front);

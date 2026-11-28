@@ -6,10 +6,12 @@
  *
  * 1. The summary draft — so the Today page's review shows already
  *    written (never clobbered, never regenerated behind the user).
- * 2. The picked cards' tarot reading — so the Tarot page opens with
- *    its reading already on it. The interview's daily spread is
- *    reused; when none was dealt yet, the same seeded daily draw the
- *    DRAW button deals is dealt here.
+ * 2. The picked cards' tarot reading plus its voice — so the Tarot
+ *    page opens with its reading already on it, speaking instantly.
+ *    The interview's daily spread is reused; when none was dealt yet,
+ *    the same seeded daily draw the DRAW button deals is dealt here.
+ *    The interview's first card flip starts this same generation
+ *    early (shared, never doubled) so it is usually done by entry.
  * 3. Today's horoscope plus its TTS audio — but ONLY once its
  *    privacy dependency is met: an approved summary. A draft still
  *    awaiting review is never sent anywhere, so on a first entry
@@ -128,9 +130,106 @@ export function isSameDeal(
 }
 
 /**
- * Step 2: the picked cards' tarot reading. Mirrors the Tarot view's
- * interpret(): same prompt builder, same cloud call, same saves —
- * plus the deal the warm-up owns. The restored spread keeps its
+ * In-flight tarot generations by deal fingerprint: the interview's
+ * first flip and Enter Booth share one cloud call instead of
+ * doubling it. Entries clear on settle; the map is empty at rest.
+ */
+const tarotPregens = new Map<string, Promise<void>>();
+
+/**
+ * Deal fingerprint: today plus every card id and reversal flag.
+ * Pure.
+ */
+function tarotDealKey(cards: Card[]): string {
+  return `${todayISO()}|${cards.map((c) => `${c.id}:${c.reversed ? "r" : "u"}`).join(",")}`;
+}
+
+/**
+ * Generate (and voice) the reading for `cards`: same prompt builder,
+ * cloud call, and saves as the Tarot view's interpret(), plus a
+ * background TTS synthesis so the plate speaks instantly. A stored
+ * reading for the same deal just warms its voice; a shuffled-away
+ * deal drops the result instead of clobbering the fresh spread. The
+ * reveal is preserved exactly — the interview's ritual stays as
+ * flipped; only the entry step completes it. Never throws.
+ */
+async function generateTarotReading(cards: Card[]): Promise<void> {
+  try {
+    const date = todayISO();
+    const stored = getTarotState(date);
+    if (stored && isSameDeal(stored, cards) && stored.reading) {
+      void prewarmTts(stored.reading.text);
+      return;
+    }
+    if (!isFirebaseConfigured()) return;
+    const prefs = await getPrefs();
+    // Cloud off: the Tarot page shows the Settings link, as before.
+    if (prefs.localOnly) return;
+    const [summary, birth] = await Promise.all([
+      getSummary(),
+      getBirthData(),
+    ]);
+    const approved = summary?.status === "approved" ? summary.text : null;
+    const input = buildTarotInput(approved, cards, voiceFor(prefs.roast));
+    const reading = await cloudGenerate(input, {
+      birth,
+      screen: approved ?? "",
+    });
+    const text = cleanGeneratedText(reading.text);
+    // A shuffle mid-flight owns the table now: drop this result
+    // rather than writing it into the fresh deal.
+    const cur = getTarotState(date);
+    if (!isSameDeal(cur, cards) || cur === null) return;
+    saveTarotState({
+      ...cur,
+      reading: { text, model: "cloud" },
+    });
+    await saveReading({
+      type: "tarot",
+      title: `Tarot ${date}: ${cards.map((c) => cardDisplayName(c)).join(" · ")}`,
+      text: reading.text,
+      model: "cloud",
+      inferenceSource: reading.inferenceSource,
+      meta: {
+        cards: tarotCardsMeta(cards),
+        date,
+      },
+    });
+    // The voice for the plate, synthesized now and replayed when the
+    // reading shows — the cleaned text the plate shows. Failures just
+    // mean the plate synthesizes live, as it does today.
+    void prewarmTts(text);
+  } catch (err) {
+    // Generation failed: the Tarot page retries on mount, exactly
+    // as before.
+    console.warn("[brass-booth] entry tarot warm-up skipped:", err);
+  }
+}
+
+/**
+ * Kick off the tarot reading (text plus voice) for `cards`. The
+ * interview calls this on its first card flip so generation runs
+ * while the ritual — and the rest of the interview — finishes; the
+ * entry step calls it too, and concurrent triggers for the same deal
+ * share one run. Idempotent per deal; never rejects.
+ */
+export function startTarotPregeneration(cards: Card[]): Promise<void> {
+  const key = tarotDealKey(cards);
+  const existing = tarotPregens.get(key);
+  if (existing) return existing;
+  const run = generateTarotReading(cards).finally(() => {
+    if (tarotPregens.get(key) === run) tarotPregens.delete(key);
+  });
+  tarotPregens.set(key, run);
+  return run;
+}
+
+/**
+ * Step 2: the picked cards' tarot reading, plus its voice. Owns the
+ * deal (dealing the seeded daily draw when the interview's pick step
+ * was skipped) and completes the reveal so the page opens on the
+ * finished spread; the generation itself is shared with the
+ * interview's early flip trigger. The restored spread keeps its
  * deck; an approved summary rides along when one exists, otherwise
  * the reading runs unprofiled (never a draft — drafts stay local).
  */
@@ -154,54 +253,28 @@ async function warmTarot(): Promise<void> {
       });
     } else if (stored.reading) {
       // Already interpreted: nothing to generate. The reveal is
-      // completed so the page opens on the finished spread.
+      // completed so the page opens on the finished spread, and the
+      // voice warms so the plate speaks instantly.
       if (
         stored.revealed.length !== 3 ||
         stored.revealed.some((i, j) => i !== j)
       ) {
         saveTarotState({ ...stored, revealed: [0, 1, 2] });
       }
+      void prewarmTts(stored.reading.text);
       return;
     } else if (stored.revealed.length !== 3) {
       // Picked but not fully revealed (Enter Booth mid-ritual): the
       // page opens on the whole spread, reading below.
       saveTarotState({ ...stored, revealed: [0, 1, 2] });
     }
-    if (!isFirebaseConfigured()) return;
-    const prefs = await getPrefs();
-    // Cloud off: the Tarot page shows the Settings link, as before.
-    if (prefs.localOnly) return;
-    const [summary, birth] = await Promise.all([
-      getSummary(),
-      getBirthData(),
-    ]);
-    const approved = summary?.status === "approved" ? summary.text : null;
-    const input = buildTarotInput(approved, cards, voiceFor(prefs.roast));
-    const reading = await cloudGenerate(input, {
-      birth,
-      screen: approved ?? "",
-    });
-    const text = cleanGeneratedText(reading.text);
-    // A shuffle mid-flight owns the table now: drop this result
-    // rather than writing it into the fresh deal.
+    await startTarotPregeneration(cards);
+    // The shared generation preserves the reveal (the interview must
+    // not complete its ritual early); entry owns the finished spread.
     const cur = getTarotState(date);
-    if (!isSameDeal(cur, cards) || cur === null) return;
-    saveTarotState({
-      ...cur,
-      revealed: [0, 1, 2],
-      reading: { text, model: "cloud" },
-    });
-    await saveReading({
-      type: "tarot",
-      title: `Tarot ${date}: ${cards.map((c) => cardDisplayName(c)).join(" · ")}`,
-      text: reading.text,
-      model: "cloud",
-      inferenceSource: reading.inferenceSource,
-      meta: {
-        cards: tarotCardsMeta(cards),
-        date,
-      },
-    });
+    if (cur && isSameDeal(cur, cards) && cur.revealed.length !== 3) {
+      saveTarotState({ ...cur, revealed: [0, 1, 2] });
+    }
   } catch (err) {
     // Generation failed: the Tarot page retries on mount, exactly
     // as before.
@@ -272,15 +345,29 @@ async function warmToday(): Promise<void> {
 
 async function runEntryWarmup(): Promise<void> {
   // Sequential: one AI call at a time, summary first so the review
-  // is the first thing ready.
-  await warmSummary();
-  await warmTarot();
+  // is the first thing ready. The tarot gate resolves once the tarot
+  // step settles so the Tarot page's pickup never waits for the
+  // horoscope (and its voice) behind it.
+  let resolveTarot!: () => void;
+  tarotGate = new Promise<void>((res) => {
+    resolveTarot = res;
+  });
+  try {
+    await warmSummary();
+    await warmTarot();
+  } finally {
+    resolveTarot();
+  }
   await warmToday();
 }
 
 // One shared run: concurrent Enter Booth presses (and the Tarot
 // page's pickup below) share it instead of doubling cloud calls.
 let currentRun: Promise<void> | null = null;
+// Resolves when the shared run's tarot step settles; null at rest,
+// when the gate stands open. The horoscope step runs behind it and
+// never holds the Tarot page.
+let tarotGate: Promise<void> | null = null;
 
 /**
  * Kick off the entry pipeline in the background. Idempotent while a
@@ -294,23 +381,34 @@ export function startEntryWarmup(): Promise<void> {
       })
       .finally(() => {
         currentRun = null;
+        tarotGate = null;
       });
   }
   return currentRun;
 }
 
 /**
- * Tarot-page pickup: today's stored spread once any in-flight
- * warm-up settles — the Tarot view renders a warmed reading from
- * this instead of flashing its loading line and firing a second
- * cloud call. Resolves immediately when no warm-up is running.
+ * Tarot-page pickup: today's stored spread once the tarot reading
+ * has settled — the shared run's tarot step, a flip generation
+ * still in flight, or nothing when neither is running. Never waits
+ * for the summary or the horoscope: the reading shows the moment
+ * its own text lands. Resolves immediately when no warm-up is
+ * running.
  */
 export async function awaitTarotWarmup(): Promise<TarotSpreadState | null> {
-  if (currentRun) {
+  if (tarotGate) {
     try {
-      await currentRun;
+      await tarotGate;
     } catch {
-      // startEntryWarmup never rejects; defensive only.
+      // The gate never rejects; defensive only.
+    }
+  }
+  const pregen = [...tarotPregens.values()];
+  if (pregen.length > 0) {
+    try {
+      await Promise.all(pregen);
+    } catch {
+      // startTarotPregeneration never rejects; defensive only.
     }
   }
   return getTarotState(todayISO());
@@ -319,4 +417,6 @@ export async function awaitTarotWarmup(): Promise<TarotSpreadState | null> {
 /** @internal */
 export function __resetEntryWarmupForTests(): void {
   currentRun = null;
+  tarotGate = null;
+  tarotPregens.clear();
 }

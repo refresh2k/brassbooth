@@ -138,6 +138,29 @@ describe("interview deal and reveals persist for the Tarot tab", () => {
   });
 });
 
+describe("interview flip starts the reading early", () => {
+  it("shares the warm-up's pre-generation starter", () => {
+    expect(INTERVIEW_VIEW).toContain("startTarotPregeneration");
+    expect(INTERVIEW_VIEW).toContain('from "./entry-warmup"');
+  });
+
+  it("the first flip kicks off text and voice for the dealt cards", () => {
+    const addAt = TAROT_STEP.indexOf("revealed.add(i);");
+    const kickAt = TAROT_STEP.indexOf("startTarotPregeneration(drawn)");
+    expect(addAt).toBeGreaterThan(-1);
+    // On the reveal path, after the local add — re-taps return early
+    // above, so they never re-fire it.
+    expect(kickAt).toBeGreaterThan(addAt);
+  });
+
+  it("later flips never re-fire it", () => {
+    const kickAt = TAROT_STEP.indexOf("startTarotPregeneration(drawn)");
+    const guard = TAROT_STEP.lastIndexOf("if (!pregenStarted)", kickAt);
+    expect(guard).toBeGreaterThan(-1);
+    expect(TAROT_STEP).toContain("pregenStarted = true;");
+  });
+});
+
 describe("carry-through across the shared store", () => {
   function interviewDeal(): TarotSpreadState {
     const cards = drawCards("device-1:2026-11-24", 3);

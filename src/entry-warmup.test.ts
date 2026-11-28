@@ -10,6 +10,7 @@ import {
   awaitTarotWarmup,
   isSameDeal,
   startEntryWarmup,
+  startTarotPregeneration,
   __resetEntryWarmupForTests,
 } from "./entry-warmup";
 import { askNano, askNanoStrict } from "./nano-chat";
@@ -21,6 +22,7 @@ import {
 } from "./readings";
 import { addTurn, getSummary, savePrefs, saveSummary } from "./store";
 import {
+  cardsFromState,
   getTarotState,
   saveTarotState,
   todayISO,
@@ -447,8 +449,14 @@ describe("entry warm-up: today's reading", () => {
     });
     await startEntryWarmup();
     expect(horoscopeInputs()).toHaveLength(0);
-    expect(vi.mocked(prewarmTts)).not.toHaveBeenCalled();
     expect(savedTypes()).not.toContain("horoscope");
+    // The tarot reading still warms — unprofiled, with its voice.
+    expect(tarotInputs()).toHaveLength(1);
+    expect(tarotInputs()[0]).not.toContain("- Awaiting review.");
+    expect(vi.mocked(prewarmTts)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(prewarmTts).mock.calls[0][0]).toBe(
+      "A warmed reading for the test.",
+    );
   });
 
   it("generates and voices today's reading once approved", async () => {
@@ -458,6 +466,15 @@ describe("entry warm-up: today's reading", () => {
       diaryEntriesIncluded: 0,
       updatedAt: 1,
     });
+    __setCloudFetchForTests(async (modelId, input) => {
+      cloudCalls.push({ modelId, input });
+      const tarot = input.includes("past/present/future");
+      return {
+        text: tarot ? "Tarot warmed." : "Horoscope warmed.",
+        inferenceSource: "in_cloud",
+        model: modelId,
+      };
+    });
     await startEntryWarmup();
     expect(horoscopeInputs()).toHaveLength(1);
     expect(horoscopeInputs()[0]).toContain("- Steady and kind.");
@@ -466,12 +483,11 @@ describe("entry warm-up: today's reading", () => {
       .mocked(saveReading)
       .mock.calls.map((c) => c[0] as { type: string; text: string })
       .find((c) => c.type === "horoscope")!;
-    expect(saved.text).toBe("A warmed reading for the test.");
-    // The voice is pre-synthesized for the plate — never played here.
-    expect(vi.mocked(prewarmTts)).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(prewarmTts).mock.calls[0][0]).toBe(
-      "A warmed reading for the test.",
-    );
+    expect(saved.text).toBe("Horoscope warmed.");
+    // Both plates pre-synthesize their voice — never played here.
+    expect(vi.mocked(prewarmTts)).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(prewarmTts).mock.calls[0][0]).toBe("Tarot warmed.");
+    expect(vi.mocked(prewarmTts).mock.calls[1][0]).toBe("Horoscope warmed.");
     // Approval itself is untouched.
     expect((await getSummary())?.text).toBe("- Steady and kind.");
   });
@@ -496,8 +512,13 @@ describe("entry warm-up: today's reading", () => {
     vi.mocked(listReadings).mockResolvedValue([todays]);
     await startEntryWarmup();
     expect(horoscopeInputs()).toHaveLength(0);
-    expect(vi.mocked(prewarmTts)).not.toHaveBeenCalled();
     expect(savedTypes()).not.toContain("horoscope");
+    // The tarot spread still warms normally, voice included.
+    expect(tarotInputs()).toHaveLength(1);
+    expect(vi.mocked(prewarmTts)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(prewarmTts).mock.calls[0][0]).toBe(
+      "A warmed reading for the test.",
+    );
   });
 
   it("skips today's reading when cloud mode is off", async () => {
@@ -693,5 +714,251 @@ describe("tarot silent warm-up pickup", () => {
   it("a shuffled-away deal never takes the warmed reading", () => {
     const restoring = TAROT_VIEW.slice(TAROT_VIEW.indexOf("if (restoring) {"));
     expect(restoring).toContain("warmed && sameDeal && warmed.reading");
+  });
+});
+
+describe("tarot voice warm-up", () => {
+  it("a fresh entry warming pre-synthesizes the tarot voice", async () => {
+    await startEntryWarmup();
+    expect(tarotInputs()).toHaveLength(1);
+    expect(vi.mocked(prewarmTts)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(prewarmTts).mock.calls[0][0]).toBe(
+      "A warmed reading for the test.",
+    );
+  });
+
+  it("a stored reading warms its voice with no regeneration", async () => {
+    saveTarotState(
+      customSpread({
+        revealed: [0, 1, 2],
+        reading: { text: "Already here.", model: "cloud" },
+      }),
+    );
+    await startEntryWarmup();
+    expect(cloudCalls).toHaveLength(0);
+    expect(vi.mocked(saveReading)).not.toHaveBeenCalled();
+    expect(vi.mocked(prewarmTts)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(prewarmTts).mock.calls[0][0]).toBe("Already here.");
+  });
+
+  it("no voice when cloud mode is off", async () => {
+    await savePrefs({ localOnly: true, roast: false, ttsMuted: false });
+    await startEntryWarmup();
+    expect(vi.mocked(prewarmTts)).not.toHaveBeenCalled();
+    expect(getTarotState(todayISO())?.reading).toBeNull();
+  });
+});
+
+describe("startTarotPregeneration", () => {
+  function dealtCards() {
+    saveTarotState(customSpread({ revealed: [0] }));
+    return cardsFromState(getTarotState(todayISO())!)!;
+  }
+
+  it("generates text and voice for the flipped cards", async () => {
+    const cards = dealtCards();
+    await startTarotPregeneration(cards);
+    expect(tarotInputs()).toHaveLength(1);
+    expect(tarotInputs()[0]).toContain(DECK[0].name);
+    const state = getTarotState(todayISO())!;
+    expect(state.reading).toEqual({
+      text: "A warmed reading for the test.",
+      model: "cloud",
+    });
+    // The ritual is untouched: reveals stay exactly as flipped.
+    expect(state.revealed).toEqual([0]);
+    expect(vi.mocked(prewarmTts)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(prewarmTts).mock.calls[0][0]).toBe(
+      "A warmed reading for the test.",
+    );
+    expect(savedTypes()).toEqual(["tarot"]);
+  });
+
+  it("concurrent triggers share one cloud call", async () => {
+    const cards = dealtCards();
+    let release!: (v: {
+      text: string;
+      inferenceSource: string;
+      model: string;
+    }) => void;
+    let started = false;
+    __setCloudFetchForTests((modelId, input) => {
+      started = true;
+      cloudCalls.push({ modelId, input });
+      return new Promise((res) => {
+        release = res;
+      });
+    });
+    const first = startTarotPregeneration(cards);
+    const second = startTarotPregeneration(cards);
+    expect(second).toBe(first);
+    for (let i = 0; i < 200 && !started; i++) {
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    expect(started).toBe(true);
+    release({
+      text: "Shared reading.",
+      inferenceSource: "in_cloud",
+      model: "m",
+    });
+    await first;
+    await second;
+    expect(cloudCalls).toHaveLength(1);
+    expect(getTarotState(todayISO())?.reading?.text).toBe("Shared reading.");
+  });
+
+  it("entry warm-up shares the interview's in-flight generation", async () => {
+    const cards = dealtCards();
+    let release!: (v: {
+      text: string;
+      inferenceSource: string;
+      model: string;
+    }) => void;
+    let started = false;
+    __setCloudFetchForTests((modelId, input) => {
+      started = true;
+      cloudCalls.push({ modelId, input });
+      return new Promise((res) => {
+        release = res;
+      });
+    });
+    const flip = startTarotPregeneration(cards);
+    for (let i = 0; i < 200 && !started; i++) {
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    expect(started).toBe(true);
+    const entry = startEntryWarmup();
+    release({
+      text: "Shared reading.",
+      inferenceSource: "in_cloud",
+      model: "m",
+    });
+    await flip;
+    await entry;
+    expect(cloudCalls).toHaveLength(1);
+    const state = getTarotState(todayISO())!;
+    expect(state.reading?.text).toBe("Shared reading.");
+    // Entry still completes the reveal for the landing spread.
+    expect(state.revealed).toEqual([0, 1, 2]);
+  });
+
+  it("a stored reading just warms its voice", async () => {
+    saveTarotState(
+      customSpread({
+        revealed: [0, 1, 2],
+        reading: { text: "Already here.", model: "cloud" },
+      }),
+    );
+    const cards = cardsFromState(getTarotState(todayISO())!)!;
+    await startTarotPregeneration(cards);
+    expect(cloudCalls).toHaveLength(0);
+    expect(vi.mocked(saveReading)).not.toHaveBeenCalled();
+    expect(vi.mocked(prewarmTts).mock.calls[0][0]).toBe("Already here.");
+  });
+
+  it("skips cloud and voice when cloud mode is off", async () => {
+    await savePrefs({ localOnly: true, roast: false, ttsMuted: false });
+    const cards = dealtCards();
+    await startTarotPregeneration(cards);
+    expect(cloudCalls).toHaveLength(0);
+    expect(getTarotState(todayISO())?.reading).toBeNull();
+    expect(vi.mocked(prewarmTts)).not.toHaveBeenCalled();
+  });
+
+  it("drops the result when the deal changed mid-flight", async () => {
+    const cards = dealtCards();
+    let release!: (v: {
+      text: string;
+      inferenceSource: string;
+      model: string;
+    }) => void;
+    let started = false;
+    __setCloudFetchForTests(() => {
+      started = true;
+      return new Promise((res) => {
+        release = res;
+      });
+    });
+    const run = startTarotPregeneration(cards);
+    for (let i = 0; i < 200 && !started; i++) {
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    expect(started).toBe(true);
+    const fresh = customSpread({
+      cards: [
+        { id: DECK[5].id, reversed: false },
+        { id: DECK[6].id, reversed: false },
+        { id: DECK[7].id, reversed: false },
+      ],
+      revealed: [],
+    });
+    saveTarotState(fresh);
+    release({
+      text: "Stale reading.",
+      inferenceSource: "in_cloud",
+      model: "m",
+    });
+    await run;
+    expect(getTarotState(todayISO())?.cards).toEqual(fresh.cards);
+    expect(getTarotState(todayISO())?.reading).toBeNull();
+    expect(vi.mocked(saveReading)).not.toHaveBeenCalled();
+    expect(vi.mocked(prewarmTts)).not.toHaveBeenCalled();
+  });
+
+  it("never rejects: failures just leave the tab to generate", async () => {
+    const cards = dealtCards();
+    __setCloudFetchForTests(async () => {
+      throw new Error("cloud down");
+    });
+    await expect(startTarotPregeneration(cards)).resolves.toBeUndefined();
+    expect(getTarotState(todayISO())?.reading).toBeNull();
+  });
+});
+
+describe("tarot pickup gate", () => {
+  it("awaitTarotWarmup resolves without waiting for the horoscope step", async () => {
+    await saveSummary({
+      text: "- Steady and kind.",
+      status: "approved",
+      diaryEntriesIncluded: 0,
+      updatedAt: 1,
+    });
+    saveTarotState(customSpread({ revealed: [0, 1, 2] }));
+    let releaseHoroscope!: (v: {
+      text: string;
+      inferenceSource: string;
+      model: string;
+    }) => void;
+    __setCloudFetchForTests(async (modelId, input) => {
+      cloudCalls.push({ modelId, input });
+      if (input.includes("daily horoscope")) {
+        return new Promise((res) => {
+          releaseHoroscope = res;
+        });
+      }
+      return {
+        text: "Tarot first.",
+        inferenceSource: "in_cloud",
+        model: modelId,
+      };
+    });
+    const run = startEntryWarmup();
+    const pickup = awaitTarotWarmup();
+    // The horoscope is still blocked: a pickup that waited for the
+    // whole pipeline would hang here instead of resolving.
+    const winner = await Promise.race([
+      pickup.then(() => "pickup"),
+      new Promise((r) => setTimeout(() => r("timeout"), 2000)),
+    ]);
+    expect(winner).toBe("pickup");
+    await expect(pickup).resolves.toMatchObject({
+      reading: { text: "Tarot first.", model: "cloud" },
+    });
+    releaseHoroscope({
+      text: "Horoscope later.",
+      inferenceSource: "in_cloud",
+      model: "m",
+    });
+    await run;
   });
 });
