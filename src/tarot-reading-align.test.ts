@@ -14,6 +14,12 @@ function tarotReadingRule(): string {
   return m![0];
 }
 
+function tarotReadingHeadingRule(): string {
+  const m = MODERN.match(/#tarot-reading\s+h2\s*\{[^}]*\}/);
+  expect(m, "#tarot-reading h2 rule exists in modern.css").not.toBeNull();
+  return m![0];
+}
+
 describe("tarot reading alignment", () => {
   it("left-aligns the reading lines inside the block", () => {
     expect(tarotReadingRule()).toMatch(/text-align\s*:\s*left/);
@@ -23,5 +29,9 @@ describe("tarot reading alignment", () => {
   it("centers the capped block inside the panel (desktop max-width: 72ch)", () => {
     // Without margin-inline:auto the 72ch block hugs the panel's left edge.
     expect(tarotReadingRule()).toMatch(/margin-inline\s*:\s*auto/);
+  });
+
+  it("centers the Reading heading with its badge", () => {
+    expect(tarotReadingHeadingRule()).toMatch(/text-align\s*:\s*center/);
   });
 });

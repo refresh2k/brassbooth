@@ -1301,6 +1301,11 @@ pre.output {
   margin-inline: auto;
 }
 
+/* The Reading heading (with its IN_CLOUD badge) sits centered over the block. */
+#tarot-reading h2 {
+  text-align: center;
+}
+
 @keyframes tarot-shuffle-modern {
   0% {
     transform: none;
