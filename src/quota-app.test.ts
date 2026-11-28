@@ -48,13 +48,12 @@ describe("quota App Check wiring", () => {
     );
   });
 
-  it("uses limited-use App Check tokens when App Check is active", () => {
-    expect(QUOTA_SRC).toContain(
-      "useLimitedUseAppCheckTokens: appCheck !== null",
-    );
+  it("does NOT use limited-use App Check tokens (fail-open while unenforced)", () => {
+    expect(QUOTA_SRC).toContain("useLimitedUseAppCheckTokens: false");
+    expect(QUOTA_SRC).not.toContain("appCheck !== null");
   });
 
-  it("initializes App Check on the quota app and requests limited-use tokens", async () => {
+  it("initializes App Check on the quota app and requests fail-open tokens", async () => {
     vi.stubEnv("VITE_QUOTA_APPCHECK_SITE_KEY", "test-quota-site-key");
     vi.stubGlobal("document", {});
     vi.resetModules();
@@ -80,7 +79,7 @@ describe("quota App Check wiring", () => {
     );
     expect(aiMod.getAI).toHaveBeenCalledWith(
       app,
-      expect.objectContaining({ useLimitedUseAppCheckTokens: true }),
+      expect.objectContaining({ useLimitedUseAppCheckTokens: false }),
     );
     expect(ai).toEqual({ mockedAI: true });
   });

@@ -73,7 +73,7 @@ export function getFirebase(): FirebaseHandles {
   // to keep one stable token across resets instead of churning.
   let appCheck: AppCheck | null = null;
   const siteKey = import.meta.env.VITE_APPCHECK_SITE_KEY as string | undefined;
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV && typeof window !== "undefined") {
     window.FIREBASE_APPCHECK_DEBUG_TOKEN =
       (import.meta.env.VITE_APPCHECK_DEBUG_TOKEN as string | undefined) || true;
   }
@@ -88,11 +88,15 @@ export function getFirebase(): FirebaseHandles {
     );
   }
 
-  // Firebase AI Logic, Gemini Developer API backend. Limited-use App
-  // Check tokens (replay protection) whenever App Check is active.
+  // Firebase AI Logic, Gemini Developer API backend. Regular (cached,
+  // fail-open) App Check tokens: while enforcement is off, limited-use
+  // tokens buy nothing — a failed mint (e.g. a 403 from the reCAPTCHA
+  // Enterprise exchange) throws inside the request and breaks readings
+  // that the backend would happily serve. Re-enable limited-use tokens
+  // (replay protection) when enforcement goes on.
   const ai = getAI(app, {
     backend: new GoogleAIBackend(),
-    useLimitedUseAppCheckTokens: appCheck !== null,
+    useLimitedUseAppCheckTokens: false,
   });
   const db = getFirestore(app);
 
