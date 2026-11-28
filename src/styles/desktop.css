@@ -644,7 +644,13 @@
     grid-column: 2;
     max-height: calc(100vh - var(--dk-sticky) - 24px);
     overflow-y: auto;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  /* The day column still scrolls — the bar itself stays out of sight. */
+  #view:has(#cal-grid) > #cal-detail::-webkit-scrollbar {
+    display: none;
   }
 
   /* Before a day is chosen, an engraved empty plate holds its place. */
