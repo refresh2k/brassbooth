@@ -32,19 +32,19 @@ describe("oracle answer box expansion", () => {
     expect(rule).not.toContain("max-height");
   });
 
-  it("desktop: the Brassmaster panel is uncapped, after the shared cap", () => {
+  it("desktop: the shared stage spans the top with no viewport cap", () => {
     const sharedAt = DESKTOP.indexOf(PANEL_SEL);
     expect(sharedAt).toBeGreaterThanOrEqual(0);
-    // The shared Board/Crystal/Brassmaster rule keeps its viewport
-    // cap (the other oracles are unchanged).
-    expect(block(DESKTOP, PANEL_SEL, sharedAt)).toContain(
-      "max-height: calc(100vh",
-    );
-    // The Brassmaster-only override sits later in source so it wins
-    // at equal specificity.
-    const overrideAt = DESKTOP.indexOf(PANEL_SEL, sharedAt + PANEL_SEL.length);
-    expect(overrideAt).toBeGreaterThan(sharedAt);
-    expect(block(DESKTOP, PANEL_SEL, overrideAt)).toContain("max-height: none");
+    // The Board/Crystal/Brassmaster stage spans both columns on top
+    // with no viewport cap: the page scrolls naturally.
+    const shared = block(DESKTOP, PANEL_SEL, sharedAt);
+    expect(shared).toContain("grid-column: 1 / -1");
+    expect(shared).not.toContain("position: sticky");
+    expect(shared).not.toContain("max-height");
+    // No Brassmaster-only override remains: nothing left to uncap.
+    expect(
+      DESKTOP.indexOf(PANEL_SEL, sharedAt + PANEL_SEL.length),
+    ).toBe(-1);
   });
 
   it("mobile base: the speech box has no height cap or scroller", () => {

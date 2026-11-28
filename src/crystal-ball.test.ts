@@ -245,11 +245,15 @@ describe("crystal ball: stage fit and sibling oracles untouched", () => {
     expect(STYLE).toContain(".crystal-mist");
     expect(STYLE).toContain(".crystal-shine");
     expect(STYLE).toContain("@keyframes crystal-swirl");
-    // Desktop still stages the oracle panel in view.
+    // Desktop stages the oracle panel on top, spanning both
+    // columns, with no viewport cap: the page scrolls naturally.
     expect(DESKTOP).toContain('section[aria-label="Crystal ball"]');
-    expect(DESKTOP).toContain(
-      "max-height: calc(100vh - var(--dk-stage-top) - 20px)",
-    );
+    const stageAt = DESKTOP.indexOf('section[aria-label="Crystal ball"]');
+    const stage = DESKTOP.slice(stageAt, DESKTOP.indexOf("}", stageAt));
+    expect(stage).toContain("grid-column: 1 / -1");
+    expect(stage).toContain("grid-row: 3;");
+    expect(stage).not.toContain("position: sticky");
+    expect(stage).not.toContain("max-height");
   });
 
   it("leaves the Brassmaster and board presentations alone", () => {

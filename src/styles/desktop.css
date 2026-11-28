@@ -34,9 +34,8 @@
     min-height: 100vh;
   }
 
-  /* The Oracle fits the first screen: the housing keeps a short
-   * foot instead of the tall one, so the grid below (stage top 100 +
-   * grid + this foot) can stay within 100vh. */
+  /* The Oracle stacks tall (stage, then picker + ask), so the
+   * housing keeps a short foot instead of the tall one. */
   #app:has(#oracle-select) {
     padding-bottom: 20px;
   }
@@ -461,72 +460,57 @@
     border-bottom: var(--border-brass-hairline);
   }
 
-  /* ---- Oracle: a left rail, a stage.
+  /* ---- Oracle: a title plate, a stage, then picker + ask.
    *
-   * The title plate and the question stack in a narrow left rail; the
-   * right column holds the oracle picker directly above the oracle
-   * itself, so the "Choose your oracle" box always sits over the
-   * crystal ball, the board, or the Brassmaster — whichever is
-   * selected. The stage stays sticky while the rail scrolls past.
-   * --dk-stage-top is where the right column begins: the sticky bar
-   * plus the housing's top padding. */
+   * The Oracle title plate spans both columns on top, in the shared
+   * split composition; below it the oracle itself — the crystal
+   * ball, the board, or the Brassmaster — takes the full width as
+   * its stage; and below that the "Choose your oracle" picker sits
+   * on the left beside the question on the right. The page scrolls
+   * naturally: no sticky stage, no viewport caps. --dk-stage-top
+   * is the viewport allowance above the fold: the sticky bar plus
+   * the housing's top padding (the Brassmaster card clamps to it). */
 
   :root {
     --dk-stage-top: 100px;
   }
 
   #view:has(#oracle-select) {
-    grid-template-columns: var(--dk-rail) minmax(0, 1fr);
-    /* Rows: title + picker, divider + stage, ask + stage, then spare
-     * rows where a tall stage's extra height pools, so the rail's
-     * plates keep their natural spacing. */
-    grid-template-rows: auto auto auto auto 1fr;
-    --dk-rail: 380px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* Rows: title (span), divider (span), the stage (span), then
+     * the picker on the left and the question on the right. */
+    grid-template-rows: auto auto auto auto;
   }
 
-  /* Title plate, stacked for the rail: eyebrow, title, then the lede
-   * under an engraved hairline. */
+  /* The title plate spans both columns on top, so the shared
+   * split composition (title left, lede right) shows. */
   #view:has(#oracle-select) > .masthead.slim {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 1;
-    display: block;
-    text-align: left;
-    padding: 24px 30px 22px;
-  }
-
-  #view:has(#oracle-select) > .masthead.slim > h1 {
-    font-size: 38px;
-  }
-
-  #view:has(#oracle-select) > .masthead.slim > .lede {
-    display: block;
-    max-width: none;
-    margin: 12px 0 0;
-    padding: 12px 0 0;
-    border-left: 0;
-    border-top: var(--border-brass-hairline);
-    font-size: 1em;
-    line-height: 1.6;
   }
 
   #view:has(#oracle-select) > .grimoire-divider {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 2;
     margin: 8px auto -6px;
   }
 
-  /* The oracle picker plate, above the stage it controls. The select
-   * keeps the shared content-sized control rule (width auto, 280px
-   * floor) instead of stretching across the wide stage column. */
+  /* The "Choose your oracle" plate sits on the left, beside the
+   * question. The select stretches across its half of the grid. */
   #view:has(#oracle-select) > section:has(#oracle-select) {
-    grid-column: 2;
-    grid-row: 1;
-    margin-top: 0;
+    grid-column: 1;
+    grid-row: 4;
+    margin-top: 20px;
     padding: 16px 30px 18px;
   }
 
   #view:has(#oracle-select) > section:has(#oracle-select) > h2 {
     margin-top: 0;
+  }
+
+  #oracle-select {
+    width: 100%;
+    min-width: 0;
   }
 
   #view:has(#oracle-select) > section:has(#oracle-select) > .picker-blurb {
@@ -745,13 +729,13 @@
     line-height: 1.7;
   }
 
-  /* ---- Oracle: the question rides the rail under the title; the
-   * picker sits above the oracle as its stage. (Shared rail /
-   * title-plate rules are just above.) */
+  /* ---- Oracle: the stage on top spanning both columns, the
+   * picker on the left and the question on the right below it.
+   * (Shared title rules are just above.) */
 
   #view:has(#oracle-select) > section[aria-label="Ask"] {
-    grid-column: 1;
-    grid-row: 3;
+    grid-column: 2;
+    grid-row: 4;
     margin-top: 20px;
     padding: 22px 30px 20px;
   }
@@ -763,24 +747,9 @@
   #view:has(#oracle-select) > section[aria-label="Board"],
   #view:has(#oracle-select) > section[aria-label="Crystal ball"],
   #view:has(#oracle-select) > section[aria-label="The Brassmaster"] {
-    grid-column: 2;
-    grid-row: 2 / span 4;
+    grid-column: 1 / -1;
+    grid-row: 3;
     margin-top: 20px;
-    /* The oracle stays in view while the rail scrolls past. */
-    position: sticky;
-    top: var(--dk-sticky);
-    /* The frame itself is viewport-aware, not just the card: capped
-     * against the viewport less the stage top, so the stage (under
-     * its picker) stays near the fold instead of running long. */
-    max-height: calc(100vh - var(--dk-stage-top) - 20px);
-  }
-
-  /* The Brassmaster's answer grows the panel instead of scrolling
-   * inside it: this panel only is uncapped (Board and Crystal keep
-   * the viewport cap above). Short answers render exactly as before;
-   * long answers extend the page, which scrolls as normal. */
-  #view:has(#oracle-select) > section[aria-label="The Brassmaster"] {
-    max-height: none;
   }
 
   #view:has(#oracle-select) .ouija-board {
@@ -867,28 +836,21 @@
   }
 
   /* Short desktop windows (860 px tall and under): the oracle plates
-   * compact — tighter plates, a smaller title — so the ask plate
-   * still fits under the title and the slim picker stays over the
-   * stage without paging. Taller windows keep the airy layout above.
-   * Nested, so phones are untouched. */
+   * compact — a tighter title plate, picker, and ask plate — so the
+   * stage sits nearer the fold. Taller windows keep the airy layout
+   * above. Nested, so phones are untouched. */
   @media (max-height: 860px) {
     #view:has(#oracle-select) > .masthead.slim {
-      padding: 12px 24px 10px;
-    }
-
-    #view:has(#oracle-select) > .masthead.slim > .eyebrow {
-      margin-bottom: 6px;
+      padding: 20px 40px 18px;
     }
 
     #view:has(#oracle-select) > .masthead.slim > h1 {
-      font-size: 28px;
+      font-size: 32px;
     }
 
     #view:has(#oracle-select) > .masthead.slim > .lede {
-      margin-top: 8px;
-      padding-top: 8px;
-      font-size: 0.85em;
-      line-height: 1.55;
+      font-size: 1em;
+      line-height: 1.6;
     }
 
     #view:has(#oracle-select) > .grimoire-divider {
@@ -896,7 +858,7 @@
     }
 
     #view:has(#oracle-select) > section:has(#oracle-select) {
-      margin-top: 0;
+      margin-top: 16px;
       padding: 12px 24px 10px;
     }
 
@@ -1141,10 +1103,6 @@
 
   #view:has(> #chart-result) {
     grid-template-columns: minmax(0, 1fr) minmax(340px, 1fr);
-  }
-
-  #view:has(#oracle-select) {
-    --dk-rail: 300px;
   }
 
   #view:has(#oracle-select) .ouija-row {

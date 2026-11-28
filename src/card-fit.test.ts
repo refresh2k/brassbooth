@@ -208,22 +208,45 @@ describe("no-crop: views wire the mechanism", () => {
   });
 });
 
-describe("oracle desktop layout untouched", () => {
-  it("keeps the rail, the stage, and the short-foot housing", () => {
-    // The Tarot restructure only removed Tarot halves from shared
-    // selectors; every Oracle rule below survives verbatim.
+describe("oracle desktop layout", () => {
+  it("stages the oracle on top, picker left and ask right below", () => {
+    // The Oracle grid: title and divider span, the oracle's stage
+    // (board, crystal, or Brassmaster) spans both columns on top,
+    // and the picker sits on the left beside the question.
     expect(DESKTOP).toContain("#app:has(#oracle-select)");
-    expect(DESKTOP).toContain("#view:has(#oracle-select) {");
-    expect(DESKTOP).toContain("--dk-rail: 380px;");
-    expect(DESKTOP).toContain(
+    // The left rail is gone: no rail width anywhere.
+    expect(DESKTOP).not.toContain("--dk-rail");
+    const gridAt = DESKTOP.indexOf("#view:has(#oracle-select) {");
+    expect(gridAt).toBeGreaterThanOrEqual(0);
+    const grid = DESKTOP.slice(gridAt, DESKTOP.indexOf("}", gridAt));
+    expect(grid).toContain(
+      "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);",
+    );
+    const stageAt = DESKTOP.indexOf(
       '#view:has(#oracle-select) > section[aria-label="Board"]',
     );
-    expect(DESKTOP).toContain(
-      '#view:has(#oracle-select) > section[aria-label="Ask"]',
+    expect(stageAt).toBeGreaterThanOrEqual(0);
+    const stage = DESKTOP.slice(stageAt, DESKTOP.indexOf("}", stageAt));
+    expect(stage).toContain('section[aria-label="Crystal ball"]');
+    expect(stage).toContain('section[aria-label="The Brassmaster"]');
+    expect(stage).toContain("grid-column: 1 / -1;");
+    expect(stage).toContain("grid-row: 3;");
+    expect(stage).not.toContain("position: sticky");
+    expect(stage).not.toContain("max-height");
+    const pickerAt = DESKTOP.indexOf(
+      "#view:has(#oracle-select) > section:has(#oracle-select) {",
     );
-    expect(DESKTOP).toContain(
-      "#view:has(#oracle-select) > section:has(#oracle-select)",
+    expect(pickerAt).toBeGreaterThanOrEqual(0);
+    const picker = DESKTOP.slice(pickerAt, DESKTOP.indexOf("}", pickerAt));
+    expect(picker).toContain("grid-column: 1;");
+    expect(picker).toContain("grid-row: 4;");
+    const askAt = DESKTOP.indexOf(
+      '#view:has(#oracle-select) > section[aria-label="Ask"] {',
     );
+    expect(askAt).toBeGreaterThanOrEqual(0);
+    const ask = DESKTOP.slice(askAt, DESKTOP.indexOf("}", askAt));
+    expect(ask).toContain("grid-column: 2;");
+    expect(ask).toContain("grid-row: 4;");
     expect(DESKTOP).toContain("#view:has(#oracle-select) .brassmaster-stage img {");
   });
 });
