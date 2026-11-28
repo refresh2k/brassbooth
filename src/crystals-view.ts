@@ -164,17 +164,16 @@ export function mountCrystalsView(root: HTMLElement): void {
   const select = root.querySelector<HTMLSelectElement>("#ch-select")!;
   const card = root.querySelector("#ch-card")!;
   const emptyEl = root.querySelector<HTMLElement>("#ch-empty")!;
-  // The page opens full, never blank: the box holds the default
-  // situation (with its suggestions below) and the picker opens on
-  // a random remedy. Clicking into the untouched default blanks the
-  // box so the visitor can type their own.
-  const DEFAULT_SITUATION = "sensitive phone call";
+  // The situation box opens on the default ("low energy", with its
+  // suggestions below) while the picker opens blank — no card until
+  // the visitor picks one. Clicking into the untouched default
+  // blanks the box so the visitor can type their own.
+  const DEFAULT_SITUATION = "low energy";
   search.value = DEFAULT_SITUATION;
   // The dropdown holds the whole cabinet; the card underneath shows
-  // the chosen remedy. The visitor can still pick the blank option
-  // to clear the card.
-  let selectedId: string | null =
-    REMEDIES[Math.floor(Math.random() * REMEDIES.length)].id;
+  // the chosen remedy once one is picked. Blank (the default) means
+  // nothing chosen, and re-picking it clears the card.
+  let selectedId: string | null = null;
 
   function render(): void {
     const q = search.value;

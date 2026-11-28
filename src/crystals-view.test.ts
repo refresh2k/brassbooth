@@ -167,7 +167,7 @@ describe("cabinet naming: the section reads Cabinet", () => {
   });
 });
 
-describe("cabinet defaults: the page opens full, never blank", () => {
+describe("cabinet defaults: low-energy situation, blank picker", () => {
   it("intros with the two exact lines", () => {
     expect(VIEW).toContain(
       "Describe the situation, like a sensitive phone call or a restless night, and the Booth will pick a crystal or herb for you.",
@@ -181,9 +181,12 @@ describe("cabinet defaults: the page opens full, never blank", () => {
     expect(VIEW.match(/<p class="lede">/g)?.length).toBe(1);
   });
 
-  it("opens with the sensitive-phone-call situation showing suggestions", () => {
-    expect(VIEW).toContain('const DEFAULT_SITUATION = "sensitive phone call"');
+  it("opens with the low-energy situation showing suggestions", () => {
+    expect(VIEW).toContain('const DEFAULT_SITUATION = "low energy"');
     expect(VIEW).toContain("search.value = DEFAULT_SITUATION");
+    // The default is a real situation with real suggestions: Clear
+    // Quartz lists "low energy", so it leads.
+    expect(suggestionCards("low energy")[0].id).toBe("clear-quartz");
   });
 
   it("blanks the box when the visitor clicks into the default", () => {
@@ -192,8 +195,9 @@ describe("cabinet defaults: the page opens full, never blank", () => {
     expect(VIEW).toContain('search.value = ""');
   });
 
-  it("opens the picker on a random remedy instead of blank", () => {
-    expect(VIEW).toContain("Math.floor(Math.random() * REMEDIES.length)");
+  it("opens the picker blank, with no card until a pick", () => {
+    expect(VIEW).toContain("let selectedId: string | null = null;");
+    expect(VIEW).not.toContain("Math.random() * REMEDIES.length");
   });
 });
 
