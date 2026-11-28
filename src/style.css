@@ -1830,6 +1830,21 @@ button.chip {
   .spread {
     gap: 8px;
   }
+
+  /* Phone columns run ~104px wide, but the panel's 15px paragraph
+   * size (modern.css `.panel p` outranks `.reversed-tag`) stretches
+   * the REVERSED pill's min-content to ~121px, so it spills past its
+   * own cell into the neighboring column — overlapping that column's
+   * meaning text whenever the neighbor wraps taller (Nov 2026). The
+   * interview pill shrinks to fit its cell, and max-width plus
+   * anywhere-wrapping contain it even under wider fallback fonts. */
+  #ask-spread .reversed-tag {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    padding: 2px 6px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
