@@ -26,6 +26,7 @@ import { isFirebaseConfigured } from "./firebase";
 import { getDeviceId, saveReading, tarotCardsMeta } from "./readings";
 import { getBirthData, getPrefs, getSummary } from "./store";
 import { mountTtsControl } from "./tts-control";
+import { showWaitingVeil } from "./waiting-veil";
 import {
   cardsFromState,
   getTarotState,
@@ -291,6 +292,9 @@ export function mountTarotView(root: HTMLElement): void {
     errBox.textContent = "";
     tarotText.textContent = "Reading the cards…";
     readingPanel.classList.remove("hidden");
+    // The generation wait no code can shorten: lightning and mist
+    // over the whole screen until the reading lands (or fails).
+    const hideVeil = showWaitingVeil(root, "Reading the cards…");
     try {
       await assertCloudAllowed();
       const [summary, birth, prefs] = await Promise.all([
@@ -307,6 +311,8 @@ export function mountTarotView(root: HTMLElement): void {
       });
       tarotBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
       tarotText.textContent = cleanGeneratedText(reading.text);
+      // The reading is here: the veil lifts as it shows.
+      hideVeil();
       // The Brassmaster reads the fresh fortune aloud —
       // fire-and-forget: TTS failures never touch the text above.
       lastReading = cleanGeneratedText(reading.text);
@@ -335,6 +341,9 @@ export function mountTarotView(root: HTMLElement): void {
       tarotText.textContent = friendlyCloudError(err);
       errBox.textContent = "";
     } finally {
+      // Failures lift their veil here; the landing hide above
+      // already ran for the success path.
+      hideVeil();
       busy = false;
     }
   }

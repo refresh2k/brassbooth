@@ -175,9 +175,9 @@ describe("cabinet defaults: low-energy situation, blank picker", () => {
     expect(VIEW).toContain("Pick one yourself from the cabinet below.");
   });
 
-  it("keeps the intro in a single lede so the desktop grid cannot overlap", () => {
-    // desktop.css pins every masthead lede to one shared grid cell;
-    // a second lede lands on top of the first (gibberish).
+  it("keeps the intro in a single lede under the stacked header", () => {
+    // The desktop header stacks pill, title, and lede in one
+    // column; a single lede keeps that column tidy.
     expect(VIEW.match(/<p class="lede">/g)?.length).toBe(1);
   });
 

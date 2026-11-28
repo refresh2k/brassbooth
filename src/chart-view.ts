@@ -24,6 +24,7 @@ import {
 } from "./readings";
 import { getBirthData, getPrefs, getSummary, type BirthData } from "./store";
 import { voiceFor } from "./voice";
+import { showWaitingVeil } from "./waiting-veil";
 import { renderWheel } from "./wheel";
 
 function formatDegree(degreeInSign: number, signIndex: number): string {
@@ -490,6 +491,9 @@ export function mountChartView(root: HTMLElement): void {
       interpBusy = true;
       interpError.textContent = "";
       interpText.textContent = "Interpreting…";
+      // The generation wait no code can shorten: lightning and mist
+      // over the whole screen until the reading lands (or fails).
+      const hideVeil = showWaitingVeil(root, "Interpreting…");
       try {
         await assertCloudAllowed();
           const [summary, birth, prefs] = await Promise.all([
@@ -534,12 +538,17 @@ export function mountChartView(root: HTMLElement): void {
           // Null scope (no birth on record) still displays the fresh
           // text — it just is not filed under any chart to resurface.
           if (key !== null) saved.id = await saveReading(saved);
+          // The reading is here: the veil lifts as it shows.
+          hideVeil();
           showSaved(saved);
         } catch (err) {
           interpText.textContent = "";
           interpError.textContent =
             friendlyCloudError(err);
       } finally {
+        // Failures lift their veil here; the landing hide above
+        // already ran for the success path.
+        hideVeil();
         interpBusy = false;
       }
     }
@@ -567,6 +576,9 @@ export function mountChartView(root: HTMLElement): void {
     fullBusy = true;
     fullError.textContent = "";
     fullText.textContent = "Writing your chart reading…";
+    // The generation wait no code can shorten: lightning and mist
+    // over the whole screen until the reading lands (or fails).
+    const hideVeil = showWaitingVeil(root, "Writing your chart reading…");
     try {
       await assertCloudAllowed();
       const [summary, birth, prefs] = await Promise.all([
@@ -599,6 +611,8 @@ export function mountChartView(root: HTMLElement): void {
       // Null scope (no birth on record) still displays the fresh
       // text — it just is not filed under any chart to resurface.
       if (key !== null) saved.id = await saveReading(saved);
+      // The reading is here: the veil lifts as it shows.
+      hideVeil();
       showFull(saved);
       // The reading now exists and is on display — the generate
       // button goes with it.
@@ -608,6 +622,9 @@ export function mountChartView(root: HTMLElement): void {
       fullError.textContent =
         friendlyCloudError(err);
     } finally {
+      // Failures lift their veil here; the landing hide above
+      // already ran for the success path.
+      hideVeil();
       fullBusy = false;
     }
   }

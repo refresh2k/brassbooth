@@ -1526,19 +1526,13 @@ pre.output {
 
   #view:not(:has(> .brass-stage)) > .masthead.slim {
     padding: 32px 44px 30px;
-    column-gap: 48px;
   }
 
-  #view:not(:has(> .brass-stage)) > .masthead.slim > :not(.eyebrow):not(h1) {
-    border-left: 1px solid var(--m-border);
-    padding-left: 36px;
-  }
-
-  /* Every tab header mirrors Today on desktop: the section pill and
-   * big title sit left while the lede rides right in the same
-   * rounded info strip (dark inset, hairline border, mono readout
-   * type), centered beside the title. Interview, Setup, and Summary
-   * are flows rather than tabs, so they keep their own headers. */
+  /* Every tab header mirrors Today on desktop: the section pill, the
+   * big title, and the lede stack in one centered column, with the
+   * lede in the rounded info strip (dark inset, hairline border,
+   * mono readout type) below the title. Setup and Summary are flows
+   * rather than tabs, so they keep the plain centered lede. */
   #view:not(:has(> .brass-stage)):not(:has(#setup-badge)):not(:has(#summary-empty)) > .masthead.slim > .lede {
     font-family: var(--m-font-mono);
     font-size: 0.95rem;
@@ -1547,8 +1541,6 @@ pre.output {
     border: 1px solid var(--m-border);
     border-radius: 12px;
     padding: 14px 24px;
-    align-self: center;
-    justify-content: center;
     text-align: center;
   }
 

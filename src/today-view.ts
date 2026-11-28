@@ -23,6 +23,7 @@ import { buildHoroscopeInput, computeTransits, transitNote } from "./transits";
 import { mountTtsControl } from "./tts-control";
 import { speechProgress } from "./tts";
 import { voiceFor } from "./voice";
+import { showWaitingVeil } from "./waiting-veil";
 
 function todayISO(): string {
   const d = new Date();
@@ -128,6 +129,9 @@ export function mountTodayView(root: HTMLElement): void {
     btnGenerate.disabled = true;
     btnRegen.disabled = true;
     text.textContent = "Reading the sky…";
+    // The generation wait no code can shorten: lightning and mist
+    // over the whole screen until the reading lands (or fails).
+    const hideVeil = showWaitingVeil(root, "Reading the sky…");
     try {
       await assertCloudAllowed();
       const [summary, birth, prefs] = await Promise.all([
@@ -138,6 +142,7 @@ export function mountTodayView(root: HTMLElement): void {
       if (!summary || summary.status !== "approved") {
         errBox.textContent = "Approve your summary first.";
         text.textContent = "";
+        hideVeil();
         return;
       }
       const cast = getDayDraw(todayISO());
@@ -166,12 +171,17 @@ export function mountTodayView(root: HTMLElement): void {
         createdAtMillis: Date.now(),
       };
       saved.id = await saveReading(saved);
+      // The reading is here: the veil lifts as it shows.
+      hideVeil();
       showReading(saved);
     } catch (err) {
       text.textContent = "";
       errBox.textContent =
         friendlyCloudError(err);
     } finally {
+      // Failures lift their veil here; the landing hide above
+      // already ran for the success path.
+      hideVeil();
       busy = false;
       btnGenerate.disabled = false;
       btnRegen.disabled = false;

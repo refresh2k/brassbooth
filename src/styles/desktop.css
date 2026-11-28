@@ -9,7 +9,7 @@
  * The shape of the desktop booth:
  *  - a wider instrument housing with a single-row brass menu bar
  *    (wordmark, tabs, gear — sized to what they hold);
- *  - split title plates: title on the left, lede on the right;
+ *  - stacked title plates: pill, title, and lede in one column;
  *  - per-screen grids: a main "stage" plus a sticky side column where
  *    the content benefits (reading + history, wheel + details,
  *    month + day, composer + past entries, question + board);
@@ -122,74 +122,37 @@
   }
 
   /* ------------------------------------------------------------ */
-  /* Title plates: split composition — title left, lede right.     */
+  /* Title plates: stacked composition — pill, title, lede.        */
   /* ------------------------------------------------------------ */
 
+  /* Every page header stacks in one centered column: the section
+   * pill, the big title, then the lede underneath — never split
+   * left and right across the plate (Nov 2026). One column in
+   * every Booth style; the strip and badge treatments below ride
+   * along centered. */
   #view:not(:has(> .brass-stage)) > .masthead.slim {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    grid-auto-flow: row dense;
-    column-gap: 56px;
-    align-items: center;
-    text-align: left;
+    display: block;
+    text-align: center;
     padding: 36px 64px 34px;
   }
 
   #view:not(:has(> .brass-stage)) > .masthead.slim > .eyebrow {
-    grid-column: 1;
     margin-bottom: 8px;
   }
 
   #view:not(:has(> .brass-stage)) > .masthead.slim > h1 {
-    grid-column: 1;
     margin: 0;
     font-size: 44px;
   }
 
-  #view:not(:has(> .brass-stage)) > .masthead.slim > h1::after {
-    text-align: left;
-    text-indent: 0;
-    margin: 12px 0 0;
-  }
-
-  #view:not(:has(> .brass-stage)) > .masthead.slim > :not(.eyebrow):not(h1) {
-    grid-column: 2;
-    margin-left: 0;
-    margin-right: 0;
-    padding-left: 44px;
-    border-left: var(--border-brass-hairline);
-  }
-
+  /* The lede rides below the title, centered, capped for measure.
+   * Tab ledes pick up the info-strip box from modern.css; Setup
+   * and Summary keep the plain centered lede. */
   #view:not(:has(> .brass-stage)) > .masthead.slim > .lede {
-    grid-row: 1 / span 2;
-    max-width: 60ch;
-    align-self: stretch;
-    display: flex;
-    align-items: center;
+    max-width: 62ch;
+    margin: 16px auto 0;
     font-size: 1.12em;
     line-height: 1.7;
-  }
-
-  /* A second lede must stack below, never share the first lede's
-   * cell: two items pinned to grid-row 1 / span 2 overlap into
-   * gibberish (Cabinet, Nov 2026). */
-  #view:not(:has(> .brass-stage)) > .masthead.slim > .lede ~ .lede {
-    grid-row: auto;
-  }
-
-  #view:not(:has(> .brass-stage)) > .masthead.slim > .lede.ephemeris-readout {
-    border-top: var(--border-brass-hairline);
-    border-right: var(--border-brass-hairline);
-    border-bottom: var(--border-brass-hairline);
-    align-self: center;
-    justify-content: center;
-    padding: 14px 24px;
-    font-size: 0.95rem;
-  }
-
-  #view:not(:has(> .brass-stage)) > .masthead.slim > .badges {
-    justify-content: flex-start;
-    margin-top: 16px;
   }
 
   .grimoire-divider {
@@ -450,7 +413,7 @@
   /* ---- Oracle: a title plate, then controls left and stage right.
    *
    * The Oracle title plate spans both columns on top, in the shared
-   * split composition; below it the "Choose your oracle" picker and
+   * stacked composition; below it the "Choose your oracle" picker and
    * the question stack on the left while the oracle itself — the
    * crystal ball, the board, or the Brassmaster — holds the right
    * column as its stage. The page scrolls naturally: no sticky
@@ -471,7 +434,7 @@
   }
 
   /* The title plate spans both columns on top, so the shared
-   * split composition (title left, lede right) shows. */
+   * stacked composition (pill, title, lede) shows. */
   #view:has(#oracle-select) > .masthead.slim {
     grid-column: 1 / -1;
     grid-row: 1;
@@ -1096,11 +1059,6 @@
 
   #view:not(:has(> .brass-stage)) > .masthead.slim {
     padding: 32px 44px 30px;
-    column-gap: 40px;
-  }
-
-  #view:not(:has(> .brass-stage)) > .masthead.slim > :not(.eyebrow):not(h1) {
-    padding-left: 32px;
   }
 
   #view:has(> #chart-result) {
