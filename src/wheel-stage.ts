@@ -19,12 +19,10 @@ export function mountWheelStage(
   root.innerHTML = `
   <div class="stage wheel-stage">
     <header class="masthead hero">
-      <p class="eyebrow">Step right up · The Brass Booth</p>
+      <p class="eyebrow">The Brass Booth</p>
       <h1>When were you born?</h1>
-      <p class="lede">Enter your date and time of birth to step
-      inside. This booth is for adults only — your birthday stays on
-      this device.</p>
-      <p class="hint">If you're under 18, you'll leave the booth.</p>
+      <p class="lede">Enter your date and time of birth. This booth is
+      for adults only — your birthday stays on this device.</p>
     </header>
     <div id="wheel-dial"></div>
     <div class="wheel-prefs">
@@ -58,8 +56,8 @@ export function mountWheelStage(
   const wheelLocalNote = root.querySelector("#wheel-local-note")!;
   function updateWheelLocalNote(): void {
     wheelLocalNote.textContent = wheelLocal.checked
-      ? "On: the interview stays private on this device."
-      : "Off: the interview uses this device when possible, otherwise runs securely online.";
+      ? "On: stays on this device. Requires local AI setup."
+      : "Off: uses online when needed.";
   }
   wheelLocal.addEventListener("change", () => {
     updateWheelLocalNote();
