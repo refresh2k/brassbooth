@@ -758,11 +758,19 @@
     padding-bottom: 40px;
   }
 
+  /* The stage column is half the grid: 13 fixed-width cells at the
+   * desktop size (1.35em minimums plus wide gaps) need ~695px but get
+   * ~510px, so the centered row spills past both board edges and the
+   * board's overflow:hidden clips the outer letters. The cells share
+   * the row instead (flex-basis 0, no minimum), so every letter fits
+   * at any desktop width; the text stays centered in each cell. */
   #view:has(#oracle-select) .ouija-row {
-    gap: 6px 14px;
+    gap: 6px 10px;
   }
 
   #view:has(#oracle-select) .ouija-cell {
+    flex: 1 1 0;
+    min-width: 0;
     font-size: 30px;
   }
 
