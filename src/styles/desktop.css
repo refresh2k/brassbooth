@@ -420,11 +420,13 @@
     font-size: 1.15em;
   }
 
-  /* ---- Natal chart: the wheel holds the left, the reading the right. */
+  /* ---- Natal chart: the wheel holds the left, the interp the
+   * right, and the full reading spans both columns below them. */
 
-  /* Rows: masthead, divider, gate (empty once charted), details,
-   * full reading. The last row is flexible so the tall wheel plate's
-   * height pools there instead of stretching the details plate. */
+  /* Rows: masthead, divider, gate (empty once charted), wheel +
+   * details side by side, full reading. The shared grid's
+   * align-items: start keeps the shorter plate from stretching to
+   * the taller one. */
   #view:has(> #chart-result) {
     grid-template-columns: minmax(0, 1.1fr) minmax(400px, 1fr);
     grid-template-rows: auto auto auto auto 1fr;
@@ -432,12 +434,14 @@
 
   #view:has(> #chart-result) > #chart-result {
     grid-column: 1;
-    grid-row: span 2;
   }
 
-  #view:has(> #chart-result) > #chart-detail,
-  #view:has(> #chart-result) > #chart-full {
+  #view:has(> #chart-result) > #chart-detail {
     grid-column: 2;
+  }
+
+  #view:has(> #chart-result) > #chart-full {
+    grid-column: 1 / -1;
   }
 
   #detail-body h3 {
