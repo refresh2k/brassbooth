@@ -993,7 +993,7 @@
     max-width: 1180px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
-    grid-template-rows: 1fr auto auto auto auto 1fr;
+    grid-template-rows: 1fr auto auto auto auto auto 1fr;
     column-gap: 64px;
     align-items: start;
     min-height: calc(100vh - 140px);
@@ -1032,6 +1032,14 @@
     grid-column: 1;
     grid-row: 5;
     align-self: start;
+  }
+
+  /* The "Set up local AI first" link sits in its own row below the
+   * confirm button — without its own grid row it lands in row 5 on
+   * top of the confirm button. */
+  .wheel-stage > .row.center + .row.center {
+    grid-row: 6;
+    margin-top: 16px;
   }
 
   /* ------------------------------------------------------------ */

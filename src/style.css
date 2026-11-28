@@ -2068,6 +2068,11 @@ button.chip {
   padding: 16px 40px;
 }
 
+/* Space the setup link row below the confirm button row. */
+.wheel-stage > .row.center + .row.center {
+  margin-top: 14px;
+}
+
 #wheel-error {
   min-height: 1.4em;
 }
