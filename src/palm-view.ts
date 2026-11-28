@@ -58,23 +58,23 @@ export function mountPalmView(root: HTMLElement): void {
     never stored or sent anywhere — and he reads your fortune aloud.</p>
   </header>
 
-  <section class="panel palm-stage-panel" aria-label="The Brassmaster">
-    <div class="palm-stage" id="palm-stage">
-      <img class="brassmaster-still" src="/assets/palm-brassmaster-card.jpg" alt="The Brassmaster" />
-      <img class="brassmaster-live hidden" src="/assets/brassmaster.gif" alt="" aria-hidden="true" />
-      <div class="brass-placeholder hidden">The Brassmaster</div>
+  <section class="panel palm-top" aria-label="Palm photo">
+    <div class="palm-layout">
+      <div class="palm-controls">
+        <label class="file-pick" id="palm-pick"><span id="palm-file-text">Pick a photo</span>
+          <input id="palm-file" type="file" accept="image/*" capture="environment" />
+        </label>
+        <div class="row">
+          <button type="button" class="gold" id="btn-read" disabled>Read my palm</button>
+        </div>
+        <p class="form-error" id="palm-error" role="alert"></p>
+      </div>
+      <div class="palm-stage" id="palm-stage">
+        <img class="brassmaster-still" src="/assets/palm-brassmaster-card.jpg" alt="The Brassmaster" />
+        <img class="brassmaster-live hidden" src="/assets/palm.gif" alt="" aria-hidden="true" />
+        <div class="brass-placeholder hidden">The Brassmaster</div>
+      </div>
     </div>
-  </section>
-
-  <section class="panel" aria-label="Palm photo">
-    <label class="file-pick" id="palm-pick"><span id="palm-file-text">Pick a photo</span>
-      <input id="palm-file" type="file" accept="image/*" capture="environment" />
-    </label>
-    <img id="palm-preview" class="palm-preview hidden" alt="Your palm photo preview" />
-    <div class="row">
-      <button type="button" class="gold" id="btn-read" disabled>Read my palm</button>
-    </div>
-    <p class="form-error" id="palm-error" role="alert"></p>
   </section>
 
   <section class="panel hidden" id="palm-result" aria-label="Palm fortune">
@@ -95,7 +95,6 @@ export function mountPalmView(root: HTMLElement): void {
   }
   coarse.addEventListener("change", refreshLabel);
   refreshLabel();
-  const preview = root.querySelector<HTMLImageElement>("#palm-preview")!;
   const btnRead = root.querySelector<HTMLButtonElement>("#btn-read")!;
   const errBox = root.querySelector("#palm-error")!;
   const result = root.querySelector("#palm-result")!;
@@ -183,9 +182,9 @@ export function mountPalmView(root: HTMLElement): void {
     errBox.textContent = "";
     void downscale(file)
       .then((p) => {
+        // The picked photo stays in memory only: it never shows on
+        // the page, is never stored, and never leaves the phone.
         photo = p;
-        preview.src = `data:${p.mimeType};base64,${p.data}`;
-        preview.classList.remove("hidden");
         btnRead.disabled = false;
         picked = true;
         refreshLabel();

@@ -25,7 +25,7 @@ describe("palm brassmaster assets", () => {
   });
 
   it("ships the animated frame as a real GIF", () => {
-    const live = asset("brassmaster.gif");
+    const live = asset("palm.gif");
     expect(live.length).toBeGreaterThan(1000);
     expect(live.subarray(0, 6).toString("ascii")).toBe("GIF89a");
   });
@@ -35,14 +35,27 @@ describe("palm brassmaster stage", () => {
   it("shows the card as the page image with the animated frame parked", () => {
     expect(PALM_VIEW).toContain('id="palm-stage"');
     expect(PALM_VIEW).toContain('src="/assets/palm-brassmaster-card.jpg"');
-    expect(PALM_VIEW).toContain('src="/assets/brassmaster.gif"');
+    expect(PALM_VIEW).toContain('src="/assets/palm.gif"');
     expect(PALM_VIEW).toContain("brassmaster-still");
     expect(PALM_VIEW).toContain("brassmaster-live hidden");
-    // The stage sits above the photo panel: the card is the page
-    // image from the first paint, not a post-reading reveal.
-    expect(PALM_VIEW.indexOf('id="palm-stage"')).toBeLessThan(
-      PALM_VIEW.indexOf('aria-label="Palm photo"'),
+  });
+
+  it("puts the controls on the left and the Brassmaster on the right", () => {
+    // One top plate: the pick/read controls come first in source
+    // order (left), the stage second (right).
+    expect(PALM_VIEW).toContain("palm-layout");
+    expect(PALM_VIEW).toContain("palm-controls");
+    expect(PALM_VIEW.indexOf('id="palm-pick"')).toBeLessThan(
+      PALM_VIEW.indexOf('id="palm-stage"'),
     );
+    expect(PALM_VIEW.indexOf('id="btn-read"')).toBeLessThan(
+      PALM_VIEW.indexOf('id="palm-stage"'),
+    );
+  });
+
+  it("never shows the picked photo on the page", () => {
+    expect(PALM_VIEW).not.toContain("palm-preview");
+    expect(PALM_VIEW).not.toContain("palmPreview");
   });
 
   it("falls back to the placeholder treatment, never a broken icon", () => {
@@ -61,6 +74,13 @@ describe("palm brassmaster stage", () => {
     // without this override both frames show side by side.
     const parked = STYLE.slice(STYLE.indexOf(".palm-stage img.hidden {"));
     expect(parked.slice(0, 100)).toContain("display: none");
+  });
+
+  it("lays the controls left and the stage right in one row", () => {
+    expect(STYLE).toContain(".palm-layout");
+    const layout = STYLE.slice(STYLE.indexOf(".palm-layout {"));
+    expect(layout.slice(0, 200)).toContain("display: flex");
+    expect(STYLE).toContain(".palm-controls");
   });
 });
 

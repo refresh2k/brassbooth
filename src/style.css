@@ -3007,6 +3007,27 @@ section:has(#ouija-form) > h2 {
   display: none;
 }
 
+/* Palm top plate: the pick/read controls sit on the left, the
+ * Brassmaster stage on the right, in one row. On narrow phones
+ * the row wraps so the stage drops below the controls instead of
+ * crushing them. */
+.palm-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+
+.palm-controls {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.palm-layout .palm-stage {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
 /* Stargate dial. */
 .stargate-wrap {
   display: flex;
