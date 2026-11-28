@@ -142,12 +142,13 @@ export function mountOuijaView(root: HTMLElement): void {
   </section>
 
   <section class="panel" aria-label="Ask">
+    <h2>Your question</h2>
     <form id="ouija-form" class="form-grid">
-      <label class="span">Your question
+      <label class="span">
         <input id="o-question" type="text" maxlength="140" autocomplete="off"
-          placeholder="Should I take the new job?" />
+          aria-label="Your question" placeholder="Should I take the new job?" />
       </label>
-      <div class="row span">
+      <div class="row span center">
         <button type="submit" class="gold">${askLabel}</button>
       </div>
       <p class="form-error span" id="ouija-error" role="alert"></p>

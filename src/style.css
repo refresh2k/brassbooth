@@ -2406,6 +2406,16 @@ body::after {
   gap: 10px;
 }
 
+/* Oracle plates: both headings share one centered h2 treatment, so
+ * "Your question" always matches "Choose your oracle" exactly. The
+ * modern layer renders h2 as flex, hence justify-content alongside
+ * text-align. */
+section:has(#oracle-select) > h2,
+section:has(#ouija-form) > h2 {
+  text-align: center;
+  justify-content: center;
+}
+
 /* Ouija board: dark scrying glass in a brass frame. */
 .ouija-board {
   position: relative;
