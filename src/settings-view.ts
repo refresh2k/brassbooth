@@ -29,6 +29,7 @@ import {
   type ActiveBack,
 } from "./store";
 import { clearDeviceId } from "./readings";
+import { clearTtsCache } from "./tts-cache";
 import { clearDayDraw } from "./data/runes";
 import { clearTarotState } from "./tarot-state";
 import { DECKS, getDeck, setDeck, type DeckId } from "./decks";
@@ -645,11 +646,13 @@ export async function resetInterviewData(): Promise<void> {
 /**
  * Clear every piece of saved booth data on this device: all IndexedDB
  * stores (birth moment & data, interview turns, summary, diary, prefs,
- * custom card back), the device reading-history id, daily tarot & rune
- * draws, and all remaining localStorage preferences.
+ * custom card back), saved TTS voice clips, the device
+ * reading-history id, daily tarot & rune draws, and all remaining
+ * localStorage preferences.
  */
 export async function resetBoothData(): Promise<void> {
   await clearAllLocalData();
+  await clearTtsCache();
   clearDeviceId();
   clearDayDraw();
   clearTarotState();

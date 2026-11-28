@@ -8,6 +8,8 @@
  * Voice: Fenrir (excitable prebuilt voice) directed as a theatrical
  * carnival ringmaster. Unary `generateContent` returns a complete
  * WAV; playback is one HTMLAudioElement so stop/mute is trivial.
+ * Every fresh clip is saved to the persistent replay cache in
+ * `tts-cache.ts` — replays never re-synthesize, across tabs and visits.
  *
  * TTS NEVER blocks a reading: `speakText` never throws — every
  * failure path returns a `SpeakResult` and the caller shows a short
@@ -22,6 +24,7 @@ import {
 import { getQuotaAI, isQuotaConfigured } from "./quota-app";
 import { clipUrlForPrompt } from "./prompt-clips";
 import { getPrefs } from "./store";
+import { ttsCacheGet, ttsCachePut } from "./tts-cache";
 
 /**
  * Stable TTS model (verified against the AI Logic model docs Nov 20,
@@ -136,6 +139,14 @@ let currentUrl: string | null = null;
 let lastText = "";
 let lastWav: Uint8Array | null = null;
 
+/**
+ * Voice generation tag for the persistent replay cache: a model or
+ * voice change replays nothing recorded under the old voice. Pure.
+ */
+function ttsTag(): string {
+  return `${TTS_MODEL}|${BRASSMASTER_VOICE}|${TTS_LANGUAGE}`;
+}
+
 /** True while the Brassmaster is audibly speaking. */
 export function isSpeaking(): boolean {
   return current !== null && !current.paused && !current.ended;
@@ -175,11 +186,25 @@ export async function prewarmTts(text: string): Promise<boolean> {
     if (text.trim().length === 0) return false;
     // Already cached: the later speak replays it with no synthesis.
     if (text === lastText && lastWav) return true;
+    // Saved voice from an earlier visit: warm the replay slot with
+    // no synthesis, so the later speak starts instantly.
+    try {
+      const saved = await ttsCacheGet(text, ttsTag());
+      if (saved) {
+        lastText = text;
+        lastWav = saved;
+        return true;
+      }
+    } catch {
+      // Cache unreadable: synthesize below, as if it were empty.
+    }
     if (!isQuotaConfigured()) return false;
     try {
       const wav = await synthesize(text);
       lastText = text;
       lastWav = wav;
+      // Saved for every later replay — replays never re-synthesize.
+      await ttsCachePut(text, ttsTag(), wav);
       return true;
     } catch {
       return false;
@@ -356,9 +381,35 @@ export async function speakText(
         return "blocked";
       }
     }
+    // Saved voice from an earlier play: replay it with no synthesis.
+    try {
+      const saved = await ttsCacheGet(text, ttsTag());
+      if (saved) {
+        // The view left during the cache read: same rule as the
+        // prefs read — touch nothing, just a silent skip.
+        if (!stillLive(opts)) return "skipped";
+        lastText = text;
+        lastWav = saved;
+        try {
+          await playWav(saved);
+          return "spoken";
+        } catch {
+          return "blocked";
+        }
+      }
+    } catch {
+      // Cache unreadable: synthesize below, as if it were empty.
+    }
     if (!isQuotaConfigured()) return "unavailable";
     try {
       const wav = await synthesize(text);
+      // Fresh audio is saved first: even a plate the seeker already
+      // left never costs quota twice for this text.
+      try {
+        await ttsCachePut(text, ttsTag(), wav);
+      } catch {
+        // Cache unwritable: playback still works from memory.
+      }
       // Navigated mid-synthesis: abandon the fresh audio — playing it
       // would voice this plate's text over the next tab (and the
       // Oracle stage would dance to it). Never cuts current playback.
