@@ -1301,9 +1301,12 @@ pre.output {
   margin-inline: auto;
 }
 
-/* The Reading heading (with its IN_CLOUD badge) sits centered over the block. */
+/* The Reading heading (with its IN_CLOUD badge) sits centered over the
+ * block. Panel headings are flex containers, so the centering needs
+ * justify-content — text-align alone leaves the items left-aligned. */
 #tarot-reading h2 {
   text-align: center;
+  justify-content: center;
 }
 
 @keyframes tarot-shuffle-modern {

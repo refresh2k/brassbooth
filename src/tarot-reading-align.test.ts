@@ -32,6 +32,9 @@ describe("tarot reading alignment", () => {
   });
 
   it("centers the Reading heading with its badge", () => {
+    // Panel h2s are flex containers: justify-content does the
+    // centering (text-align alone leaves flex items left-aligned).
+    expect(tarotReadingHeadingRule()).toMatch(/justify-content\s*:\s*center/);
     expect(tarotReadingHeadingRule()).toMatch(/text-align\s*:\s*center/);
   });
 });
