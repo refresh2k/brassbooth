@@ -14,13 +14,14 @@ function tarotReadingRule(): string {
   return m![0];
 }
 
-describe("tarot reading centering", () => {
-  it("centers the reading lines inside the block", () => {
-    expect(tarotReadingRule()).toMatch(/text-align\s*:\s*center/);
+describe("tarot reading alignment", () => {
+  it("left-aligns the reading lines inside the block", () => {
+    expect(tarotReadingRule()).toMatch(/text-align\s*:\s*left/);
+    expect(tarotReadingRule()).not.toMatch(/text-align\s*:\s*center/);
   });
 
   it("centers the capped block inside the panel (desktop max-width: 72ch)", () => {
-    // text-align alone leaves the 72ch block hugging the panel's left edge.
+    // Without margin-inline:auto the 72ch block hugs the panel's left edge.
     expect(tarotReadingRule()).toMatch(/margin-inline\s*:\s*auto/);
   });
 });

@@ -1291,12 +1291,13 @@ pre.output {
   justify-content: center;
 }
 
-/* The tarot reading prose sits centered under the spread: centered
- * lines inside the block (text-align) AND the max-width block itself
- * centered in the panel (margin-inline) — desktop caps .reading at
- * 72ch, so text-align alone leaves it hugging the left edge. */
+/* The tarot reading block sits centered under the spread, with
+ * left-aligned lines inside it: the max-width block itself is centered
+ * in the panel (margin-inline) — desktop caps .reading at 72ch, so
+ * without this it hugs the left edge — while the prose reads
+ * left to right like the other readings. */
 #tarot-reading .reading {
-  text-align: center;
+  text-align: left;
   margin-inline: auto;
 }
 
