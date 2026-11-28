@@ -13,6 +13,7 @@ import {
   buildTtsPart,
   isSpeaking,
   pcmToWavBytes,
+  prewarmTts,
   speakText,
   stopSpeech,
   ttsStatusMessage,
@@ -133,6 +134,39 @@ describe("failure fallback", () => {
       /^(spoken|skipped|unavailable|blocked|failed)$/,
     );
     await expect(speakText("   ")).resolves.toBe("failed");
+  });
+});
+
+describe("background TTS warm-up", () => {
+  it("resolves false without browser audio or storage, never throwing", async () => {
+    // Node has no Audio/indexedDB: the warm-up must still resolve,
+    // never reject — the later speak degrades on its own path.
+    await expect(prewarmTts("Step right up!")).resolves.toBe(false);
+    await expect(prewarmTts("   ")).resolves.toBe(false);
+  });
+
+  it("synthesizes into the replay cache without playing", () => {
+    const prewarm = TTS_SRC.slice(TTS_SRC.indexOf("export async function prewarmTts"));
+    const body = prewarm.slice(0, prewarm.indexOf("export function stopSpeech"));
+    expect(body).toContain("synthesize(text)");
+    expect(body).toContain("lastText = text");
+    expect(body).toContain("lastWav = wav");
+    // Never plays, never interrupts: no playback call anywhere.
+    expect(body).not.toContain("playWav(");
+    expect(body).not.toContain("playClipFile(");
+    expect(body).not.toContain("current =");
+  });
+
+  it("skips muted and empty requests before touching synthesis", () => {
+    const prewarm = TTS_SRC.slice(TTS_SRC.indexOf("export async function prewarmTts"));
+    const body = prewarm.slice(0, prewarm.indexOf("export function stopSpeech"));
+    expect(body).toContain("if (prefs.ttsMuted) return false;");
+    expect(body).toContain("if (text.trim().length === 0) return false;");
+    expect(body.indexOf("ttsMuted")).toBeLessThan(
+      body.indexOf("synthesize(text)"),
+    );
+    // The entry warm-up pre-synthesizes the horoscope voice with it.
+    expect(src("entry-warmup.ts")).toContain("prewarmTts(cleanGeneratedText(reading.text))");
   });
 });
 

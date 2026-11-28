@@ -137,3 +137,31 @@ export function drawRandom(count = 3): Card[] {
 }
 
 export const SPREAD_POSITIONS = ["Past", "Present", "Future"];
+
+/**
+ * Cloud-bound tarot input: the three card names (reversed cards carry
+ * their marker) plus the approved profile when one exists. Lives here
+ * — next to the deck it describes — so the entry warm-up and the
+ * Tarot view share one prompt builder with no import cycle.
+ */
+export function buildTarotInput(
+  summary: string | null,
+  cards: Card[],
+  voice: string,
+): string {
+  const spread = cards
+    .map((c, i) => `- ${SPREAD_POSITIONS[i]}: ${cardDisplayName(c)}`)
+    .join("\n");
+  return (
+    voice +
+    "Interpret this past/present/future spread in three short per-card " +
+    "paragraphs followed by one overall synthesis paragraph (200-300 " +
+    "words total, second person, no AI disclaimers).\n\n" +
+    `Cards:\n${spread}\n\n` +
+    "A card marked (reversed) shows its shadow side: blocked, delayed, " +
+    "or turned inward. Read every reversed card as reversed, never as " +
+    "upright; read unmarked cards as upright.\n\n" +
+    (summary ? `Seeker's approved profile:\n${summary}\n` : "") +
+    "\n"
+  );
+}

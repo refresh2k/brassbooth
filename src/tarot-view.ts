@@ -3,18 +3,24 @@
  * tap-to-reveal, one cloud interpretation (per-card + overall).
  */
 import {
+  buildTarotInput,
   cardDisplayName,
   drawCards,
   drawRandom,
   SPREAD_POSITIONS,
   type Card,
 } from "./deck";
+
+// Re-exported so existing importers keep working; the builder lives
+// in deck.ts so the entry warm-up shares it with no import cycle.
+export { buildTarotInput };
 import { tarotMeaning } from "./data/tarot-meanings";
 import { assertCloudAllowed, cloudGenerate, friendlyCloudError } from "./cloud";
 import { cleanGeneratedText } from "./clean-text";
 import { backSrc } from "./card-back";
 import { fitFrameToImage } from "./card-fit";
 import { backArt, getDeck, resolveArt, type DeckId } from "./decks";
+import { awaitTarotWarmup } from "./entry-warmup";
 import { isFirebaseConfigured } from "./firebase";
 import { getDeviceId, saveReading, tarotCardsMeta } from "./readings";
 import { getBirthData, getPrefs, getSummary } from "./store";
@@ -25,28 +31,6 @@ import {
   todayISO,
 } from "./tarot-state";
 import { voiceFor } from "./voice";
-
-export function buildTarotInput(
-  summary: string | null,
-  cards: Card[],
-  voice: string,
-): string {
-  const spread = cards
-    .map((c, i) => `- ${SPREAD_POSITIONS[i]}: ${cardDisplayName(c)}`)
-    .join("\n");
-  return (
-    voice +
-    "Interpret this past/present/future spread in three short per-card " +
-    "paragraphs followed by one overall synthesis paragraph (200-300 " +
-    "words total, second person, no AI disclaimers).\n\n" +
-    `Cards:\n${spread}\n\n` +
-    "A card marked (reversed) shows its shadow side: blocked, delayed, " +
-    "or turned inward. Read every reversed card as reversed, never as " +
-    "upright; read unmarked cards as upright.\n\n" +
-    (summary ? `Seeker's approved profile:\n${summary}\n` : "") +
-    "\n"
-  );
-}
 
 export function mountTarotView(root: HTMLElement): void {
   root.innerHTML = `
@@ -335,10 +319,12 @@ export function mountTarotView(root: HTMLElement): void {
   // Restored mount: the spread returns as left. A stored reading
   // renders with no regeneration — no cloud call, no Nano call. But
   // a fully revealed spread whose reading is null (generation failed
-  // on the earlier visit) rejoins the fresh-draw flow from that
-  // point: the reading panel renders and generation is attempted
-  // automatically, once per mount. A partially revealed spread waits
-  // for its last reveal, exactly like a fresh draw.
+  // on the earlier visit, or the entry warm-up is still writing it)
+  // rejoins the fresh-draw flow from that point: a warmed reading is
+  // picked up silently first — no loading line, no second cloud
+  // call — and otherwise the reading panel renders and generation
+  // is attempted automatically, once per mount. A partially revealed
+  // spread waits for its last reveal, exactly like a fresh draw.
   let restoreFired = false;
   if (restoring) {
     btnDraw.classList.add("hidden");
@@ -360,7 +346,32 @@ export function mountTarotView(root: HTMLElement): void {
           // Once per mount: the flag plus interpret()'s busy guard
           // keep re-renders from double-firing the retry.
           restoreFired = true;
-          void interpret();
+          // The entry warm-up may still be writing this reading:
+          // pick it up silently when it lands instead of flashing
+          // the loading line and firing a second cloud call. A
+          // spread the warm-up never touched (or failed on) falls
+          // through to the same interpret() a fresh draw uses.
+          void (async () => {
+            const warmed = await awaitTarotWarmup();
+            if (!root.isConnected) return;
+            const sameDeal =
+              warmed !== null &&
+              warmed.cards.length === cards.length &&
+              warmed.cards.every(
+                (c, j) =>
+                  c.id === cards[j].id && c.reversed === cards[j].reversed,
+              );
+            if (warmed && sameDeal && warmed.reading) {
+              storedReading = { ...warmed.reading };
+              tarotBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
+              tarotText.textContent = warmed.reading.text;
+              readingPanel.classList.remove("hidden");
+              return;
+            }
+            // Same deal, still no reading: retry like a fresh draw.
+            // A shuffled-away deal belongs to the fresh-draw flow.
+            if (sameDeal && revealed.size === cards.length) void interpret();
+          })();
         }
       });
     }

@@ -14,6 +14,7 @@ import {
 import { backArt, getDeck, resolveArt } from "./decks";
 import { backSrc } from "./card-back";
 import { fitFrameToImage } from "./card-fit";
+import { startEntryWarmup } from "./entry-warmup";
 import { tarotMeaning } from "./data/tarot-meanings";
 import { isFirebaseConfigured } from "./firebase";
 import {
@@ -962,11 +963,13 @@ export function mountInterviewView(
 
   // Leave the interview for the booth at any point — from the
   // persistent footer button mid-flow or the completion screen.
-  // Answers given so far stay saved.
+  // Answers given so far stay saved. Every exit lands on Tarot
+  // with background pre-generation already running.
   function enterBooth(): void {
     replyToken++;
+    void startEntryWarmup();
     if (opts.onComplete) opts.onComplete();
-    else window.location.hash = "#/today";
+    else window.location.hash = "#/tarot";
   }
 
   root.querySelector("#btn-enter-booth")!.addEventListener("click", () => {

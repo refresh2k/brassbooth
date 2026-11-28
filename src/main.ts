@@ -18,6 +18,7 @@ import { mountSummaryView } from "./summary-view";
 import { mountTarotView } from "./tarot-view";
 import { mountTodayView } from "./today-view";
 import { mountWheelStage } from "./wheel-stage";
+import { startEntryWarmup } from "./entry-warmup";
 import { armFirstScroll } from "./first-scroll";
 import {
   getBirthData,
@@ -191,12 +192,16 @@ function goTo(hash: string): void {
   else window.location.hash = hash;
 }
 
-/** Leave onboarding: interview complete, app shell up, land on Today. */
+/** Leave onboarding: interview complete, app shell up, land on Tarot. */
 function enterBooth(): void {
   interviewDone = true;
   stage = "app";
   mountApp();
-  goTo("#/today");
+  // Background pre-generation starts before the landing paint: the
+  // summary draft, the picked cards' tarot reading, and (once its
+  // approval exists) today's reading plus its voice.
+  void startEntryWarmup();
+  goTo("#/tarot");
 }
 
 function render(): void {
@@ -262,7 +267,8 @@ function render(): void {
     mountInterviewView(interviewView, {
       onComplete: () => {
         interviewDone = true;
-        goTo("#/today");
+        void startEntryWarmup();
+        goTo("#/tarot");
       },
     });
     armFirstScroll(interviewView, null);

@@ -159,6 +159,38 @@ export function speechProgress(): {
   return { currentTime, duration };
 }
 
+/**
+ * Background TTS warm-up: synthesize `text` into the replay cache
+ * without playing it, so a later `speakText` of the same text starts
+ * instantly instead of synthesizing on the plate. The entry warm-up
+ * calls this for the pre-generated horoscope while the seeker is
+ * still on the Tarot page. Never plays, never interrupts current
+ * audio, never throws: every failure resolves false and the later
+ * speak simply synthesizes live, as it does today.
+ */
+export async function prewarmTts(text: string): Promise<boolean> {
+  try {
+    const prefs = await getPrefs();
+    if (prefs.ttsMuted) return false;
+    if (text.trim().length === 0) return false;
+    // Already cached: the later speak replays it with no synthesis.
+    if (text === lastText && lastWav) return true;
+    if (!isQuotaConfigured()) return false;
+    try {
+      const wav = await synthesize(text);
+      lastText = text;
+      lastWav = wav;
+      return true;
+    } catch {
+      return false;
+    }
+  } catch {
+    // Prefs/store failures (private mode, headless): the later
+    // speak degrades on its own path, as it does today.
+    return false;
+  }
+}
+
 /** Silence the Brassmaster. Safe to call when idle or headless. */
 export function stopSpeech(): void {
   if (current) {
