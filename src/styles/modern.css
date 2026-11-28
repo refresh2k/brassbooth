@@ -1291,6 +1291,11 @@ pre.output {
   justify-content: center;
 }
 
+/* The tarot reading prose sits centered under the spread. */
+#tarot-reading .reading {
+  text-align: center;
+}
+
 @keyframes tarot-shuffle-modern {
   0% {
     transform: none;
