@@ -7,12 +7,23 @@
  * recommendRemedy() helper.
  */
 import {
+  buildCabinetSituationInput,
+  fallbackCabinetSituation,
+  hasCabinetHistory,
+  sanitizeCabinetSituation,
+  type CabinetHistory,
+} from "./cabinet-situation";
+import {
   REMEDIES,
   recommendRemedy,
   remedyById,
   type Remedy,
 } from "./data/crystals-herbs";
+import { isFirebaseConfigured } from "./firebase";
+import { askNanoStrict } from "./nano-chat";
+import { listRecentReadings } from "./readings";
 import { remedyImg } from "./remedy-art";
+import { getDiaryEntries, getSummary } from "./store";
 
 function matches(r: Remedy, query: string): boolean {
   const q = query.toLowerCase().trim();
@@ -143,6 +154,10 @@ export function mountCrystalsView(root: HTMLElement): void {
           placeholder="e.g. sensitive phone call" />
       </label>
     </form>
+    <div class="row">
+      <button type="button" class="ghost" id="ch-from-history">Set from my recent readings</button>
+    </div>
+    <p class="hint" id="ch-ai-note" aria-live="polite"></p>
     <div id="ch-pick" aria-live="polite"></div>
   </section>
 
@@ -164,12 +179,21 @@ export function mountCrystalsView(root: HTMLElement): void {
   const select = root.querySelector<HTMLSelectElement>("#ch-select")!;
   const card = root.querySelector("#ch-card")!;
   const emptyEl = root.querySelector<HTMLElement>("#ch-empty")!;
+  const fromHistory =
+    root.querySelector<HTMLButtonElement>("#ch-from-history")!;
+  const aiNote = root.querySelector("#ch-ai-note")!;
   // The situation box opens on the default ("low energy", with its
   // suggestions below) while the picker opens blank — no card until
   // the visitor picks one. Clicking into the untouched default
   // blanks the box so the visitor can type their own.
   const DEFAULT_SITUATION = "low energy";
   search.value = DEFAULT_SITUATION;
+  // The current auto-filled situation (the default, or what the
+  // local AI set from previous logged data). Blank once the visitor
+  // types or focuses — their own words are never cleared, and an
+  // auto-fill never clobbers them.
+  let autoSituation = DEFAULT_SITUATION;
+  let inferring = false;
   // The dropdown holds the whole cabinet; the card underneath shows
   // the chosen remedy once one is picked. Blank (the default) means
   // nothing chosen, and re-picking it clears the card.
@@ -219,11 +243,20 @@ export function mountCrystalsView(root: HTMLElement): void {
   }
 
   search.addEventListener("input", render);
-  // First click into the untouched default: blank the box (and the
-  // suggestions with it). The visitor's own words are never cleared.
+  // Typed words break the auto-fill: the box is the visitor's now.
+  search.addEventListener("input", () => {
+    if (search.value !== autoSituation) autoSituation = "";
+  });
+  // First click into the untouched default (or an untouched AI-set
+  // situation): blank the box (and the suggestions with it). The
+  // visitor's own words are never cleared.
   search.addEventListener("focus", () => {
-    if (search.value === DEFAULT_SITUATION) {
+    if (
+      search.value === DEFAULT_SITUATION ||
+      (autoSituation !== "" && search.value === autoSituation)
+    ) {
       search.value = "";
+      autoSituation = "";
       render();
     }
   });
@@ -242,5 +275,92 @@ export function mountCrystalsView(root: HTMLElement): void {
     scrollSelectToTop(select);
   });
   root.querySelector("#ch-form")!.addEventListener("submit", (e) => e.preventDefault());
+
+  /** Previous logged data for the situation guess; each source degrades alone. */
+  async function collectCabinetHistory(): Promise<CabinetHistory> {
+    const [summary, diary, readings] = await Promise.all([
+      getSummary().catch(() => null),
+      getDiaryEntries(5).catch(() => []),
+      isFirebaseConfigured()
+        ? listRecentReadings(5).catch(() => [])
+        : Promise.resolve([]),
+    ]);
+    return {
+      readings: readings.map((r) => ({ title: r.title, text: r.text })),
+      diary: diary
+        .filter((d) => d.text.trim() !== "")
+        .map((d) => ({ mood: d.mood, text: d.text })),
+      summaryText:
+        summary && summary.text.trim() !== "" ? summary.text : null,
+    };
+  }
+
+  /**
+   * Set the situation box from previous logged data: the on-device
+   * model names it (strict — diary text never leaves the device), or
+   * the shared keyword helper reads the same history when Nano is
+   * missing. Auto mode only fills an untouched box; the button
+   * always applies.
+   */
+  async function inferSituation(auto: boolean): Promise<void> {
+    if (inferring) return;
+    if (
+      auto &&
+      (autoSituation === "" || search.value !== autoSituation)
+    ) {
+      return;
+    }
+    inferring = true;
+    fromHistory.disabled = true;
+    aiNote.textContent = "Reading your recent entries…";
+    try {
+      const history = await collectCabinetHistory();
+      if (!search.isConnected) return;
+      if (!hasCabinetHistory(history)) {
+        aiNote.textContent =
+          "No recent readings or diary entries yet — showing the default.";
+        return;
+      }
+      let situation = "";
+      let onDevice = false;
+      if (isFirebaseConfigured()) {
+        try {
+          const reply = await askNanoStrict(
+            buildCabinetSituationInput(history),
+          );
+          situation = sanitizeCabinetSituation(reply.text);
+          onDevice = situation !== "";
+        } catch {
+          // No on-device model (or a bad reply): fall through to
+          // the keyword helper, which reads the same history
+          // locally. Nothing here ever goes to the cloud.
+        }
+      }
+      if (situation === "") situation = fallbackCabinetSituation(history);
+      if (situation === "") {
+        aiNote.textContent =
+          "Couldn't read your recent entries — showing the default.";
+        return;
+      }
+      // The visitor may have typed while the guess was landing.
+      if (auto && search.value !== autoSituation) return;
+      search.value = situation;
+      autoSituation = situation;
+      render();
+      aiNote.textContent = onDevice
+        ? "Situation set from your recent readings · on-device"
+        : "Situation set from your recent readings";
+    } finally {
+      inferring = false;
+      fromHistory.disabled = false;
+      if (aiNote.textContent === "Reading your recent entries…") {
+        aiNote.textContent = "";
+      }
+    }
+  }
+
+  fromHistory.addEventListener("click", () => void inferSituation(false));
   render();
+  // Auto-fill on open; the guards inside leave a typed box alone.
+  void inferSituation(true);
 }
