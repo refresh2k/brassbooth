@@ -24,6 +24,7 @@ import { getBirthData, getPrefs } from "./store";
 import { mountTtsControl, type TtsControlHandle } from "./tts-control";
 import { isSpeaking, speechProgress } from "./tts";
 import { ouijaExamples, voiceFor } from "./voice";
+import { showWaitingVeil } from "./waiting-veil";
 
 const ROW_TOP = "ABCDEFGHIJKLM".split("");
 const ROW_MID = "NOPQRSTUVWXYZ".split("");
@@ -507,6 +508,18 @@ export function mountOuijaView(root: HTMLElement): void {
       spelled.className = "crystal-answer";
       orb?.classList.remove("scrying", "parted");
     }
+    // The generation wait no code can shorten: lightning and mist
+    // over the whole screen until the answer lands (or fails). Each
+    // run owns its veil; the hide call is idempotent, so the landing
+    // hide below and the finally hide together cover every exit.
+    const hideVeil = showWaitingVeil(
+      root,
+      isBrassmaster
+        ? "The Brassmaster considers…"
+        : isCrystal
+          ? "The mists gather…"
+          : "Reaching spirits…",
+    );
     void (async () => {
       try {
         const [birth, prefs] = await Promise.all([getBirthData(), getPrefs()]);
@@ -542,6 +555,8 @@ export function mountOuijaView(root: HTMLElement): void {
         // departed plate (routes share one #view, so the token alone
         // cannot prove this mount is still up).
         if (token !== runToken || !spelled.isConnected) return;
+        // The answer is here: the veil lifts before the reveal plays.
+        hideVeil();
         ouijaBadge.innerHTML = onDevice
           ? `<span class="badge badge--on-device sm">ON_DEVICE</span>`
           : `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
@@ -575,6 +590,9 @@ export function mountOuijaView(root: HTMLElement): void {
             : friendlyCloudError(err);
         }
       } finally {
+        // Retired runs and failures lift their own veil here; the
+        // landing hide above already ran for the reveal path.
+        hideVeil();
         if (token === runToken) busy = false;
       }
     })();

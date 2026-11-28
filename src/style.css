@@ -2872,6 +2872,141 @@ section:has(#ouija-form) > h2 {
   display: none;
 }
 
+/* Waiting veil: full-screen lightning + drifting mist for the waits
+ * we cannot fix (Oracle generating, palm under review). Fixed, so it
+ * covers the screen from any host; pointer-transparent, so it never
+ * blocks input; above the sticky nav (z 30-40), below the tarot card
+ * focus (z 200). The flash peaks are brief and dim (never full
+ * white) to stay gentle on sensitive eyes; reduced motion parks both
+ * layers as a still dim with the caption. */
+.waiting-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.waiting-veil-flash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 90% 55% at 18% 0%, rgba(196, 181, 253, 0.5) 0%, rgba(196, 181, 253, 0) 55%),
+    radial-gradient(ellipse 80% 50% at 85% 12%, rgba(147, 197, 253, 0.42) 0%, rgba(147, 197, 253, 0) 55%),
+    linear-gradient(180deg, rgba(226, 232, 240, 0.28) 0%, rgba(226, 232, 240, 0) 45%);
+  opacity: 0;
+  animation: veil-flash 3.2s linear infinite;
+}
+
+.waiting-veil-mist {
+  position: absolute;
+  inset: -18%;
+  background:
+    radial-gradient(ellipse 42% 26% at 30% 38%, rgba(178, 132, 255, 0.4) 0%, rgba(178, 132, 255, 0) 70%),
+    radial-gradient(ellipse 38% 24% at 68% 56%, rgba(110, 231, 160, 0.32) 0%, rgba(110, 231, 160, 0) 70%),
+    radial-gradient(ellipse 48% 28% at 52% 76%, rgba(94, 210, 214, 0.3) 0%, rgba(94, 210, 214, 0) 70%);
+  filter: blur(10px);
+  opacity: 0.55;
+  animation: veil-drift 9s ease-in-out infinite alternate;
+}
+
+.waiting-veil-mist.m2 {
+  opacity: 0.4;
+  animation-duration: 13s;
+  animation-direction: alternate-reverse;
+}
+
+.waiting-veil-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 12vh;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 22px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--sky-gold-light);
+  background: rgba(4, 6, 14, 0.78);
+  border: 1px solid rgba(229, 195, 123, 0.55);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+  animation: veil-caption-pulse 2.4s ease-in-out infinite;
+}
+
+/* Two strikes per cycle: a bright crack, a fainter echo. Peaks stay
+ * well under full opacity — a shimmer, not a strobe. */
+@keyframes veil-flash {
+  0%, 100% { opacity: 0; }
+  5% { opacity: 0.55; }
+  8% { opacity: 0.08; }
+  11% { opacity: 0.34; }
+  15% { opacity: 0; }
+  52% { opacity: 0; }
+  55% { opacity: 0.42; }
+  58% { opacity: 0.06; }
+  61% { opacity: 0.26; }
+  65% { opacity: 0; }
+}
+
+@keyframes veil-drift {
+  from { transform: translateX(-4%) rotate(-1deg); }
+  to { transform: translateX(4%) rotate(1deg); }
+}
+
+@keyframes veil-caption-pulse {
+  0%, 100% { opacity: 0.82; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting-veil-flash,
+  .waiting-veil-mist,
+  .waiting-veil-caption {
+    animation: none;
+  }
+  .waiting-veil-flash {
+    opacity: 0;
+  }
+  .waiting-veil-mist {
+    opacity: 0.35;
+  }
+  .waiting-veil-caption {
+    opacity: 1;
+  }
+}
+
+/* Palm page: the Brassmaster card is the page image — full panel
+ * width up to a portrait cap, aspect-true for the 640x954 card art,
+ * with the animated frame trading places under it (JS toggles
+ * `.hidden`) while he speaks the reading. Same parked-frame override
+ * as the Oracle stage: without it both frames show side by side. */
+.palm-stage {
+  display: flex;
+  justify-content: center;
+  margin: 10px 0 4px;
+}
+
+.palm-stage img {
+  display: block;
+  width: min(100%, 320px, calc(52vh * 640 / 954));
+  height: auto;
+  max-height: 52vh;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 2px solid #2e2306;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+}
+
+.palm-stage .brass-placeholder {
+  margin: 6px 0;
+}
+
+.palm-stage img.hidden {
+  display: none;
+}
+
 /* Stargate dial. */
 .stargate-wrap {
   display: flex;
