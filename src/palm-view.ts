@@ -61,7 +61,7 @@ export function mountPalmView(root: HTMLElement): void {
   <section class="panel palm-stage-panel" aria-label="The Brassmaster">
     <div class="palm-stage" id="palm-stage">
       <img class="brassmaster-still" src="/assets/palm-brassmaster-card.jpg" alt="The Brassmaster" />
-      <img class="brassmaster-live hidden" src="/assets/brassmaster-animated.gif" alt="" aria-hidden="true" />
+      <img class="brassmaster-live hidden" src="/assets/brassmaster.gif" alt="" aria-hidden="true" />
       <div class="brass-placeholder hidden">The Brassmaster</div>
     </div>
   </section>

@@ -25,7 +25,7 @@ describe("palm brassmaster assets", () => {
   });
 
   it("ships the animated frame as a real GIF", () => {
-    const live = asset("brassmaster-animated.gif");
+    const live = asset("brassmaster.gif");
     expect(live.length).toBeGreaterThan(1000);
     expect(live.subarray(0, 6).toString("ascii")).toBe("GIF89a");
   });
@@ -35,7 +35,7 @@ describe("palm brassmaster stage", () => {
   it("shows the card as the page image with the animated frame parked", () => {
     expect(PALM_VIEW).toContain('id="palm-stage"');
     expect(PALM_VIEW).toContain('src="/assets/palm-brassmaster-card.jpg"');
-    expect(PALM_VIEW).toContain('src="/assets/brassmaster-animated.gif"');
+    expect(PALM_VIEW).toContain('src="/assets/brassmaster.gif"');
     expect(PALM_VIEW).toContain("brassmaster-still");
     expect(PALM_VIEW).toContain("brassmaster-live hidden");
     // The stage sits above the photo panel: the card is the page
