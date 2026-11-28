@@ -1836,9 +1836,11 @@ button.chip {
    * the REVERSED pill's min-content to ~121px, so it spills past its
    * own cell into the neighboring column — overlapping that column's
    * meaning text whenever the neighbor wraps taller (Nov 2026). The
-   * interview pill shrinks to fit its cell, and max-width plus
-   * anywhere-wrapping contain it even under wider fallback fonts. */
-  #ask-spread .reversed-tag {
+   * interview and tarot-tab pills shrink to fit their cells, and
+   * max-width plus anywhere-wrapping contain them even under wider
+   * fallback fonts. */
+  #ask-spread .reversed-tag,
+  #spread .reversed-tag {
     font-size: 10px;
     letter-spacing: 0.12em;
     padding: 2px 6px;

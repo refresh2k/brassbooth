@@ -56,3 +56,26 @@ describe("interview tarot step: Reversed pill stays inside its column", () => {
     expect(rule).toMatch(/overflow-wrap:\s*anywhere/);
   });
 });
+
+describe("tarot tab: Reversed pill stays inside its column", () => {
+  it("shares the phone-only pill rule with the interview spread", () => {
+    // The tarot tab spread (#spread, same 3-column phone layout in
+    // a .panel) gets the same shrink treatment as #ask-spread.
+    expect(STYLE).toContain("#spread .reversed-tag");
+    const ruleAt = STYLE.indexOf("#spread .reversed-tag");
+    const phoneOpen = STYLE.lastIndexOf("@media (max-width: 560px)", ruleAt);
+    expect(phoneOpen).toBeGreaterThan(-1);
+    const head = STYLE.slice(phoneOpen, ruleAt);
+    expect(head).toContain("gap: 8px");
+  });
+
+  it("shrinks and contains the pill like the interview one", () => {
+    const start = STYLE.indexOf("#spread .reversed-tag");
+    const rule = STYLE.slice(start, STYLE.indexOf("}", start));
+    expect(rule).toMatch(/font-size:\s*10px/);
+    expect(rule).toMatch(/letter-spacing:\s*0\.12em/);
+    expect(rule).toMatch(/padding:\s*2px 6px/);
+    expect(rule).toMatch(/max-width:\s*100%/);
+    expect(rule).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+});
