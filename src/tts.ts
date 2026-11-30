@@ -1,9 +1,10 @@
 /**
  * Brassmaster voice: Gemini TTS via Firebase AI Logic.
  *
- * Speech synthesis runs against the quota project through the second
- * FirebaseApp in `quota-app.ts` (see `TTS-POINTBACK.md` for the
- * quota window). Text generation is untouched.
+ * Speech synthesis runs against the live project through the second
+ * FirebaseApp in `quota-app.ts` (the Sprint 2 quota project that
+ * used to serve TTS was deleted Nov 23, 2026 — see
+ * `TTS-POINTBACK.md`). Text generation is untouched.
  *
  * Voice: Fenrir (excitable prebuilt voice) directed as a theatrical
  * carnival ringmaster. Unary `generateContent` returns a complete

@@ -325,8 +325,6 @@ describe("quota image wiring", () => {
     expect(CARD_BACK_SRC).not.toContain("VITE_");
     expect(CARD_BACK_SRC).not.toContain("AIzaSyBhihsAO5SSpV6pZXUv0l3lC_Vpms2VOqw");
     expect(CARD_BACK_SRC).not.toContain("fbailogic26vrt-3063");
-    expect(CARD_BACK_SRC).not.toContain("AIzaSyAV9Hxj38fx47fNTs3Sb_prmOuaxmtIvI4");
-    expect(CARD_BACK_SRC).not.toContain("fb-ailogic26vrt-3326");
   });
 });
 

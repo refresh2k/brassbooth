@@ -6,9 +6,9 @@
  *
  * Generation mirrors Plaque & Torch's card art (same Firebase AI
  * Logic image call through this repo's quota app in `quota-app.ts`,
- * same App Check handling): it burns quota-project credit while a
- * quota window lasts, and otherwise follows `getQuotaAI()` wherever
- * that points — this module names no project.
+ * same App Check handling): it burns quota-project credit while the
+ * Sprint 2 window lasts, and after the Nov 23 point-back it follows
+ * `getQuotaAI()` wherever that points — this module names no project.
  * Like TTS (also quota cloud, also no birth data), generation is not
  * gated on strict mode; the prompt is the user's own typed text.
  *
