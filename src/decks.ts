@@ -22,21 +22,21 @@ export const DECKS: DeckMeta[] = [
     name: "Rider-Waite",
     blurb: "Classic 1909 artwork.",
     selectable: true,
-    dir: "/assets/cards-720",
+    dir: "/booth/assets/cards-720",
   },
   {
     id: "brassworks",
     name: "Brassworks",
     blurb: "Dark navy and gold.",
     selectable: true,
-    dir: "/assets/cards-dark",
+    dir: "/booth/assets/cards-dark",
   },
   {
     id: "burlesque",
     name: "Burlesque",
     blurb: "Bold, theatrical, deep red and black.",
     selectable: true,
-    dir: "/assets/cards-burl",
+    dir: "/booth/assets/cards-burl",
   },
 ];
 

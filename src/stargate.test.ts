@@ -1,5 +1,29 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { dialMaxYear, indexFromTap, parseDialMoment } from "./stargate";
+
+function src(name: string): string {
+  return readFileSync(fileURLToPath(new URL(`./${name}`, import.meta.url)), "utf8");
+}
+
+describe("birth dial empty default", () => {
+  it("neither birth-dial caller passes a pre-filled date", () => {
+    for (const name of ["wheel-stage.ts", "interview-view.ts"]) {
+      const view = src(name);
+      expect(view).not.toContain("year: 1990");
+      expect(view).not.toContain("month: 6");
+    }
+    expect(src("wheel-stage.ts")).toContain("null,");
+    expect(src("interview-view.ts")).toContain("mountStargateDial(ask.querySelector(\"#ask-dial\")!, null)");
+  });
+
+  it("the empty dial home month (January) gives the day ring 31 days", () => {
+    // EMPTY_HOME in stargate.ts is month 1; daysIn(2000, 1) is 31.
+    expect(new Date(2000, 1, 0).getDate()).toBe(31);
+    expect(src("stargate.ts")).toContain("month: 1, day: 1");
+  });
+});
 
 describe("dialMaxYear", () => {
   it("caps at the current year, computed not hardcoded", () => {

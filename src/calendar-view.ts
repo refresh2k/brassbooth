@@ -11,7 +11,7 @@ import {
   type DaySky,
 } from "./calendar";
 import { cleanGeneratedText } from "./clean-text";
-import { isFirebaseConfigured } from "./firebase";
+import { isModelBackendConfigured } from "./model-backend";
 import { runeForDate } from "./data/runes";
 import { listRecentReadings, type Reading } from "./readings";
 import { getDiaryEntries, type DiaryEntry } from "./store";
@@ -240,7 +240,7 @@ export function mountCalendarView(root: HTMLElement): void {
     if (selectedISO) showDay(selectedISO, { scroll: false });
   });
 
-  firebaseOn = isFirebaseConfigured();
+  firebaseOn = isModelBackendConfigured();
   if (firebaseOn) {
     void listRecentReadings(200)
       .then((items) => {

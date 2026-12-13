@@ -3,7 +3,7 @@
  * scrubbed (stays local); right is the exact cloud payload, editable,
  * approved explicitly. Nothing is sent anywhere in step 3.
  */
-import { isFirebaseConfigured } from "./firebase";
+import { isModelBackendConfigured } from "./model-backend";
 import { askNano, askNanoStrict, isDeviceUnavailable } from "./nano-chat";
 import {
   getBirthData,
@@ -263,7 +263,7 @@ export function mountSummaryView(
           "Approved. Your readings will be based on this summary.";
       }
     }
-    if (!isFirebaseConfigured()) {
+    if (!isModelBackendConfigured()) {
       errBox.textContent = "Summary writing isn't available right now — check Settings.";
       btnGenerate.disabled = true;
     }
@@ -272,6 +272,6 @@ export function mountSummaryView(
     // No saved payload yet: generate on open so review needs no click.
     // A saved draft/approval is left alone — never clobbered, never
     // regenerated behind the user's back.
-    if (!saved && isFirebaseConfigured()) void generate();
+    if (!saved && isModelBackendConfigured()) void generate();
   })();
 }

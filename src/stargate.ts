@@ -102,17 +102,26 @@ const HIGHLIGHT_SIZE = ROOMY ? "19" : "12";
 const READOUT_DATE_SIZE = ROOMY ? "18" : "15";
 const READOUT_TIME_SIZE = ROOMY ? "15" : "13";
 
+/**
+ * Ring position used only while the dial is EMPTY (no value chosen
+ * yet): January gives the day ring its full 1-31 range. This is not
+ * a preset - getValue() returns null until the visitor sets a value.
+ */
+const EMPTY_HOME: DialValue = { year: 2000, month: 1, day: 1, hour: 0, minute: 0 };
+
 export function mountStargateDial(
   container: HTMLElement,
-  initial: DialValue,
+  initial: DialValue | null,
   onChange?: (v: DialValue) => void,
   opts: { orbit?: boolean } = {},
-): { getValue: () => DialValue; setValue: (v: DialValue) => void } {
+): { getValue: () => DialValue | null; setValue: (v: DialValue) => void } {
   if (ROOMY) return mountTouchDial(container, initial, onChange);
   const maxYear = dialMaxYear();
+  let hasValue = initial !== null;
+  const start = initial ?? EMPTY_HOME;
   const value: DialValue = {
-    ...initial,
-    year: Math.min(Math.max(initial.year, MIN_YEAR), maxYear),
+    ...start,
+    year: Math.min(Math.max(start.year, MIN_YEAR), maxYear),
   };
   const svg = el("svg", {
     viewBox: "0 0 400 400",
@@ -176,6 +185,11 @@ export function mountStargateDial(
   }
 
   function refreshReadout(): void {
+    if (!hasValue) {
+      dateSpan.textContent = "--/--/----";
+      timeSpan.textContent = "--:--";
+      return;
+    }
     dateSpan.textContent =
       `${pad(value.month)}/${pad(value.day)}/${value.year}`;
     timeSpan.textContent = `${pad(value.hour)}:${pad(value.minute)}`;
@@ -246,7 +260,7 @@ export function mountStargateDial(
       return;
     }
     g.querySelectorAll("text[data-i]").forEach((t) => {
-      const on = Number((t as SVGTextElement).dataset.i) % n === idx;
+      const on = hasValue && Number((t as SVGTextElement).dataset.i) % n === idx;
       t.setAttribute("fill", on ? GOLD_LIGHT : DIM);
       t.setAttribute("font-size", on ? HIGHLIGHT_SIZE : LABEL_SIZE);
     });
@@ -286,7 +300,9 @@ export function mountStargateDial(
   }
 
   function commit(): void {
+    hasValue = true;
     refreshReadout();
+    paintCurrent(defs().find((d) => d.key === "day")!);
     onChange?.({ ...value });
   }
 
@@ -384,6 +400,7 @@ export function mountStargateDial(
       const idx =
         (((Math.round(-(rots.get(def.key) ?? 0) / step) % n) + n) % n);
       value[def.key] = def.min + idx;
+      hasValue = true;
       clampDay();
       applyRotation(def, false);
       if (paintedIdx.get(def.key) !== idx) paintCurrent(def);
@@ -454,9 +471,10 @@ export function mountStargateDial(
   }
 
   function openTyper(): void {
-    typeInput.value =
-      `${pad(value.month)}/${pad(value.day)}/${value.year} ` +
-      `${pad(value.hour)}:${pad(value.minute)}`;
+    typeInput.value = hasValue
+      ? `${pad(value.month)}/${pad(value.day)}/${value.year} ` +
+        `${pad(value.hour)}:${pad(value.minute)}`
+      : "";
     typeError.textContent = "";
     typeWrap.classList.remove("hidden");
     typeInput.focus();
@@ -538,8 +556,9 @@ export function mountStargateDial(
   refreshReadout();
 
   return {
-    getValue: () => ({ ...value }),
+    getValue: () => (hasValue ? { ...value } : null),
     setValue: (v: DialValue) => {
+      hasValue = true;
       Object.assign(value, {
         ...v,
         year: Math.min(Math.max(v.year, MIN_YEAR), maxYear),
@@ -563,13 +582,15 @@ export function mountStargateDial(
  */
 function mountTouchDial(
   container: HTMLElement,
-  initial: DialValue,
+  initial: DialValue | null,
   onChange?: (v: DialValue) => void,
-): { getValue: () => DialValue; setValue: (v: DialValue) => void } {
+): { getValue: () => DialValue | null; setValue: (v: DialValue) => void } {
   const maxYear = dialMaxYear();
+  let hasValue = initial !== null;
+  const start = initial ?? EMPTY_HOME;
   const value: DialValue = {
-    ...initial,
-    year: Math.min(Math.max(initial.year, MIN_YEAR), maxYear),
+    ...start,
+    year: Math.min(Math.max(start.year, MIN_YEAR), maxYear),
   };
   if (value.day > daysIn(value.year, value.month)) {
     value.day = daysIn(value.year, value.month);
@@ -616,15 +637,17 @@ function mountTouchDial(
   function paint(): void {
     readout.replaceChildren();
     const d = document.createElement("div");
-    d.textContent = `${pad(value.month)}/${pad(value.day)}/${value.year}`;
+    d.textContent = hasValue
+      ? `${pad(value.month)}/${pad(value.day)}/${value.year}`
+      : "--/--/----";
     const t = document.createElement("div");
     t.className = "dim";
-    t.textContent = `${pad(value.hour)}:${pad(value.minute)}`;
+    t.textContent = hasValue ? `${pad(value.hour)}:${pad(value.minute)}` : "--:--";
     readout.append(d, t);
     for (const def of drums) {
       const idx = def.toIndex(value[def.key]);
       cells.get(def.key)!.forEach((c, i) => {
-        const on = i === idx;
+        const on = hasValue && i === idx;
         c.classList.toggle("sel", on);
         c.setAttribute("aria-selected", on ? "true" : "false");
       });
@@ -632,6 +655,7 @@ function mountTouchDial(
   }
 
   function commit(): void {
+    hasValue = true;
     errBox.textContent = "";
     paint();
     onChange?.({ ...value });
@@ -752,8 +776,9 @@ function mountTouchDial(
   paint();
 
   return {
-    getValue: () => ({ ...value }),
+    getValue: () => (hasValue ? { ...value } : null),
     setValue: (v: DialValue) => {
+      hasValue = true;
       Object.assign(value, {
         ...v,
         year: Math.min(Math.max(v.year, MIN_YEAR), maxYear),

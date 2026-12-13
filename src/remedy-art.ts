@@ -10,7 +10,7 @@
 
 /** Public URL of one remedy's specimen portrait. Pure. */
 export function remedyImgSrc(id: string): string {
-  return `/assets/remedies/${id}.png`;
+  return `/booth/assets/remedies/${id}.png`;
 }
 
 /**

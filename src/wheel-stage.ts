@@ -24,7 +24,24 @@ export function mountWheelStage(
       <p class="lede">Enter your date and time of birth. This booth is
       for adults only — your birthday stays on this device.</p>
     </header>
+    <section class="panel booth-features" aria-labelledby="h-features">
+      <h2 id="h-features">What the Booth offers</h2>
+      <ul>
+        <li><strong>Tarot</strong> - a daily three-card draw and reading.</li>
+        <li><strong>Today</strong> - your daily horoscope.</li>
+        <li><strong>Chart</strong> - your full birth chart.</li>
+        <li><strong>Runes</strong> - one rune draw a day from the pouch.</li>
+        <li><strong>Ouija</strong> - ask a question: the board, the crystal ball, or the Brassmaster answers.</li>
+        <li><strong>Palm</strong> - a palm reading.</li>
+        <li><strong>Cabinet</strong> - crystals and remedies matched to your readings.</li>
+        <li><strong>Diary and Calendar</strong> - a private diary and a timing calendar.</li>
+      </ul>
+      <p>Readings are written by the Booth's own model, reached through
+      this site. Your birth data stays on this device, and there is no
+      account to make.</p>
+    </section>
     <div id="wheel-dial"></div>
+    <p class="form-error" id="wheel-error" role="alert"></p>
     <div class="wheel-prefs">
       <div id="wheel-voice"></div>
       <label class="toggle">
@@ -37,14 +54,15 @@ export function mountWheelStage(
       <button type="button" class="gold big" id="wheel-confirm">Confirm my birthday</button>
     </div>
     <div class="row center">
-      <a class="ghost-link" href="#/setup">Set up local AI first</a>
+      <a class="ghost-link" href="#/setup">How readings work</a>
     </div>
   </div>
   `;
 
+  // No preset: the dial starts empty and the visitor sets every field.
   const dial = mountStargateDial(
     root.querySelector("#wheel-dial")!,
-    { year: 1990, month: 6, day: 15, hour: 12, minute: 0 },
+    null,
     undefined,
     { orbit: true },
   );
@@ -56,8 +74,8 @@ export function mountWheelStage(
   const wheelLocalNote = root.querySelector("#wheel-local-note")!;
   function updateWheelLocalNote(): void {
     wheelLocalNote.textContent = wheelLocal.checked
-      ? "On: stays on this device. Requires local AI setup."
-      : "Off: uses online when needed.";
+      ? "On: readings are only made when they can stay on this device."
+      : "Off: readings are written by the Booth's model through this site.";
   }
   wheelLocal.addEventListener("change", () => {
     updateWheelLocalNote();
@@ -72,6 +90,11 @@ export function mountWheelStage(
 
   root.querySelector("#wheel-confirm")!.addEventListener("click", () => {
     const v = dial.getValue();
+    if (!v) {
+      root.querySelector("#wheel-error")!.textContent =
+        "Set your birth date and time first - turn the rings (or tap the middle to type it) so every field is filled in.";
+      return;
+    }
     const pad = (n: number): string => String(n).padStart(2, "0");
     const dateISO = `${v.year}-${pad(v.month)}-${pad(v.day)}`;
     const timeHHMM = `${pad(v.hour)}:${pad(v.minute)}`;

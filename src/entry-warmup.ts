@@ -34,7 +34,7 @@ import {
 } from "./deck";
 import { getDeck } from "./decks";
 import { drawNote, getDayDraw } from "./data/runes";
-import { isFirebaseConfigured } from "./firebase";
+import { isModelBackendConfigured } from "./model-backend";
 import { askNano, askNanoStrict } from "./nano-chat";
 import {
   getDeviceId,
@@ -59,7 +59,6 @@ import {
   type TarotSpreadState,
 } from "./tarot-state";
 import { buildHoroscopeInput, computeTransits } from "./transits";
-import { prewarmTts } from "./tts";
 import { voiceFor } from "./voice";
 
 /** Local-calendar date of a saved reading — same rule Today uses. */
@@ -90,7 +89,7 @@ async function warmSummary(): Promise<void> {
     // Nothing to summarize yet: the review says so on open, with no
     // loading screen either way.
     if (answers.length === 0) return;
-    if (!isFirebaseConfigured()) return;
+    if (!isModelBackendConfigured()) return;
     const diary = (await getDiaryEntries(30))
       .filter((d) => d.text.trim() !== "")
       .slice(0, 5);
@@ -158,10 +157,9 @@ async function generateTarotReading(cards: Card[]): Promise<void> {
     const date = todayISO();
     const stored = getTarotState(date);
     if (stored && isSameDeal(stored, cards) && stored.reading) {
-      void prewarmTts(stored.reading.text);
       return;
     }
-    if (!isFirebaseConfigured()) return;
+    if (!isModelBackendConfigured()) return;
     const prefs = await getPrefs();
     // Cloud off: the Tarot page shows the Settings link, as before.
     if (prefs.localOnly) return;
@@ -198,7 +196,6 @@ async function generateTarotReading(cards: Card[]): Promise<void> {
     // The voice for the plate, synthesized now and replayed when the
     // reading shows — the cleaned text the plate shows. Failures just
     // mean the plate synthesizes live, as it does today.
-    void prewarmTts(text);
   } catch (err) {
     // Generation failed: the Tarot page retries on mount, exactly
     // as before.
@@ -261,7 +258,6 @@ async function warmTarot(): Promise<void> {
       ) {
         saveTarotState({ ...stored, revealed: [0, 1, 2] });
       }
-      void prewarmTts(stored.reading.text);
       return;
     } else if (stored.revealed.length !== 3) {
       // Picked but not fully revealed (Enter Booth mid-ritual): the
@@ -292,7 +288,7 @@ async function warmTarot(): Promise<void> {
  */
 async function warmToday(): Promise<void> {
   try {
-    if (!isFirebaseConfigured()) return;
+    if (!isModelBackendConfigured()) return;
     const [summary, birth, prefs] = await Promise.all([
       getSummary(),
       getBirthData(),
@@ -335,7 +331,6 @@ async function warmToday(): Promise<void> {
     // Today opens — the cleaned text the plate shows, so the
     // sentence glow tracks exactly what he says. Failures just mean
     // Today synthesizes live, as it does today.
-    void prewarmTts(cleanGeneratedText(reading.text));
   } catch (err) {
     // Generation failed: the Today page generates on open, exactly
     // as before.

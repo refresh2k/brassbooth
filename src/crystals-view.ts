@@ -19,7 +19,7 @@ import {
   remedyById,
   type Remedy,
 } from "./data/crystals-herbs";
-import { isFirebaseConfigured } from "./firebase";
+import { isModelBackendConfigured } from "./model-backend";
 import { askNanoStrict } from "./nano-chat";
 import { listRecentReadings } from "./readings";
 import { remedyImg } from "./remedy-art";
@@ -281,7 +281,7 @@ export function mountCrystalsView(root: HTMLElement): void {
     const [summary, diary, readings] = await Promise.all([
       getSummary().catch(() => null),
       getDiaryEntries(5).catch(() => []),
-      isFirebaseConfigured()
+      isModelBackendConfigured()
         ? listRecentReadings(5).catch(() => [])
         : Promise.resolve([]),
     ]);
@@ -323,7 +323,7 @@ export function mountCrystalsView(root: HTMLElement): void {
       }
       let situation = "";
       let onDevice = false;
-      if (isFirebaseConfigured()) {
+      if (isModelBackendConfigured()) {
         try {
           const reply = await askNanoStrict(
             buildCabinetSituationInput(history),

@@ -9,7 +9,6 @@ function src(name: string): string {
 
 const VIEW = src("setup-view.ts");
 const MAIN = src("main.ts");
-const STYLE = src("style.css");
 const WHEEL = src("wheel-stage.ts");
 const SETTINGS = src("settings-view.ts");
 
@@ -68,58 +67,29 @@ function mountPage(): {
   };
 }
 
-async function waitFor(cond: () => boolean, what: string): Promise<void> {
-  const t0 = Date.now();
-  while (!cond()) {
-    if (Date.now() - t0 > 5000) throw new Error(`timed out waiting for ${what}`);
-    await new Promise((r) => setTimeout(r, 10));
-  }
-}
 
 describe("setup instructions page", () => {
-  it("renders the shared setup steps with literal chrome URLs", () => {
-    expect(VIEW).toContain("Set up local AI");
-    expect(VIEW).toContain("chrome://flags/#prompt-api-for-gemini-nano-multimodal-input");
-    expect(VIEW).toContain("chrome://flags/#prompt-api-for-gemini-nano");
-    expect(VIEW).toContain("chrome://flags/#optimization-guide-on-device-model");
-    expect(VIEW).toContain("Enabled BypassPerfRequirement");
-    expect(VIEW).toContain("chrome://components");
-    expect(VIEW).toContain("await LanguageModel.availability()");
-    expect(VIEW).toContain("139 or newer");
-    expect(VIEW).toContain("Battery Saver");
-    // The chrome:// URLs are steps shown as text, never links —
-    // browsers block pages from linking to them.
-    expect(VIEW).not.toContain('href="chrome:');
+  it("explains the port plainly: the Booth's own model, through this site", () => {
+    expect(VIEW).toContain("How readings work");
+    expect(VIEW).toContain("Booth's own model");
+    expect(VIEW).toContain("reached through this site");
+    expect(VIEW).toContain("no\n    account to make");
+    // No on-device model setup, no downloads, no browser flags.
+    expect(VIEW).not.toContain("Gemini Nano");
+    expect(VIEW).not.toContain("chrome://flags");
+    expect(VIEW).not.toContain("LanguageModel.availability");
+    expect(VIEW).not.toContain("Set up local AI");
   });
 
-  it("renders the Booth block: on-device readings, approved summary, strict mode", () => {
+  it("renders the Booth block: birth data stays, only an approved summary is sent", () => {
     const flat = VIEW.replace(/\s+/g, " ");
-    expect(flat).toContain("What local AI does in the Booth");
-    expect(flat).toContain("Your readings are done on your device with Gemini Nano");
-    expect(flat).toContain("only a short summary you approve ever goes to the cloud");
-    expect(flat).toContain("readings use the cloud instead (from your approved summary)");
-    expect(flat).toContain("strict on-device mode in Settings");
-    expect(flat).toContain("readings won't run at all until Nano is ready");
+    expect(flat).toContain("What stays on your device");
+    expect(flat).toContain("stored on this device only");
+    expect(flat).toContain("What is sent");
+    expect(flat).toContain("Only the short summary you review and approve");
   });
 
   it("maps probe reports to plain language", () => {
-    expect(
-      setupStatusCopy({ status: "available", detail: "d", api: "language-model" }),
-    ).toMatchObject({ badge: "On this device", badgeClass: "badge badge--on-device" });
-    expect(
-      setupStatusCopy({ status: "downloadable", detail: "d", api: "language-model" }).badge,
-    ).toBe("Downloading…");
-    expect(
-      setupStatusCopy({ status: "unavailable", detail: "d", api: "none" }).note,
-    ).toContain("doesn't carry the on-device model");
-    const cantRun = setupStatusCopy({
-      status: "unavailable",
-      detail: "d",
-      api: "language-model",
-    });
-    expect(cantRun.badge).toBe("Using the cloud");
-    expect(cantRun.note).toContain("can't run the on-device model");
-    // No model names or machine detail in the visitor-facing copy.
     for (const report of [
       { status: "available", detail: "d", api: "language-model" },
       { status: "downloadable", detail: "d", api: "language-model" },
@@ -127,27 +97,20 @@ describe("setup instructions page", () => {
       { status: "unavailable", detail: "d", api: "language-model" },
     ] as const) {
       const copy = setupStatusCopy(report);
+      expect(copy.badge).toBe("Through this site");
+      expect(copy.note).toContain("Booth's own model");
+      expect(copy.note).toContain("stays on this device");
       expect(copy.badge).not.toContain("Nano");
       expect(copy.note).not.toContain("LanguageModel");
+      expect(copy.note).not.toContain("downloading");
     }
   });
 
-  it("shows the visitor their own probe status, and Check again re-reads it", async () => {
+  it("shows the visitor the plain status with no probe or recheck", () => {
     const page = mountPage();
-    expect(page.html()).toContain("Your setup right now");
-    // Mount arms the probe: the checking plate shows first.
-    expect(page.badge.textContent).toBe("Checking…");
-    // Node has no Prompt API surface, so the probe lands on api "none".
-    await waitFor(() => page.note.textContent.includes("doesn't carry"), "probe status");
-    expect(page.badge.textContent).toBe("Using the cloud");
-
-    G.LanguageModel = { availability: async () => "available" };
-    page.clickRecheck();
-    await waitFor(
-      () => page.note.textContent.includes("right here on your device"),
-      "recheck status",
-    );
-    expect(page.badge.textContent).toBe("On this device");
+    expect(page.html()).toContain("The short version");
+    expect(page.html()).toContain("Through this site");
+    expect(page.html()).toContain("nothing to download");
   });
 
   it("keeps the #/setup route and mount, but is no tab in the top nav", () => {
@@ -171,14 +134,14 @@ describe("setup instructions page", () => {
   it("is reached from the start screen and from Settings instead", () => {
     // Start screen: a setup button next to the confirm, before starting.
     expect(WHEEL).toContain('href="#/setup"');
-    expect(WHEEL).toContain("Set up local AI");
+    expect(WHEEL).toContain("How readings work");
     // The wheel stage routes that hash to the setup view with a way back.
     expect(MAIN).toContain("onBack: () => goTo");
-    // Settings: the Private readings panel links the setup page.
+    // Settings: the How readings work panel links the setup page.
     const device =
       SETTINGS.match(/aria-labelledby="h-device"[\s\S]*?<\/section>/)?.[0] ?? "";
     expect(device).toContain('href="#/setup"');
-    expect(device).toContain("Set up local AI");
+    expect(device).toContain("How readings work");
   });
 
   it("offers a back button only when the caller passes onBack", () => {
@@ -186,19 +149,12 @@ describe("setup instructions page", () => {
     expect(VIEW).toContain("Back to start");
   });
 
-  it("styles the steps with the booth's own plates, pills, and badges", () => {
+  it("styles the page with the booth's own plates and badges", () => {
     // Masthead + panels + footer, like every other view.
     expect(VIEW).toContain('class="masthead slim"');
     expect(VIEW).toContain('class="panel"');
     expect(VIEW).toContain("<footer>The Brass Booth</footer>");
-    // Status reuses the Settings badge vocabulary.
-    expect(VIEW).toContain("badge--on-device");
-    expect(VIEW).toContain("badge--checking");
     expect(VIEW).toContain("badge--in-cloud-fallback");
-    // Steps use the booth's code pills; the stylesheet keeps long
-    // chrome:// URLs inside narrow plates.
-    expect(VIEW).toContain('code class="inline"');
-    expect(STYLE).toContain(".setup-steps");
-    expect(STYLE).toContain(".setup-steps code.inline");
   });
+
 });

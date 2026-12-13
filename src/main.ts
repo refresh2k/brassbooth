@@ -65,7 +65,7 @@ function currentRoute(): Route {
   if (hash.startsWith("#/calendar")) return "calendar";
   if (hash.startsWith("#/diary")) return "diary";
   if (hash.startsWith("#/oracle")) return "ouija";
-  // #/ouija is a retired alias: the tab is named Oracle everywhere.
+  // #/oracle is the live route for the Ouija tab (internal name kept).
   if (hash.startsWith("#/ouija")) return "ouija";
   if (hash.startsWith("#/palm")) return "palm";
   // #/status is a retired alias: Status merged into Settings.
@@ -107,7 +107,7 @@ function renderAppNav(): string {
     <div class="nav-links">
       <a href="#/tarot" data-route="tarot">Tarot</a>
       <a href="#/runes" data-route="runes">Runes</a>
-      <a href="#/oracle" data-route="ouija">Oracle</a>
+      <a href="#/oracle" data-route="ouija">Ouija</a>
       <a href="#/palm" data-route="palm">Palm</a>
       <a href="#/chart" data-route="chart">Chart</a>
       <a href="#/diary" data-route="diary">Diary</a>
@@ -131,7 +131,7 @@ function renderAppNav(): string {
   <nav class="mobile-dock" aria-label="Quick navigation">
     <a href="#/tarot" data-route="tarot">${NAV_ICONS.tarot}<span>Tarot</span></a>
     <a href="#/runes" data-route="runes">${NAV_ICONS.runes}<span>Runes</span></a>
-    <a href="#/oracle" data-route="ouija">${NAV_ICONS.ouija}<span>Oracle</span></a>
+    <a href="#/oracle" data-route="ouija">${NAV_ICONS.ouija}<span>Ouija</span></a>
     <a href="#/palm" data-route="palm">${NAV_ICONS.palm}<span>Palm</span></a>
     <button type="button" id="dock-more" aria-label="More destinations" aria-expanded="false" aria-controls="mobile-more-sheet">${NAV_ICONS.more}<span>More</span></button>
   </nav>

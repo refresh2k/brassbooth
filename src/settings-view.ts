@@ -6,35 +6,22 @@
 import { checkNanoAvailability } from "./nano";
 import { mountVoiceToggle } from "./voice-toggle";
 import {
-  backSrc,
-  CARD_BACK_PROMPT_MAX,
-  tryGeneratePreview,
-} from "./card-back";
-import {
   clearAllLocalData,
   clearSummary,
   clearTurns,
-  deleteCustomBackImage,
-  getActiveBack,
   getBirthData,
   getBirthMoment,
-  getCustomBackImage,
   getDiaryEntries,
   getPrefs,
   getSummary,
   getTurns,
-  saveCustomBackImage,
   savePrefs,
-  setActiveBack,
-  type ActiveBack,
 } from "./store";
 import { clearDeviceId } from "./readings";
-import { clearTtsCache } from "./tts-cache";
 import { clearDayDraw } from "./data/runes";
 import { clearTarotState } from "./tarot-state";
 import { DECKS, getDeck, setDeck, type DeckId } from "./decks";
 import { preloadDeck } from "./preload";
-import { fitFrameToImage } from "./card-fit";
 import { applyTheme, getTheme, setTheme, THEMES, type ThemeId } from "./theme";
 
 export function mountSettingsView(
@@ -45,7 +32,7 @@ export function mountSettingsView(
   <header class="masthead slim">
     <p class="eyebrow">Your booth · your rules</p>
     <h1>Settings</h1>
-    <p class="lede">Device status, cloud mode, the Brassmaster's voice,
+    <p class="lede">How readings work, the Brassmaster's voice,
     and everything stored on this device.</p>
     <div class="badges">
       <span id="badge-nano" class="badge badge--checking">Checking…</span>
@@ -53,21 +40,23 @@ export function mountSettingsView(
   </header>
 
   <section class="panel" aria-labelledby="h-device">
-    <h2 id="h-device">Private readings</h2>
-    <p id="nano-note">Checking whether this device can create readings privately…</p>
+    <h2 id="h-device">How readings work</h2>
+    <p id="nano-note">Readings are written by the Booth's own model,
+    reached through this site. There is nothing to download and no
+    account to make. Your birth data stays on this device.</p>
     <div class="row">
-      <a class="ghost-link" href="#/setup">Set up local AI</a>
+      <a class="ghost-link" href="#/setup">How readings work</a>
     </div>
   </section>
 
   <section class="panel" aria-labelledby="h-cloud">
-    <h2 id="h-cloud">Cloud mode</h2>
-    <p>On: readings are created in the cloud. Off: everything stays
-    on this device. Some features need a device that can run readings
-    privately — otherwise they'll ask you to turn cloud mode on.</p>
+    <h2 id="h-cloud">Where readings are written</h2>
+    <p>On: readings are written by the Booth's own model, reached
+    through this site. Off: readings are only made when they can stay
+    on this device, and some readings will not run in that mode.</p>
     <label class="toggle">
       <input type="checkbox" id="cloud-mode" />
-      <span>Cloud mode</span>
+      <span>Use the Booth's model through this site</span>
     </label>
     <p class="toggle-note" id="cloud-note"></p>
   </section>
@@ -78,6 +67,9 @@ export function mountSettingsView(
     sharp — your choice. Applies to your next reading and stays on
     until you change it.</p>
     <div id="voice-mount"></div>
+    <p>Roast: the Brassmaster teases you while he reads — funny, a
+    little mean, but the reading still lands. Normal is the kind
+    version.</p>
   </section>
 
   <section class="panel" aria-labelledby="h-style">
@@ -102,36 +94,8 @@ export function mountSettingsView(
       </label>
     </div>
     <p class="picker-blurb" id="settings-deck-blurb"></p>
-  </section>
-
-  <section class="panel" aria-labelledby="h-cardback">
-    <h2 id="h-cardback">Card back</h2>
-    <p>Describe the card back you want and the Booth will make it
-    for you. A saved custom back replaces the deck backs everywhere.</p>
-    <div class="card-back-current">
-      <img id="card-back-current" alt="Current card back" />
-      <p class="card-back-state" id="card-back-state">Loading…</p>
-    </div>
-    <label class="card-back-label" for="card-back-prompt">Describe your card back…</label>
-    <input id="card-back-prompt" type="text" autocomplete="off"
-      placeholder="Describe your card back…" maxlength="${CARD_BACK_PROMPT_MAX}" />
-    <div class="row">
-      <button type="button" class="gold" id="btn-card-back-generate">Generate</button>
-    </div>
-    <div id="card-back-preview-wrap" class="hidden">
-      <img id="card-back-preview" alt="Generated card back preview" />
-      <div class="row">
-        <button type="button" class="gold" id="btn-card-back-use">Use this back</button>
-        <button type="button" class="ghost" id="btn-card-back-regen">Regenerate</button>
-        <button type="button" class="ghost" id="btn-card-back-discard">Discard</button>
-      </div>
-    </div>
-    <div class="row hidden" id="card-back-saved-row">
-      <button type="button" class="ghost hidden" id="btn-card-back-custom">Use custom back</button>
-      <button type="button" class="ghost hidden" id="btn-card-back-deck">Use deck back instead</button>
-      <button type="button" class="ghost hidden" id="btn-card-back-delete">Delete custom back</button>
-    </div>
-    <p class="form-error" id="card-back-error" role="alert"></p>
+    <p>The deck choice is only the artwork — every deck has the same
+    78 cards, and the readings come out the same.</p>
   </section>
 
   <section class="panel" aria-labelledby="h-export">
@@ -151,7 +115,8 @@ export function mountSettingsView(
 
   <aside class="privacy-note">
     <strong>Privacy rule.</strong> Birth data, interview answers, and diary
-    entries never leave the device. Only a user-approved summary goes to the cloud.
+    entries never leave the device. Only a summary you approve is sent
+    to the Booth's model.
   </aside>
 
   <section class="panel" aria-labelledby="h-reset-interview">
@@ -184,22 +149,11 @@ export function mountSettingsView(
 
   function renderNanoReport(report: Awaited<ReturnType<typeof checkNanoAvailability>>): void {
     // Machine detail stays in the log — the panel shows one plain sentence.
-    console.debug("[brass-booth] private-readings check:", report.detail);
-    if (report.status === "available") {
-      nanoBadge.className = "badge badge--on-device";
-      nanoBadge.textContent = "On this device";
-      nanoNote.textContent = "Your device can create readings privately.";
-    } else if (report.status === "downloadable") {
-      nanoBadge.className = "badge badge--checking";
-      nanoBadge.textContent = "Downloading…";
-      nanoNote.textContent =
-        "Your device is downloading what it needs to create readings privately — readings use the cloud until it's ready.";
-    } else {
-      nanoBadge.className = "badge badge--in-cloud-fallback";
-      nanoBadge.textContent = "Using the cloud";
-      nanoNote.textContent =
-        "This device can't create readings privately, so readings are created in the cloud instead.";
-    }
+    console.debug("[brass-booth] readings check:", report.detail);
+    nanoBadge.className = "badge badge--in-cloud-fallback";
+    nanoBadge.textContent = "Through this site";
+    nanoNote.textContent =
+      "Readings are written by the Booth's own model, reached through this site. There is nothing to download and no account to make. Your birth data stays on this device.";
   }
 
   void checkNanoAvailability().then(renderNanoReport);
@@ -267,8 +221,6 @@ export function mountSettingsView(
     deckBlurb.textContent =
       DECKS.find((d) => d.id === deck)?.blurb ?? "";
     preloadDeck(deck);
-    refreshBackThumb();
-    renderBackSection();
     refreshExportedDeck?.();
   });
 
@@ -277,8 +229,8 @@ export function mountSettingsView(
   const cloudNote = root.querySelector("#cloud-note")!;
   function updateCloudNote(): void {
     cloudNote.textContent = cloudToggle.checked
-      ? "On: readings generate in the cloud."
-      : "Off: everything stays on this device. Turn cloud mode on to get cloud readings.";
+      ? "On: readings are written by the Booth's model through this site."
+      : "Off: readings are only made when they can stay on this device.";
   }
   cloudToggle.addEventListener("change", () => {
     updateCloudNote();
@@ -407,201 +359,6 @@ export function mountSettingsView(
     }
   });
 
-  // Custom card back: describe → generate → preview (use /
-  // regenerate / discard); a saved custom back toggles against the
-  // deck back and can be deleted. Generation never touches stored
-  // state — only "Use this back" writes — so a failure changes
-  // nothing and the section just shows the plain error.
-  const backCurrent = root.querySelector<HTMLImageElement>("#card-back-current")!;
-  const backState = root.querySelector("#card-back-state")!;
-  const backPrompt = root.querySelector<HTMLInputElement>("#card-back-prompt")!;
-  const btnGenerate = root.querySelector<HTMLButtonElement>("#btn-card-back-generate")!;
-  const previewWrap = root.querySelector("#card-back-preview-wrap")!;
-  const backPreview = root.querySelector<HTMLImageElement>("#card-back-preview")!;
-  const btnUse = root.querySelector<HTMLButtonElement>("#btn-card-back-use")!;
-  const btnRegen = root.querySelector<HTMLButtonElement>("#btn-card-back-regen")!;
-  const btnDiscard = root.querySelector<HTMLButtonElement>("#btn-card-back-discard")!;
-  const savedRow = root.querySelector("#card-back-saved-row")!;
-  const btnCustom = root.querySelector<HTMLButtonElement>("#btn-card-back-custom")!;
-  const btnDeck = root.querySelector<HTMLButtonElement>("#btn-card-back-deck")!;
-  const btnDelete = root.querySelector<HTMLButtonElement>("#btn-card-back-delete")!;
-  const backError = root.querySelector("#card-back-error")!;
-
-  let backActive: ActiveBack = "deck";
-  let backSaved: string | null = null;
-  let backPreviewUrl: string | null = null;
-  let backBusy = false;
-
-  function deckName(): string {
-    return DECKS.find((d) => d.id === getDeck())?.name ?? "deck";
-  }
-
-  function renderBackSection(): void {
-    backState.textContent =
-      backActive === "custom" && backSaved
-        ? "Custom back — showing everywhere."
-        : `Deck back — ${deckName()}.`;
-    previewWrap.classList.toggle("hidden", backPreviewUrl === null);
-    if (backPreviewUrl) {
-      backPreview.src = backPreviewUrl;
-      // No-crop thumb: sync to the generated image's exact aspect.
-      fitFrameToImage(backPreview, backPreview);
-    }
-    const hasSaved = backSaved !== null;
-    savedRow.classList.toggle("hidden", !hasSaved);
-    btnCustom.classList.toggle("hidden", !(hasSaved && backActive !== "custom"));
-    btnDeck.classList.toggle("hidden", !(hasSaved && backActive === "custom"));
-    btnDelete.classList.toggle("hidden", !hasSaved);
-    const canGenerate = !backBusy && backPrompt.value.trim().length > 0;
-    btnGenerate.disabled = !canGenerate;
-    btnGenerate.textContent = backBusy ? "Generating…" : "Generate";
-    btnRegen.disabled = backBusy;
-    btnUse.disabled = backBusy;
-    btnDiscard.disabled = backBusy;
-  }
-
-  function refreshBackThumb(): void {
-    const deck = getDeck();
-    void backSrc(deck).then((src) => {
-      if (!root.isConnected) return;
-      backCurrent.src = src;
-      // No-crop thumb: sync to the shown back's exact aspect.
-      fitFrameToImage(backCurrent, backCurrent);
-    });
-  }
-
-  // One generation per tap: the busy flag is set synchronously in the
-  // handler, so a double-tap cannot fire a second request.
-  async function runGeneration(): Promise<void> {
-    if (backBusy) return;
-    const description = backPrompt.value.trim();
-    if (!description) {
-      backError.textContent = "Describe your card back first.";
-      return;
-    }
-    backBusy = true;
-    backError.textContent = "";
-    renderBackSection();
-    const result = await tryGeneratePreview(description);
-    if (!root.isConnected) return;
-    backBusy = false;
-    if (result.ok) {
-      backPreviewUrl = result.url;
-    } else {
-      backError.textContent = result.error;
-    }
-    renderBackSection();
-  }
-
-  backPrompt.addEventListener("input", () => {
-    backError.textContent = "";
-    renderBackSection();
-  });
-  btnGenerate.addEventListener("click", () => void runGeneration());
-  btnRegen.addEventListener("click", () => void runGeneration());
-  btnDiscard.addEventListener("click", () => {
-    backPreviewUrl = null;
-    backError.textContent = "";
-    renderBackSection();
-  });
-  btnUse.addEventListener("click", () => {
-    if (!backPreviewUrl || backBusy) return;
-    const url = backPreviewUrl;
-    backBusy = true;
-    renderBackSection();
-    void saveCustomBackImage(url)
-      .then(() => setActiveBack("custom"))
-      .then(() => {
-        if (!root.isConnected) return;
-        backBusy = false;
-        backSaved = url;
-        backActive = "custom";
-        backPreviewUrl = null;
-        backPrompt.value = "";
-        refreshBackThumb();
-        renderBackSection();
-      })
-      .catch((err: unknown) => {
-        if (!root.isConnected) return;
-        backBusy = false;
-        console.warn("[brass-booth] couldn't save card back:", err);
-        backError.textContent = "Couldn't save that card back — try again.";
-        renderBackSection();
-      });
-  });
-  btnDeck.addEventListener("click", () => {
-    if (backBusy) return;
-    backBusy = true;
-    renderBackSection();
-    void setActiveBack("deck")
-      .then(() => {
-        if (!root.isConnected) return;
-        backBusy = false;
-        backActive = "deck";
-        refreshBackThumb();
-        renderBackSection();
-      })
-      .catch((err: unknown) => {
-        if (!root.isConnected) return;
-        backBusy = false;
-        console.warn("[brass-booth] couldn't switch card backs:", err);
-        backError.textContent = "Couldn't switch backs — try again.";
-        renderBackSection();
-      });
-  });
-  btnCustom.addEventListener("click", () => {
-    if (backBusy || !backSaved) return;
-    backBusy = true;
-    renderBackSection();
-    void setActiveBack("custom")
-      .then(() => {
-        if (!root.isConnected) return;
-        backBusy = false;
-        backActive = "custom";
-        refreshBackThumb();
-        renderBackSection();
-      })
-      .catch((err: unknown) => {
-        if (!root.isConnected) return;
-        backBusy = false;
-        console.warn("[brass-booth] couldn't switch card backs:", err);
-        backError.textContent = "Couldn't switch backs — try again.";
-        renderBackSection();
-      });
-  });
-  btnDelete.addEventListener("click", () => {
-    if (backBusy) return;
-    backBusy = true;
-    renderBackSection();
-    void deleteCustomBackImage()
-      .then(() => {
-        if (!root.isConnected) return;
-        backBusy = false;
-        backSaved = null;
-        backActive = "deck";
-        refreshBackThumb();
-        renderBackSection();
-      })
-      .catch((err: unknown) => {
-        if (!root.isConnected) return;
-        backBusy = false;
-        console.warn("[brass-booth] couldn't delete card back:", err);
-        backError.textContent = "Couldn't delete that back — try again.";
-        renderBackSection();
-      });
-  });
-
-  void Promise.all([getActiveBack(), getCustomBackImage()]).then(
-    ([active, saved]) => {
-      if (!root.isConnected) return;
-      backActive = active;
-      backSaved = saved;
-      refreshBackThumb();
-      renderBackSection();
-    },
-  );
-  renderBackSection();
-
   const resetButton = root.querySelector<HTMLButtonElement>("#btn-reset")!;
   let resetArmed = false;
   resetButton.addEventListener("click", () => {
@@ -646,13 +403,12 @@ export async function resetInterviewData(): Promise<void> {
 /**
  * Clear every piece of saved booth data on this device: all IndexedDB
  * stores (birth moment & data, interview turns, summary, diary, prefs,
- * custom card back), saved TTS voice clips, the device
+ * custom card back), the device
  * reading-history id, daily tarot & rune draws, and all remaining
  * localStorage preferences.
  */
 export async function resetBoothData(): Promise<void> {
   await clearAllLocalData();
-  await clearTtsCache();
   clearDeviceId();
   clearDayDraw();
   clearTarotState();

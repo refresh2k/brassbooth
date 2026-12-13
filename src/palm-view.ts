@@ -10,17 +10,10 @@
  * Oracle tab's Brassmaster. The photo review no code can shorten
  * plays lightning and mist over the whole screen.
  */
-import { showStageAnimated, showStageStill } from "./brassmaster-stage";
+import { showStageStill } from "./brassmaster-stage";
 import { cleanGeneratedText } from "./clean-text";
 import { askNanoStrictParts, isDeviceUnavailable } from "./nano-chat";
-import {
-  mountSpeechHighlight,
-  renderSpokenSentences,
-  sentenceWeights,
-} from "./speech-highlight";
 import { getPrefs } from "./store";
-import { mountTtsControl } from "./tts-control";
-import { isSpeaking, speechProgress } from "./tts";
 import { voiceFor } from "./voice";
 import { showWaitingVeil } from "./waiting-veil";
 
@@ -70,8 +63,8 @@ export function mountPalmView(root: HTMLElement): void {
         <p class="form-error" id="palm-error" role="alert"></p>
       </div>
       <div class="palm-stage" id="palm-stage">
-        <img class="brassmaster-still" src="/assets/palm-brassmaster-card.jpg" alt="The Brassmaster" />
-        <img class="brassmaster-live hidden" src="/assets/palm.gif" alt="" aria-hidden="true" />
+        <img class="brassmaster-still" src="/booth/assets/palm-brassmaster-card.jpg" alt="The Brassmaster" />
+        <img class="brassmaster-live hidden" src="/booth/assets/palm.gif" alt="" aria-hidden="true" />
         <div class="brass-placeholder hidden">The Brassmaster</div>
       </div>
     </div>
@@ -80,7 +73,6 @@ export function mountPalmView(root: HTMLElement): void {
   <section class="panel hidden" id="palm-result" aria-label="Palm fortune">
     <h2>Fortune <span class="badge badge--on-device sm">ON_DEVICE</span></h2>
     <div class="reading brassmaster-speech" id="palm-text"></div>
-    <div id="palm-tts-slot"></div>
   </section>
   `;
 
@@ -100,22 +92,6 @@ export function mountPalmView(root: HTMLElement): void {
   const result = root.querySelector("#palm-result")!;
   const text = root.querySelector<HTMLElement>("#palm-text")!;
 
-  // Voice staging, same as the Oracle tab's Brassmaster: the card
-  // shows while idle, while the photo is reviewed, and after speech
-  // ends; the animated frame swaps in only while the voice plays.
-  let lastAnswer = "";
-  let highlightWeights: number[] = [];
-  const tts = mountTtsControl(root.querySelector("#palm-tts-slot")!, {
-    getText: () => lastAnswer,
-  });
-  // Sentence glow: while the Brassmaster speaks the fortune, the
-  // sentence he is saying lights up in the reading.
-  mountSpeechHighlight(
-    text,
-    () => [...text.querySelectorAll(".s")],
-    () => highlightWeights,
-    speechProgress,
-  );
   const stage = root.querySelector("#palm-stage");
   const stillImg = root.querySelector<HTMLImageElement>(".brassmaster-still");
   const liveImg = root.querySelector<HTMLImageElement>(".brassmaster-live");
@@ -125,11 +101,6 @@ export function mountPalmView(root: HTMLElement): void {
   function showStill(): void {
     if (!stage) return;
     showStageStill(stillImg, liveImg);
-  }
-
-  function showAnimated(): void {
-    if (!stage) return;
-    showStageAnimated(stillImg, liveImg);
   }
 
   // Either image failing to load removes itself; when both are
@@ -151,27 +122,6 @@ export function mountPalmView(root: HTMLElement): void {
     maybePlaceholder();
   });
   showStill();
-  // The stage follows live speech, whatever started it — the reading
-  // auto-speak, an unmute replay, or the Listen tap. Speech swaps in
-  // the animated frame at once; the way back to the card needs two
-  // consecutive quiet reads so a slow start never flickers. The swap
-  // is speaking-state feedback, so it tracks speech even when the OS
-  // prefers reduced motion. The tick retires itself when the view
-  // unmounts, like the control.
-  let quietReads = 2;
-  const stageTimer = window.setInterval(() => {
-    if (!stage?.isConnected) {
-      window.clearInterval(stageTimer);
-      return;
-    }
-    if (isSpeaking()) {
-      quietReads = 0;
-      showAnimated();
-    } else {
-      quietReads += 1;
-      if (quietReads >= 2) showStill();
-    }
-  }, 250);
 
   let photo: { mimeType: string; data: string } | null = null;
   let busy = false;
@@ -200,11 +150,8 @@ export function mountPalmView(root: HTMLElement): void {
     const shot = photo;
     busy = true;
     btnRead.disabled = true;
-    // A new reading silences the Brassmaster mid-sentence and parks
-    // the stage back on the card.
-    tts.stop();
+    // A new reading parks the stage back on the card.
     showStill();
-    highlightWeights = [];
     errBox.textContent = "";
     text.textContent = "Reading the lines…";
     result.classList.remove("hidden");
@@ -231,22 +178,7 @@ export function mountPalmView(root: HTMLElement): void {
         // The fortune is here: the veil lifts before it shows.
         hideVeil();
         const answer = cleanGeneratedText(reply.text);
-        lastAnswer = answer;
-        const sentences = renderSpokenSentences(text, answer);
-        highlightWeights = sentenceWeights(sentences);
-        // The Brassmaster reads the fortune aloud through the shared
-        // voice path (mute pref respected inside). Fire-and-forget:
-        // speech never blocks or delays the shown text. Once
-        // playback actually starts the animated frame swaps in at
-        // once; the stage poller above then keeps it there until the
-        // voice ends.
-        tts
-          .speak(answer)
-          .then((speakResult) => {
-            if (speakResult === "spoken") {
-              showAnimated();
-            }
-          });
+        text.textContent = answer;
       })
       .catch((err: unknown) => {
         hideVeil();

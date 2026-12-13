@@ -172,7 +172,7 @@ body {
    * body rule (modern.css loads last), so the photo must live here —
    * the copy in style.css is only a fallback. Sizes list one entry per
    * mesh layer (3) + veil + photo; keep in step if the mesh changes. */
-  background-image: var(--m-bg-mesh), var(--m-backdrop-veil), url("/booth-backdrop.jpg");
+  background-image: var(--m-bg-mesh), var(--m-backdrop-veil), url("/booth/booth-backdrop.jpg");
   background-position: center top;
   background-size: auto, auto, auto, auto, cover;
   background-repeat: no-repeat;

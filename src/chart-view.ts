@@ -15,7 +15,7 @@ import {
   type PlanetId,
   type PlanetPosition,
 } from "./ephemeris";
-import { isFirebaseConfigured } from "./firebase";
+import { isModelBackendConfigured } from "./model-backend";
 import {
   listReadings,
   saveReading,
@@ -100,6 +100,20 @@ export function chartReadingKey(
 
 /** Leaf identifying the full chart reading within its scope. */
 export const CHART_FULL_LEAF = "full";
+
+/**
+ * Output budget for the full chart reading, in tokens. The model
+ * reasons before it writes, and the reasoning shares the same
+ * budget as the prose: at the shared 1024-token default the
+ * reasoning alone (~850–1,000 tokens) left only a few hundred
+ * tokens of prose and the reading stopped mid-sentence —
+ * finish_reason "length", reproduced Dec 5, 2026 through the
+ * live shim. A complete full reading measured 1,567 tokens total
+ * (reasoning + ~3,900 characters of prose, finish_reason "stop").
+ * 3072 covers that with headroom and, at the Jetson's ~26 tok/s,
+ * still lands well inside every timeout on the path.
+ */
+export const FULL_READING_MAX_TOKENS = 3072;
 
 /**
  * Newest saved reading written for THIS birth record, or null when
@@ -469,7 +483,7 @@ export function mountChartView(root: HTMLElement): void {
         `<a class="ghost-link" href="#/settings">Allow online readings</a>`;
     }
 
-    if (isFirebaseConfigured()) {
+    if (isModelBackendConfigured()) {
       const { type, leaf } = interpLeaf();
       const birth = birthForKeys;
       async function decideInterp(found: Reading | null): Promise<void> {
@@ -596,6 +610,7 @@ export function mountChartView(root: HTMLElement): void {
       const reading = await cloudGeneratePro(input, {
         birth,
         screen: profile ?? "",
+        maxTokens: FULL_READING_MAX_TOKENS,
       });
       const key = chartReadingKey(birthForKeys, CHART_FULL_LEAF);
       const saved: Reading = {
@@ -630,7 +645,7 @@ export function mountChartView(root: HTMLElement): void {
   }
 
   function loadFullReading(sel: NatalChart): void {
-    if (!isFirebaseConfigured()) return;
+    if (!isModelBackendConfigured()) return;
     const birth = birthForKeys;
     async function decideFull(items: Reading[]): Promise<void> {
       const prefs = await getPrefs();

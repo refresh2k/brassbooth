@@ -257,6 +257,52 @@ describe("Pro fallback and timeout", () => {
     ).rejects.toThrow("flash is down too");
   });
 
+  it("falls back when the Pro reply is cut off mid-thought", async () => {
+    __setCloudFetchForTests(async (modelId) => {
+      if (modelId === PRO_MODEL) {
+        return {
+          text: "Your ambition isn’t",
+          inferenceSource: "in_cloud",
+          model: modelId,
+          finishReason: "length",
+        };
+      }
+      return { ...flashReading(), finishReason: "stop" };
+    });
+    const reading = await cloudGeneratePro("test input", {
+      birth: null,
+      screen: "",
+    });
+    expect(reading.fellBack).toBe(true);
+    expect(reading.text).toBe("Flash wrote this reading.");
+  });
+
+  it("refuses a reading both attempts cut off", async () => {
+    __setCloudFetchForTests(async (modelId) => ({
+      text: "Cut off mid-thought",
+      inferenceSource: "in_cloud",
+      model: modelId,
+      finishReason: "length",
+    }));
+    await expect(
+      cloudGeneratePro("test input", { birth: null, screen: "" }),
+    ).rejects.toThrow(/cut off/);
+  });
+
+  it("passes the caller's token budget to the fetch", async () => {
+    const seen: (number | undefined)[] = [];
+    __setCloudFetchForTests(async (_modelId, _input, maxTokens) => {
+      seen.push(maxTokens);
+      return flashReading();
+    });
+    await cloudGeneratePro("test input", {
+      birth: null,
+      screen: "",
+      maxTokens: 3072,
+    });
+    expect(seen).toEqual([3072]);
+  });
+
   it("cleans model text at the generation boundary", async () => {
     __setCloudFetchForTests(async (modelId) => ({
       text: "*Spins a dented wheel* Hello there.",
@@ -270,8 +316,8 @@ describe("Pro fallback and timeout", () => {
     expect(reading.text).toBe("Hello there.");
   });
 
-  it("caps every generation attempt at 45 seconds", () => {
-    expect(GENERATE_TIMEOUT_MS).toBe(45000);
+  it("caps every generation attempt at 180 seconds", () => {
+    expect(GENERATE_TIMEOUT_MS).toBe(180000);
   });
 
   it("raises the timeout error on a stalled Flash attempt", async () => {

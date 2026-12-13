@@ -95,8 +95,8 @@ describe("targets exist in their views' templates", () => {
     // Tarot: draw button + spread live in the Draw section.
     const tarotDraw = TAROT.slice(TAROT.indexOf('aria-label="Draw"'));
     expect(tarotDraw.slice(0, tarotDraw.indexOf("</section>"))).toContain('id="btn-draw"');
-    // Oracle: the ask form lives in the Ask section (below the picker).
-    expect(OUIJA.indexOf('aria-label="Oracle"')).toBeLessThan(OUIJA.indexOf('aria-label="Ask"'));
+    // Ouija: the ask form lives in the Ask section (below the picker).
+    expect(OUIJA.indexOf('aria-label="Ouija"')).toBeLessThan(OUIJA.indexOf('aria-label="Ask"'));
     const ouijaAsk = OUIJA.slice(OUIJA.indexOf('aria-label="Ask"'));
     expect(ouijaAsk.slice(0, ouijaAsk.indexOf("</section>"))).toContain('id="ouija-form"');
     // Crystals: the Situation box lives in the Search section.

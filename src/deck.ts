@@ -65,7 +65,7 @@ function buildDeck(): Card[] {
     id: `major-${i}`,
     name,
     arcana: "major" as const,
-    file: `/assets/cards-720/${file}`,
+    file: `/booth/assets/cards-720/${file}`,
     reversed: false,
   }));
   for (const [prefix, suit] of SUITS) {
@@ -76,7 +76,7 @@ function buildDeck(): Card[] {
         id: `${suit.toLowerCase()}-${n}`,
         name: `${rank} of ${suit}`,
         arcana: "minor",
-        file: `/assets/cards-720/${file}`,
+        file: `/booth/assets/cards-720/${file}`,
         reversed: false,
       });
     }

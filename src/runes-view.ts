@@ -58,7 +58,7 @@ export function mountRunesView(root: HTMLElement): void {
 
   <section class="panel rune-panel" aria-label="Pouch">
     <button type="button" class="rune-pouch" id="pouch" aria-label="Shake the pouch and draw">
-      <img class="pouch-photo" src="/rune-pouch.png" alt="Brown leather rune pouch" />
+      <img class="pouch-photo" src="/booth/rune-pouch.png" alt="Brown leather rune pouch" />
       <span class="pouch-hint">Tap to shake &amp; draw</span>
     </button>
     <div id="rune-result" class="rune-result" aria-live="polite"></div>

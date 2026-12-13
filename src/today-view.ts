@@ -10,18 +10,11 @@ import {
   suggestionLine,
 } from "./data/crystals-herbs";
 import { drawNote, getDayDraw } from "./data/runes";
-import { isFirebaseConfigured } from "./firebase";
+import { isModelBackendConfigured } from "./model-backend";
 import { listReadings, saveReading, type Reading } from "./readings";
-import {
-  mountSpeechHighlight,
-  renderSpokenSentences,
-  sentenceWeights,
-} from "./speech-highlight";
 import { getBirthData, getPrefs, getSummary } from "./store";
 import { mountSummaryView } from "./summary-view";
 import { buildHoroscopeInput, computeTransits, transitNote } from "./transits";
-import { mountTtsControl } from "./tts-control";
-import { speechProgress } from "./tts";
 import { voiceFor } from "./voice";
 import { showWaitingVeil } from "./waiting-veil";
 
@@ -49,9 +42,9 @@ export function mountTodayView(root: HTMLElement): void {
     <h2 id="today-title">Horoscope</h2>
     <p><span id="today-badge"></span></p>
     <div class="reading" id="today-text"></div>
-    <div id="tts-slot"></div>
     <p class="day-draw" id="today-draw"></p>
     <p class="booth-pick" id="today-pick"></p>
+    <p class="hint" id="today-note"></p>
     <div class="row" id="btn-row">
       <button type="button" class="gold" id="btn-generate">Generate today's reading</button>
       <button type="button" class="ghost hidden" id="btn-regen">Regenerate</button>
@@ -72,19 +65,6 @@ export function mountTodayView(root: HTMLElement): void {
   const btnGenerate = root.querySelector<HTMLButtonElement>("#btn-generate")!;
   const btnRegen = root.querySelector<HTMLButtonElement>("#btn-regen")!;
   const errBox = root.querySelector("#today-error")!;
-  let lastReading = "";
-  const tts = mountTtsControl(root.querySelector("#tts-slot")!, {
-    getText: () => lastReading,
-  });
-  // Sentence glow: while the Brassmaster reads the horoscope, the
-  // sentence he is saying lights up on the plate.
-  let highlightWeights: number[] = [];
-  mountSpeechHighlight(
-    text,
-    () => [...text.querySelectorAll(".s")],
-    () => highlightWeights,
-    speechProgress,
-  );
 
   const transit = computeTransits(new Date());
   lede.textContent =
@@ -103,23 +83,20 @@ export function mountTodayView(root: HTMLElement): void {
     title.textContent = `Horoscope · ${readingDate(r)}`;
     badge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
     const clean = cleanGeneratedText(r.text);
-    highlightWeights = sentenceWeights(renderSpokenSentences(text, clean));
+    text.textContent = clean;
     // Rune-pouch tie-in: today's cast rides under the reading.
     const stored = getDayDraw(readingDate(r));
     drawLine.textContent = stored ? `Today's cast — ${drawNote(stored)}` : "";
     // Crystals & herbs tie-ins: every daily post carries a
     // suggestion; rough readings get the stronger callout.
     const remedy = recommendRemedy(r.text);
+    root.querySelector("#today-note")!.textContent =
+      "That is your reading, written for you from your chart just now. It is kept on this device only.";
     pickLine.textContent = isRoughReading(r.text)
       ? `Rough skies — the Booth recommends: ${suggestionLine(remedy)}`
       : `Booth suggestion: ${suggestionLine(remedy)}`;
     btnGenerate.classList.add("hidden");
     btnRegen.classList.remove("hidden");
-    // The Brassmaster reads the fortune aloud — the cleaned text
-    // on the plate, so the sentence glow tracks exactly what he says.
-    // Fire-and-forget: TTS failures never touch the text above.
-    lastReading = clean;
-    tts.speak(clean);
   }
 
   async function generate(): Promise<void> {
@@ -192,7 +169,7 @@ export function mountTodayView(root: HTMLElement): void {
   btnRegen.addEventListener("click", () => void generate());
 
   void (async () => {
-    if (!isFirebaseConfigured()) {
+    if (!isModelBackendConfigured()) {
       gate.innerHTML = `<section class="panel"><p>Readings aren't available right now — check Settings.</p></section>`;
       return;
     }

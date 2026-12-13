@@ -6,23 +6,15 @@
  * the Brassmaster (he answers directly, in full sentences). Only
  * the question travels — no birth data, no summary.
  */
-import { showStageAnimated, showStageStill } from "./brassmaster-stage";
+import { showStageStill } from "./brassmaster-stage";
 import { cleanGeneratedText } from "./clean-text";
 import { assertNoLeaks, friendlyCloudError } from "./cloud";
 
-import { isFirebaseConfigured } from "./firebase";
+import { isModelBackendConfigured } from "./model-backend";
 import { askNano, askNanoStrict } from "./nano-chat";
 import { ORACLES, getOracle, setOracle, type OracleId } from "./oracle";
 import { saveReading } from "./readings";
-import {
-  mountSpeechHighlight,
-  renderSpokenSentences,
-  sentenceWeights,
-  tokenizeSpokenSentences,
-} from "./speech-highlight";
 import { getBirthData, getPrefs } from "./store";
-import { mountTtsControl, type TtsControlHandle } from "./tts-control";
-import { isSpeaking, speechProgress } from "./tts";
 import { ouijaExamples, voiceFor } from "./voice";
 import { showWaitingVeil } from "./waiting-veil";
 
@@ -128,12 +120,12 @@ export function mountOuijaView(root: HTMLElement): void {
   root.innerHTML = `
   <header class="masthead slim">
     <p class="eyebrow">${eyebrow}</p>
-    <h1>Oracle</h1>
+    <h1>Ouija</h1>
     <p class="lede">${ledeTail}</p>
   </header>
 
-  <section class="panel" aria-label="Oracle">
-    <h2>Choose your oracle</h2>
+  <section class="panel" aria-label="Ouija">
+    <h2>Choose how to ask</h2>
     <div class="form-grid">
       <label class="span">Oracle
         <select id="oracle-select" aria-label="Choose your oracle"></select>
@@ -161,13 +153,13 @@ export function mountOuijaView(root: HTMLElement): void {
       ? `
   <section class="panel brassmaster-panel" aria-label="The Brassmaster">
     <div class="brassmaster-stage" id="brassmaster-stage">
-      <img class="brassmaster-still" src="/assets/brassmaster-still.png" alt="The Brassmaster" />
-      <img class="brassmaster-live hidden" src="/assets/brassmaster.gif" alt="" aria-hidden="true" />
+      <img class="brassmaster-still" src="/booth/assets/brassmaster-still.png" alt="The Brassmaster" />
+      <img class="brassmaster-live hidden" src="/booth/assets/brassmaster.gif" alt="" aria-hidden="true" />
       <div class="brass-placeholder hidden">The Brassmaster</div>
     </div>
     <p class="brassmaster-speech" id="spelled" aria-live="polite"></p>
-    <div id="tts-slot"></div>
     <p class="source-line"><span id="ouija-badge"></span></p>
+    <p class="hint" id="ouija-note"></p>
   </section>
   `
       : isCrystal
@@ -175,7 +167,7 @@ export function mountOuijaView(root: HTMLElement): void {
   <section class="panel" aria-label="Crystal ball">
     <div class="crystal-wrap" id="crystal-wrap">
       <div class="crystal-stage">
-        <img class="crystal-photo" src="/crystal-ball.png" alt="" aria-hidden="true" />
+        <img class="crystal-photo" src="/booth/crystal-ball.png" alt="" aria-hidden="true" />
         <div class="crystal-orb" id="orb">
           <div class="crystal-mist" aria-hidden="true"></div>
           <p class="crystal-answer" id="spelled" aria-live="polite"></p>
@@ -185,6 +177,7 @@ export function mountOuijaView(root: HTMLElement): void {
       </div>
     </div>
     <p class="source-line"><span id="ouija-badge"></span></p>
+    <p class="hint" id="ouija-note"></p>
   </section>
   `
       : `
@@ -200,12 +193,13 @@ export function mountOuijaView(root: HTMLElement): void {
     </div>
     <p class="spelled" id="spelled" aria-live="polite"></p>
     <p class="source-line"><span id="ouija-badge"></span></p>
+    <p class="hint" id="ouija-note"></p>
   </section>
   `
   }
   `;
 
-  // Oracle picker: a dropdown listing every oracle, same
+  // Ouija picker: a dropdown listing every way to ask, same
   // persisted pattern as the deck picker. The current oracle's
   // blurb shows under the select; changing it persists and
   // remounts, exactly as the card buttons did.
@@ -233,6 +227,7 @@ export function mountOuijaView(root: HTMLElement): void {
   const errBox = root.querySelector("#ouija-error")!;
   const spelled = root.querySelector<HTMLElement>("#spelled")!;
   const ouijaBadge = root.querySelector("#ouija-badge")!;
+  const ouijaNote = root.querySelector<HTMLElement>("#ouija-note");
 
   const board = root.querySelector("#board");
   const planchette = root.querySelector<HTMLElement>("#planchette");
@@ -267,9 +262,6 @@ export function mountOuijaView(root: HTMLElement): void {
   // the animated GIF swaps in only while the voice actually plays.
   // The Ouija and Crystal branches have no stage, no control, and no
   // auto-speech — they keep their exact current behavior.
-  let lastAnswer = "";
-  let highlightWeights: number[] = [];
-  let tts: TtsControlHandle | null = null;
   const stage = root.querySelector("#brassmaster-stage");
   const stillImg = root.querySelector<HTMLImageElement>(".brassmaster-still");
   const liveImg = root.querySelector<HTMLImageElement>(".brassmaster-live");
@@ -281,23 +273,7 @@ export function mountOuijaView(root: HTMLElement): void {
     showStageStill(stillImg, liveImg);
   }
 
-  function showAnimated(): void {
-    if (!stage) return;
-    showStageAnimated(stillImg, liveImg);
-  }
-
   if (isBrassmaster && stage) {
-    tts = mountTtsControl(root.querySelector("#tts-slot")!, {
-      getText: () => lastAnswer,
-    });
-    // Sentence glow: while the Brassmaster speaks his answer, the
-    // sentence he is saying lights up in the speech panel.
-    mountSpeechHighlight(
-      spelled,
-      () => [...spelled.querySelectorAll(".s")],
-      () => highlightWeights,
-      speechProgress,
-    );
     // Either image failing to load removes itself; when both are
     // gone the interview's placeholder treatment shows instead —
     // never a broken-image icon.
@@ -317,29 +293,6 @@ export function mountOuijaView(root: HTMLElement): void {
       maybePlaceholder();
     });
     showStill();
-    // The stage follows live speech, whatever started it — the
-    // answer auto-speak, an unmute replay, or the Listen tap. Speech
-    // swaps in the GIF at once; the way back to the still needs two
-    // consecutive quiet reads so a slow start never flickers. The
-    // swap is speaking-state feedback, so it tracks speech even when
-    // the OS prefers reduced motion — gating it left the still up
-    // while the voice played on such desktops. Only the decorative
-    // motion (reveal pacing, smooth scroll) honors that preference.
-    // The tick retires itself when the view unmounts, like the control.
-    let quietReads = 2;
-    const stageTimer = window.setInterval(() => {
-      if (!stage.isConnected) {
-        window.clearInterval(stageTimer);
-        return;
-      }
-      if (isSpeaking()) {
-        quietReads = 0;
-        showAnimated();
-      } else {
-        quietReads += 1;
-        if (quietReads >= 2) showStill();
-      }
-    }, 250);
   }
 
   function centerOf(el: HTMLElement): [number, number] {
@@ -440,18 +393,25 @@ export function mountOuijaView(root: HTMLElement): void {
   // pace — the same spotlight spans the voice glow moves along, so
   // the reveal and the highlight share one plate; reduced motion
   // lands the whole answer at once.
+  // The reveal walks the answer sentence by sentence; whitespace
+  // rides along as non-sentence tokens so pacing feels typed.
+  function splitForReveal(
+    answer: string,
+  ): { text: string; isSentence: boolean }[] {
+    const parts =
+      answer.match(/[^.!?…]+(?:[.!?…]+["'”’)]*)?\s*|\s+/g) ?? [answer];
+    return parts.map((text) => ({ text, isSentence: /\S/.test(text) }));
+  }
+
   async function revealSpeech(answer: string, token: number): Promise<void> {
     spelled.scrollIntoView({
       behavior: reducedMotion ? "auto" : "smooth",
       block: "center",
     });
     spelled.replaceChildren();
-    const tokens = tokenizeSpokenSentences(answer);
-    highlightWeights = sentenceWeights(
-      tokens.filter((t) => t.isSentence).map((t) => t.text),
-    );
+    const tokens = splitForReveal(answer);
     if (reducedMotion) {
-      if (token === runToken) renderSpokenSentences(spelled, answer);
+      if (token === runToken) spelled.textContent = answer;
       return;
     }
     await sleep(600);
@@ -482,7 +442,7 @@ export function mountOuijaView(root: HTMLElement): void {
           : "Ask the board something first.";
       return;
     }
-    if (!isFirebaseConfigured()) {
+    if (!isModelBackendConfigured()) {
       errBox.textContent = "Readings aren't available right now — check Settings.";
       return;
     }
@@ -491,12 +451,11 @@ export function mountOuijaView(root: HTMLElement): void {
     // A new question silences the Brassmaster mid-sentence and parks
     // the stage back on the still frame.
     if (isBrassmaster) {
-      tts?.stop();
       showStill();
-      highlightWeights = [];
     }
     errBox.textContent = "";
     ouijaBadge.innerHTML = "";
+    if (ouijaNote) ouijaNote.textContent = "";
     spelled.textContent = isBrassmaster
       ? "The Brassmaster clears his throat…"
       : isCrystal
@@ -561,24 +520,13 @@ export function mountOuijaView(root: HTMLElement): void {
           ? `<span class="badge badge--on-device sm">ON_DEVICE</span>`
           : `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
         if (isBrassmaster) {
-          // The Brassmaster reads his answer aloud through the shared
-          // voice path (mute pref respected inside). Fire-and-forget:
-          // speech never blocks or delays the typed text. Once
-          // playback actually starts the GIF swaps in at once — on
-          // every platform, reduced motion or not, since the swap is
-          // speaking-state feedback; the stage poller below then
-          // keeps it there until the voice ends.
-          lastAnswer = answer;
-          tts
-            ?.speak(answer)
-            .then((result) => {
-              if (result === "spoken" && token === runToken) {
-                showAnimated();
-              }
-            });
           await revealSpeech(answer, token);
         } else if (isCrystal) await revealInOrb(answer, token);
         else await spell(answer, token);
+        if (ouijaNote) {
+          ouijaNote.textContent =
+            "That answer was written for you just now by the Booth's model. It is kept on this device only.";
+        }
       } catch (err) {
         if (token === runToken) {
           // The empty-answer notes below are already plain user copy —

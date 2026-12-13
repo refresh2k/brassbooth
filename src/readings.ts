@@ -1,22 +1,13 @@
 /**
- * Reading history in Firestore, scoped by a random device id stored
- * locally (no accounts in scope). Only cloud-bound content is saved:
- * generated reading text plus the already-approved summary inputs —
- * never birth data, raw answers, or diary text. History is
- * append-only; rules enforce the shape (see firestore.rules).
+ * Reading history, stored on this device only (localStorage),
+ * scoped by a random device id (no accounts in scope). Only
+ * generated reading text plus the already-approved summary inputs
+ * are saved — never birth data, raw answers, or diary text.
+ * History is append-only, newest first, capped so a long-lived
+ * device can't outgrow the storage quota.
  */
-import {
-  collection,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-  serverTimestamp,
-  addDoc,
-} from "firebase/firestore";
 import { cleanGeneratedText } from "./clean-text";
 import type { Card } from "./deck";
-import { getFirebase } from "./firebase";
 
 export type ReadingType =
   | "horoscope"
@@ -38,6 +29,9 @@ export interface Reading {
 }
 
 const DEVICE_KEY = "local-sky-device";
+const STORE_KEY = "local-sky-readings-v1";
+/** Newest readings kept on the device; older ones roll off. */
+const MAX_STORED = 200;
 
 /**
  * Encode drawn cards for a saved reading's meta: reversed cards
@@ -67,69 +61,67 @@ export function getDeviceId(): string {
   return id;
 }
 
+function loadAll(): Reading[] {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (r): r is Reading =>
+          typeof r === "object" && r !== null && "type" in r && "text" in r,
+      )
+      .sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+  } catch {
+    return [];
+  }
+}
+
+function persistAll(list: Reading[]): void {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(list.slice(0, MAX_STORED)));
+  } catch {
+    // Quota pressure: keep the newest half and try once more.
+    try {
+      localStorage.setItem(
+        STORE_KEY,
+        JSON.stringify(list.slice(0, Math.floor(MAX_STORED / 2))),
+      );
+    } catch {
+      // Storage is full or blocked — history is a convenience, the
+      // reading itself has already been shown.
+    }
+  }
+}
+
+/** Clean on read so older stored text displays the same as new. */
+function present(r: Reading): Reading {
+  return { ...r, text: cleanGeneratedText(r.text) };
+}
+
 export async function saveReading(
   reading: Omit<Reading, "id" | "createdAtMillis">,
 ): Promise<string> {
-  const { db } = getFirebase();
-  const ref = await addDoc(
-    collection(db, "devices", getDeviceId(), "readings"),
-    {
-      type: reading.type,
-      title: reading.title,
-      text: reading.text,
-      model: reading.model,
-      inferenceSource: reading.inferenceSource,
-      meta: reading.meta,
-      createdAt: serverTimestamp(),
-    },
-  );
-  return ref.id;
-}
-
-function toReading(doc: { id: string; data: () => unknown }): Reading {
-  const d = doc.data() as {
-    type?: unknown;
-    title?: unknown;
-    text?: unknown;
-    model?: unknown;
-    inferenceSource?: unknown;
-    meta?: unknown;
-    createdAt?: { toMillis?: () => number };
-  };
-  return {
-    id: doc.id,
-    type: d.type as ReadingType,
-    title: String(d.title ?? ""),
-    // Readings saved before the stage-direction fix already contain
-    // the junk — clean on read so every display shows clean text.
-    text: cleanGeneratedText(String(d.text ?? "")),
-    model: String(d.model ?? ""),
-    inferenceSource: String(d.inferenceSource ?? ""),
-    meta: (d.meta as Record<string, string>) ?? {},
-    createdAtMillis:
-      typeof d.createdAt?.toMillis === "function"
-        ? d.createdAt.toMillis()
-        : Date.now(),
-  };
+  const id =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.floor(Math.random() * 1e12)}`;
+  const full: Reading = { ...reading, id, createdAtMillis: Date.now() };
+  const list = loadAll();
+  list.unshift(full);
+  persistAll(list);
+  return id;
 }
 
 export async function listReadings(
   type: ReadingType,
   max = 20,
 ): Promise<Reading[]> {
-  const { db } = getFirebase();
-  const snap = await getDocs(
-    query(
-      collection(db, "devices", getDeviceId(), "readings"),
-      orderBy("createdAt", "desc"),
-      limit(100),
-    ),
-  );
   const out: Reading[] = [];
-  for (const doc of snap.docs) {
-    const r = toReading(doc);
+  for (const r of loadAll()) {
     if (r.type !== type) continue;
-    out.push(r);
+    out.push(present(r));
     if (out.length >= max) break;
   }
   return out;
@@ -137,13 +129,5 @@ export async function listReadings(
 
 /** Recent readings of every type, newest first (for the calendar). */
 export async function listRecentReadings(max = 200): Promise<Reading[]> {
-  const { db } = getFirebase();
-  const snap = await getDocs(
-    query(
-      collection(db, "devices", getDeviceId(), "readings"),
-      orderBy("createdAt", "desc"),
-      limit(max),
-    ),
-  );
-  return snap.docs.map(toReading);
+  return loadAll().slice(0, max).map(present);
 }

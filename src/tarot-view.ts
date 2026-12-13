@@ -18,14 +18,12 @@ export { buildTarotInput };
 import { tarotMeaning } from "./data/tarot-meanings";
 import { assertCloudAllowed, cloudGenerate, friendlyCloudError } from "./cloud";
 import { cleanGeneratedText } from "./clean-text";
-import { backSrc } from "./card-back";
 import { fitFrameToImage } from "./card-fit";
 import { backArt, getDeck, resolveArt, type DeckId } from "./decks";
 import { awaitTarotWarmup } from "./entry-warmup";
-import { isFirebaseConfigured } from "./firebase";
+import { isModelBackendConfigured } from "./model-backend";
 import { getDeviceId, saveReading, tarotCardsMeta } from "./readings";
 import { getBirthData, getPrefs, getSummary } from "./store";
-import { mountTtsControl } from "./tts-control";
 import { showWaitingVeil } from "./waiting-veil";
 import {
   cardsFromState,
@@ -57,7 +55,8 @@ export function mountTarotView(root: HTMLElement): void {
   <section class="panel hidden" id="tarot-reading" aria-label="Interpretation">
     <h2>Reading <span id="tarot-badge"></span></h2>
     <div class="reading" id="tarot-text"></div>
-    <div id="tts-slot"></div>
+    <p class="hint">That is your reading, written for you from these
+    cards just now. It is kept on this device only.</p>
   </section>
   `;
 
@@ -69,22 +68,6 @@ export function mountTarotView(root: HTMLElement): void {
   const readingPanel = root.querySelector("#tarot-reading")!;
   const tarotBadge = root.querySelector("#tarot-badge")!;
   const tarotText = root.querySelector("#tarot-text")!;
-  let lastReading = "";
-  const tts = mountTtsControl(root.querySelector("#tts-slot")!, {
-    getText: () => lastReading,
-  });
-
-  // Mount-time speech waits out departed views' teardown: every TTS
-  // control stops the shared audio element when its view unmounts (a
-  // 500 ms tick), so a reading that speaks in the first beat after a
-  // route change would be cut off. Readings that finish generating
-  // later speak at once.
-  function speakAfterSettle(text: string): void {
-    window.setTimeout(() => {
-      if (!root.isConnected) return;
-      void tts.speak(text);
-    }, 650);
-  }
 
   // Restore: when today's spread was already dealt, it comes back
   // exactly as left — same cards, same face-up positions, same
@@ -142,16 +125,9 @@ export function mountTarotView(root: HTMLElement): void {
       const backImg = document.createElement("img");
       backImg.className = "card-face card-back-img";
       backImg.src = backArt(deck);
-      // Shared resolution: a saved custom back swaps in when active
-      // (local read, no network); the deck back stands otherwise and
-      // this line can never break the spread. A swapped-in custom
-      // back also marks the face (contain treatment) and re-syncs
-      // the frame to the generated image's exact aspect.
-      void backSrc(deck).then((src) => {
-        backImg.src = src;
-        backImg.classList.toggle("custom-back", src !== backArt(deck));
-        fitFrameToImage(inner, backImg);
-      });
+      // This port shows the deck's own back only — no custom-back
+      // generation — so the frame syncs straight to the deck back.
+      fitFrameToImage(inner, backImg);
       backImg.alt = "";
       const front = document.createElement("img");
       front.className =
@@ -284,7 +260,7 @@ export function mountTarotView(root: HTMLElement): void {
 
   async function interpret(): Promise<void> {
     if (busy || cards.length !== 3) return;
-    if (!isFirebaseConfigured()) {
+    if (!isModelBackendConfigured()) {
       errBox.textContent = "Readings aren't available right now — check Settings.";
       return;
     }
@@ -313,10 +289,6 @@ export function mountTarotView(root: HTMLElement): void {
       tarotText.textContent = cleanGeneratedText(reading.text);
       // The reading is here: the veil lifts as it shows.
       hideVeil();
-      // The Brassmaster reads the fresh fortune aloud —
-      // fire-and-forget: TTS failures never touch the text above.
-      lastReading = cleanGeneratedText(reading.text);
-      tts.speak(lastReading);
       // The displayed text is what restores — never regenerated.
       storedReading = {
         text: cleanGeneratedText(reading.text),
@@ -367,8 +339,6 @@ export function mountTarotView(root: HTMLElement): void {
       tarotBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
       tarotText.textContent = storedReading.text;
       readingPanel.classList.remove("hidden");
-      lastReading = storedReading.text;
-      speakAfterSettle(lastReading);
     } else if (revealed.size === cards.length && cards.length === 3) {
       void getPrefs().then((prefs) => {
         if (!root.isConnected) return;
@@ -400,8 +370,6 @@ export function mountTarotView(root: HTMLElement): void {
               tarotBadge.innerHTML = `<span class="badge badge--in-cloud sm">IN_CLOUD</span>`;
               tarotText.textContent = warmed.reading.text;
               readingPanel.classList.remove("hidden");
-              lastReading = warmed.reading.text;
-              speakAfterSettle(lastReading);
               return;
             }
             // Same deal, still no reading: retry like a fresh draw.

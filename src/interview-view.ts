@@ -12,11 +12,10 @@ import {
   type Card,
 } from "./deck";
 import { backArt, getDeck, resolveArt } from "./decks";
-import { backSrc } from "./card-back";
 import { fitFrameToImage } from "./card-fit";
 import { startEntryWarmup, startTarotPregeneration } from "./entry-warmup";
 import { tarotMeaning } from "./data/tarot-meanings";
-import { isFirebaseConfigured } from "./firebase";
+import { isModelBackendConfigured } from "./model-backend";
 import {
   BIRTH_MOMENT_PROMPT,
   BIRTH_PLACE_PROMPT,
@@ -48,8 +47,6 @@ import {
 } from "./store";
 import { mountStargateDial } from "./stargate";
 import { birthToUTC } from "./time";
-import { mountTtsControl } from "./tts-control";
-import { isSpeaking, speakPromptText, stopSpeech, type SpeakResult } from "./tts";
 import { voiceFor } from "./voice";
 
 interface Step {
@@ -60,79 +57,6 @@ interface Step {
 interface BatchPair {
   question: string;
   answer: string;
-}
-
-/**
- * Delivery gate for a landed Brassmaster quip: speak only when the
- * batch is still current, the interview view is still mounted, and
- * voice is unmuted. Pure.
- */
-export interface QuipSpeakGuards {
-  token: number;
-  replyToken: number;
-  connected: boolean;
-  muted: boolean;
-}
-
-export function shouldSpeakQuipReply(g: QuipSpeakGuards): boolean {
-  return g.token === g.replyToken && g.connected && !g.muted;
-}
-
-/**
- * Post-speak gate for the Brassmaster drop: drop whenever the
- * quip's voice actually started playing and the interview view is
- * still mounted. A batch that died during synthesis must NOT
- * suppress the drop — the speech it already started keeps playing,
- * so if the voice is heard, the drop is seen. Checked after the
- * speak resolves — never before. Pure.
- *
- * `token`/`replyToken` stay on the interface so existing call
- * shapes keep compiling; staleness is ignored by design.
- */
-export interface QuipDropGuards {
-  result: SpeakResult;
-  token: number;
-  replyToken: number;
-  connected: boolean;
-}
-
-export function shouldDropAfterSpeak(g: QuipDropGuards): boolean {
-  return g.result === "spoken" && g.connected;
-}
-
-/**
- * Grace after the drop appears before the first speech poll can
- * dismiss it, in ms. On a real phone the audio element can still
- * report paused for a beat after `play()` resolves — without this
- * the first poll flash-dismisses a float that should stay up for
- * the whole speech.
- */
-export const DROP_SPEECH_GRACE_MS = 600;
-
-/**
- * Consecutive not-speaking polls required to take the drop down. A
- * lone quiet read is a slow start or a blip, never the speech end.
- */
-export const DROP_QUIET_READS = 2;
-
-/**
- * Fold one speech poll into the consecutive-quiet count: speech
- * resets it, quiet increments it. Pure.
- */
-export function nextDropQuietReads(speaking: boolean, quietReads: number): number {
-  return speaking ? 0 : quietReads + 1;
-}
-
-/**
- * Backstop cap for the Brassmaster drop, in ms. The float normally
- * comes down when the speech ends; this only bounds a stuck player.
- * ~2.5 words/sec plus 4 s of synthesis/startup slack, 6 s floor
- * (short quips still get a moment), 30 s ceiling. Pure.
- */
-export function dropDurationForReply(text: string): number {
-  const words = text.trim().split(/\s+/).filter(Boolean).length;
-  const estimate = 4000 + Math.ceil((words / 2.5) * 1000);
-  return Math.min(30000, Math.max(6000, estimate));
 }
 
 /**
@@ -228,7 +152,7 @@ export function mountInterviewView(
   <header class="masthead slim">
     <p class="eyebrow">Private intake · the Brassmaster hosts</p>
     <h1>Interview</h1>
-    <p class="lede">Step right up — one question at a time. Birth facts
+    <p class="lede">One question at a time. Birth facts
     stay on this device.</p>
     <label class="toggle">
       <input type="checkbox" id="local-only" />
@@ -239,7 +163,6 @@ export function mountInterviewView(
 
   <section class="panel brass-stage" aria-label="Conversation">
     <div id="thread" class="thread"></div>
-    <div id="tts-slot"></div>
     <div id="ask"></div>
     <div class="row">
       <button type="button" class="ghost" id="btn-restart">Restart interview</button>
@@ -250,13 +173,6 @@ export function mountInterviewView(
 
   const thread = root.querySelector("#thread")!;
   const ask = root.querySelector("#ask")!;
-  let lastQuestion = "";
-  const tts = mountTtsControl(root.querySelector("#tts-slot")!, {
-    getText: () => lastQuestion,
-    // Pre-recorded clips for static prompts (live fallback inside);
-    // quips carry dynamic text, so they still synthesize live.
-    speakImpl: speakPromptText,
-  });
   const toggle = root.querySelector<HTMLInputElement>("#local-only")!;
   const toggleNote = root.querySelector("#toggle-note")!;
   let openSteps: Step[] = [];
@@ -270,8 +186,8 @@ export function mountInterviewView(
 
   function updateToggleNote(): void {
     toggleNote.textContent = localOnly
-      ? "On: replies are written privately on this device."
-      : "Off: replies are written on this device when possible, otherwise securely online.";
+      ? "On: replies are only written when they can stay on this device."
+      : "Off: replies are written by the Booth's model, reached through this site.";
   }
 
   toggle.addEventListener("change", () => {
@@ -492,16 +408,10 @@ export function mountInterviewView(
         const backImg = document.createElement("img");
         backImg.className = "card-face card-back-img";
         backImg.src = backArt(deck);
-        // Same shared resolution as the tarot spread (covers the
-        // deal-in too): custom back swaps in when active, deck back
-        // otherwise, and this line can never break the card pick. A
-        // swapped-in custom back also marks the face (contain
-        // treatment) and re-syncs the frame to its exact aspect.
-        void backSrc(deck).then((src) => {
-          backImg.src = src;
-          backImg.classList.toggle("custom-back", src !== backArt(deck));
-          fitFrameToImage(inner, backImg);
-        });
+        // Same treatment as the tarot spread: this port shows the
+        // deck's own back only — no custom-back generation — so the
+        // frame syncs straight to the deck back.
+        fitFrameToImage(inner, backImg);
         backImg.alt = "";
         const front = document.createElement("img");
         front.className =
@@ -586,15 +496,16 @@ export function mountInterviewView(
         <div class="row"><button type="button" class="gold" id="ask-send">Save</button></div>
         <p class="form-error" id="ask-error" role="alert"></p>`;
       ask.querySelector(".ask-prompt")!.textContent = step.prompt;
-      const dial = mountStargateDial(ask.querySelector("#ask-dial")!, {
-        year: 1990,
-        month: 6,
-        day: 15,
-        hour: 12,
-        minute: 0,
-      });
+      // No preset: the dial starts empty and the visitor sets every field.
+      const dial = mountStargateDial(ask.querySelector("#ask-dial")!, null);
       ask.querySelector("#ask-send")!.addEventListener("click", () => {
         const v = dial.getValue();
+        if (!v) {
+          askError(
+            "Set your birth date and time first - every field needs a value before you save.",
+          );
+          return;
+        }
         const pad = (n: number): string => String(n).padStart(2, "0");
         void submitBirthMoment(
           `${v.year}-${pad(v.month)}-${pad(v.day)}`,
@@ -602,10 +513,6 @@ export function mountInterviewView(
         );
       });
     }
-    // The Brassmaster asks each question aloud as it appears.
-    // Fire-and-forget: TTS failures never block the interview.
-    lastQuestion = step.prompt;
-    tts.speak(step.prompt);
     // Keyboard flow: the fresh answer box takes focus so the next
     // answer can be typed immediately after sending — and on mobile
     // the step's primary control scrolls into view above the keyboard.
@@ -652,140 +559,6 @@ export function mountInterviewView(
   // The Brassmaster drop fires here too, the moment playback starts:
   // one drop per reply actually heard, never for a reply that stays
   // silent. The float stays up while the speech plays.
-  async function speakQuipWhenQuiet(text: string, token: number): Promise<void> {
-    let float: HTMLElement | null = null;
-    try {
-      // A quip that becomes ready while nobody is looking is dropped
-      // silently: the reply is already saved, the voice just never
-      // starts — and with no voice, no drop.
-      if (document.hidden) return;
-      const first = await getPrefs();
-      if (
-        !shouldSpeakQuipReply({
-          token,
-          replyToken,
-          connected: root.isConnected,
-          muted: first.ttsMuted,
-        })
-      ) {
-        return;
-      }
-      // The quip lands while the user types, so the question is
-      // normally done — this only bites when generation beat playback.
-      for (let i = 0; i < 150; i++) {
-        if (token !== replyToken || !root.isConnected || document.hidden) return;
-        if (!isSpeaking()) break;
-        await new Promise((r) => window.setTimeout(r, 200));
-      }
-      if (isSpeaking()) return;
-      const prefs = await getPrefs();
-      if (
-        !shouldSpeakQuipReply({
-          token,
-          replyToken,
-          connected: root.isConnected,
-          muted: prefs.ttsMuted,
-        })
-      ) {
-        return;
-      }
-      // The page may have hidden during the quiet wait.
-      if (document.hidden) return;
-      // The voice goes first: the speak resolves "spoken" only once
-      // playback actually starts, so awaiting it keeps the float down
-      // through the whole synthesis fetch on a real network.
-      const result = await tts.speak(text);
-      if (
-        !shouldDropAfterSpeak({
-          result,
-          token,
-          replyToken,
-          connected: root.isConnected,
-        })
-      ) {
-        // Speech never started (blocked, failed, skipped): no drop,
-        // same rule as ever. A batch that died during synthesis no
-        // longer suppresses the drop — that speech IS playing.
-        return;
-      }
-      // Hidden mid-synthesis: cancel the just-started playback so the
-      // voice never plays to an empty room — and drop nothing.
-      if (document.hidden) {
-        stopSpeech();
-        return;
-      }
-      // Playback started and the view is still mounted: drop now.
-      float = showBrassmaster();
-      if (!float) return;
-      // Watch from the live token: the batch may have died during
-      // synthesis, but the speech IS playing — judging the drop by
-      // the stale token would flash-dismiss the float it just showed.
-      void watchDropEnd(float, text, replyToken);
-    } catch {
-      // Best-effort delivery; the interview never waits on it. A
-      // float dropped before the failure still comes back down.
-      if (float) dismissDrop(float);
-    }
-  }
-
-  // The drop stays up while the Brassmaster talks: remove it when the
-  // speech ends (or the batch invalidates / the view unmounts), with
-  // a reply-length cap so a stuck player can't pin it forever.
-  // Fire-and-forget: failures never block the interview.
-  async function watchDropEnd(
-    float: HTMLElement,
-    text: string,
-    token: number,
-  ): Promise<void> {
-    try {
-      const deadline = Date.now() + dropDurationForReply(text);
-      // Grace: on a real phone the audio element can still report
-      // paused for a beat after play() resolves — the first poll
-      // must never flash-dismiss a float that should stay up.
-      await new Promise((r) => window.setTimeout(r, DROP_SPEECH_GRACE_MS));
-      let quietReads = 0;
-      while (Date.now() < deadline) {
-        if (token !== replyToken || !root.isConnected) break;
-        quietReads = nextDropQuietReads(isSpeaking(), quietReads);
-        if (quietReads >= DROP_QUIET_READS) break;
-        await new Promise((r) => window.setTimeout(r, 200));
-      }
-    } catch {
-      // Best-effort; the float comes down regardless.
-    }
-    dismissDrop(float);
-  }
-
-  function dismissDrop(float: HTMLElement): void {
-    if (!float.isConnected) return;
-    float.classList.add("leaving");
-    window.setTimeout(() => float.remove(), 400);
-  }
-
-  // Drops the gif over the thread and hands back the float so the
-  // caller can take it down when the speech ends. A newer drop
-  // replaces an older one still on stage.
-  function showBrassmaster(): HTMLElement | null {
-    const stage = root.querySelector(".panel.brass-stage");
-    if (!stage) return null;
-    stage.querySelector(".brass-float")?.remove();
-    const float = document.createElement("div");
-    float.className = "brass-float";
-    float.setAttribute("aria-hidden", "true");
-    const img = document.createElement("img");
-    // Drop the real file at public/assets/brassmaster.gif (rebuild +
-    // redeploy picks it up); until then the placeholder card shows.
-    img.src = "/assets/brassmaster.gif";
-    img.alt = "";
-    img.addEventListener("error", () => img.remove());
-    const placeholder = document.createElement("div");
-    placeholder.className = "brass-placeholder";
-    placeholder.textContent = "The Brassmaster";
-    float.append(img, placeholder);
-    stage.append(float);
-    return float;
-  }
-
   async function kickBatch(
     token: number,
     batch: BatchPair[],
@@ -808,10 +581,6 @@ export function mountInterviewView(
       step: "open",
       ts: Date.now(),
     });
-    // The quip landed and the batch is still current: speak it
-    // through the interview's existing TTS handle. Fire-and-forget —
-    // delivery re-checks every guard and never blocks the interview.
-    void speakQuipWhenQuiet(reply.text, token);
   }
 
   async function submitOpen(text: string): Promise<void> {
@@ -833,9 +602,8 @@ export function mountInterviewView(
     if (pendingPair.length >= 2 || currentStep() === null) {
       const batch = pendingPair;
       pendingPair = [];
-      // No float here: the drop fires when the reply is actually
-      // spoken (speakQuipWhenQuiet), so the Brassmaster never drops
-      // in silently. The reply text itself is still never displayed.
+      // The reply text is never displayed — it is saved as a turn
+      // and feeds the summary; this port has no spoken delivery.
       void kickBatch(++replyToken, batch, localOnly);
     } else {
       replyToken++;
@@ -1042,7 +810,7 @@ export function mountInterviewView(
       prompt,
     }));
     renderThread(turns);
-    if (!isFirebaseConfigured()) {
+    if (!isModelBackendConfigured()) {
       ask.innerHTML = `<p class="hint">Replies aren't available right now — check Settings.</p>`;
       return;
     }
