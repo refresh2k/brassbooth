@@ -6,7 +6,8 @@
  * a soft CSS wash, with a short status caption, shown while the
  * work runs and removed the moment content lands (or fails).
  * Pointer-transparent, so it never blocks input; `role="status"`
- * so the caption still announces.
+ * so the caption still announces. A small looping illuminated-book
+ * video pops up over the storm while the wait runs.
  *
  * Fixed positioning makes it cover the screen no matter which view
  * hosts it; mounting it inside the view root means leaving the tab
@@ -39,6 +40,7 @@ export function veilMarkup(label: string): string {
     `<div class="waiting-veil-mist" aria-hidden="true"></div>` +
     `<div class="waiting-veil-mist m2" aria-hidden="true"></div>` +
     `<canvas class="waiting-veil-storm" aria-hidden="true"></canvas>` +
+    `<video class="waiting-veil-book" src="/booth/book-loop.mp4" poster="/booth/book-loop.jpg" preload="auto" muted loop playsinline aria-hidden="true"></video>` +
     `<p class="waiting-veil-caption">${escapeVeilLabel(label)}</p>`
   );
 }
@@ -269,6 +271,10 @@ export function showWaitingVeil(
     const canvas =
       veil.querySelector<HTMLCanvasElement>("canvas.waiting-veil-storm");
     if (!reduced && canvas) stopStorm = startStorm(canvas);
+    // The book loop plays only when motion is allowed; reduced
+    // motion keeps the poster as a still.
+    const book = veil.querySelector("video.waiting-veil-book") as HTMLVideoElement | null;
+    if (!reduced && book) void book.play().catch(() => {});
   } catch {
     // The static CSS wash stands in for the storm.
   }

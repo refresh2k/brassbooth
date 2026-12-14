@@ -1485,6 +1485,24 @@ button.chip {
   font-size: 14px;
 }
 
+/* Diary page image: the looping illuminated book, centered under
+ * the masthead — the diary plates carry no other art. */
+.diary-book {
+  display: flex;
+  justify-content: center;
+  margin: 2px 0 0;
+}
+
+.diary-book video {
+  display: block;
+  width: min(100%, 440px);
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(61, 47, 8, 0.55);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+  background: #070b16;
+}
+
 @media (max-width: 720px) {
   .diff {
     grid-template-columns: 1fr;
@@ -2945,6 +2963,23 @@ section:has(#ouija-form) > h2 {
   border: 1px solid rgba(229, 195, 123, 0.55);
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
   animation: veil-caption-pulse 2.4s ease-in-out infinite;
+}
+
+/* Reading waits pop the looping illuminated book up over the
+ * storm: a small framed card above the caption pill. */
+.waiting-veil-book {
+  position: absolute;
+  left: 50%;
+  bottom: 22vh;
+  transform: translateX(-50%);
+  width: min(300px, 72vw);
+  height: auto;
+  max-height: 38vh;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid rgba(229, 195, 123, 0.55);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  background: #070b16;
 }
 
 /* Two strikes per cycle: a bright crack, a fainter echo. Peaks stay

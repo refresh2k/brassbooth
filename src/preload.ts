@@ -41,13 +41,17 @@ export function preloadDeck(deck: DeckId): void {
 }
 
 /**
- * Start preloading after first paint: remedies plus the current
- * deck. The timeout yields so the requests queue behind input.
+ * Start preloading after first paint: remedies, the current deck,
+ * and the waiting veil's book poster. The timeout yields so the
+ * requests queue behind input.
  */
 export function preloadAfterFirstRender(): void {
   const start = (): void => {
     preloadRemedies();
     preloadDeck(getDeck());
+    // The veil's book poster, so the first reading wait shows art
+    // instantly while the loop streams in.
+    warmCache(["/booth/book-loop.jpg"]);
   };
   requestAnimationFrame(() => {
     window.setTimeout(start, 0);

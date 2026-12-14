@@ -54,6 +54,10 @@ export function mountDiaryView(root: HTMLElement): void {
     <p class="lede">Your diary never leaves your device.</p>
   </header>
 
+  <figure class="diary-book">
+    <video src="/booth/book-loop.mp4" poster="/booth/book-loop.jpg" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+  </figure>
+
   <section class="panel" aria-labelledby="h-compose">
     <h2 id="h-compose">Today's entry</h2>
     <form id="diary-form" class="form-grid">
