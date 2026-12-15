@@ -50,3 +50,5 @@ skills-lock.json
 **/oci-*.pem
 **/bridge-config.php
 .firebase/
+
+*firebase-config.json
